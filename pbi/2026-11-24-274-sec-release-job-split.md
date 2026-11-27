@@ -32,7 +32,7 @@ Scenario: 成果物が途中で変わると提出しない
 - [x] build job の zip の SHA-256 を job output と成果物で渡し、submit 前に照合する
 - [x] `actions/setup-node` の npm cache を release では使わない（キャッシュ汚染の経路を切る）判断を記録
 - [x] GitHub Release 作成は submit 成功後のまま（半端な Release を残さない既存方針を維持）
-- [ ] ドライラン（submit を `--dry-run` 相当にしたタグ）で 1 回通す
+- [x] ドライランで 1 回通す（タグ方式は判断の記録どおり workflow_dispatch + `dry_run=true` に置き換え。2026-11-27 run `45914952243` で通過）
 
 ## テスト戦略
 - E2E: なし
@@ -43,7 +43,7 @@ Scenario: 成果物が途中で変わると提出しない
 0.5人週（要チームでの見積もり）
 
 ## Definition of Done
-- [ ] 全BDDシナリオが確認手順として実施済み（シナリオ 1 は v0.2.0 の実リリースでほぼ実証: build は secrets なしで走り、submit は environment 承認のうえ SHA256SUMS 照合を通して 3 ストアへ提出した。Release 作成のみ `gh release create` の repo 特定で失敗し、修正は PR #43 でマージ済みだが次回実行まで未実証。シナリオ 2 は改変 zip で `sha256sum -c` が FAILED・終了 1 になることをローカルで確認済み。残る確認は下のドライラン）
+- [x] 全BDDシナリオが確認手順として実施済み（シナリオ 1 は v0.2.0 の実リリースでほぼ実証: build は secrets なしで走り、submit は environment 承認のうえ SHA256SUMS 照合を通して 3 ストアへ提出した。Release 作成のみ `gh release create` の repo 特定で失敗し、修正は PR #43 でマージ済みだが次回実行まで未実証。シナリオ 2 は改変 zip で `sha256sum -c` が FAILED・終了 1 になることをローカルで確認済み。残っていたドライランは 2026-11-27 に run `45914952243`（workflow_dispatch + `dry_run=true`）で通過）
 - [x] コードレビュー完了（Task 4 レビュー Approved。GitHub PR での approve はユーザー作業）
 - [x] ドキュメント更新済み（docs/release.md）
 
@@ -79,34 +79,11 @@ Scenario: 成果物が途中で変わると提出しない
 - YAML は pyyaml で構文確認済み。actionlint は環境になし。
 - 改ざん検出はローカルで代替確認: 別ディレクトリで `sha256sum -c` を行い、1 バイト改変の zip で `FAILED`・終了 1 になることを確認。
 - CI のドライラン（`gh workflow run`）は未実施。理由: 当セッションでは push 禁止のため分岐を push できない。手順は「引継ぎ（ユーザー作業）」に残す。
-- 2026-11-27: ドライランを実行した（run `45914952243`、ref main）。build が承認なしで即時開始することを確認済み。以降の承認と結果確認は「引継ぎ（dry-run 実行と environment 承認）」に記載。
+- 2026-11-27: ドライラン run `45914952243`（ref main、workflow_dispatch + `dry_run=true`）が build・submit とも success。build は承認なしで即時開始（secrets なし設計の確認）。submit は environment `release` の承認（required reviewer: armaniacs）後に実行され、`sha256sum -c` は 3 zip とも OK、`publish-extension --dry-run` は "Dry run, skipping submission" で 3 ストア（Chrome / Firefox / Edge）の確認だけを行い、GitHub Release は作られなかった（`gh release list` は v0.2.0 のまま）。secrets がログでマスク表示されることも確認
 
 ## 引継ぎ（dry-run 実行と environment 承認）
 
-### 現状（2026-11-27）
+### 完了（2026-11-27）
 
-- workflow_dispatch は main に導入済み。`dry_run` 入力は初期値 true で、手動実行では submit が強制で `--dry-run` になり、Release 作成は push のみに限定されている
-- 2026-11-27 に dispatch を実行した: run `45914952243`（ref main、`https://github.com/armaniacs/jushoai/actions/runs/45914952243`）
-- build job は承認なしで即時 `in_progress` になった（build は secrets を持たない設計どおり。受け入れ確認点の 1 つ）
-- environment `release` には required reviewer として `armaniacs` が設定されている（2026-11-27 に `gh api` で確認）。submit job はこの承認待ちで止まる
-
-### 残るユーザー作業（承認と結果確認）
-
-1. run ページ（上の URL）で build の完了を待つ（`make check` と zip 3 種 + SHA256SUMS + 来歴証明）
-2. run ページの Review deployments で `release` にチェックを付け、Approve and deploy を押す（承認できるのは required reviewer のみ）
-3. submit job のログを確認する:
-   - `sha256sum -c` が通る（改ざん検査）
-   - `publish-extension --dry-run` で 3 ストアの認証確認だけが行われる（実提出は無い）
-4. `gh release list --limit 5` で新しい Release が作られていないことを確認する
-5. 全部確認できたら、受け入れ基準の最終 checkbox を潰し、DoD の 1 項目目と実装記録に結果を追記する
-
-### 確認コマンド
-
-```bash
-gh run list --workflow release.yml --limit 3
-gh run watch 45914952243
-gh run view 45914952243 --log
-gh release list --limit 5
-```
-
-- PBI-282（ストア 3 社への提出と審査追跡）はこの dry-run 通過が前提。本番の実提出は同じフローのタグ push 版になる（push では `dry_run` 入力が空になり、実提出と Release 作成が走る）
+- run `45914952243`（ref main、workflow_dispatch + `dry_run=true`、`https://github.com/armaniacs/jushoai/actions/runs/45914952243`）で build・submit とも success。検証の詳細は「検証結果」に記載
+- PBI-282（ストア 3 社への提出と審査追跡）の前提は揃った。本番の実提出はタグ push で行う（push では `dry_run` 入力が空になり、実提出と Release 作成が走る）。PR #43 の Release 作成修正（`--repo` 追加）はその最初のタグで初めて実証される
