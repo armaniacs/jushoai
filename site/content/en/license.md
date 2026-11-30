@@ -43,9 +43,9 @@ Review the preview before filling. You are responsible for checking that the ent
 
 ## Postal code data
 
-The dictionary behind the postal-code assist is built from Japan Post's public postal code data (KEN_ALL). Japan Post does not claim copyright on this data and allows free redistribution. The primary source is the [postal code data download page](https://www.post.japanpost.jp/zipcode/download.html).
+The dictionary behind the postal-code assist is built from Japan Post's public postal code data (KEN_ALL). Japan Post does not claim copyright on this data and allows free redistribution. The primary source is the [postal code data download page](https://www.post.japanpost.jp/service/search/zipcode/download/).
 
-The bundled dictionary is currently a seed covering Tokyo's 23 wards and major cities; the update procedure for the nationwide table is in the [release procedure](https://github.com/armaniacs/jushoai/blob/main/docs/release.md). The generator script is `scripts/generate-zip-dict.mjs`, which swaps the table without changing its shape.
+The bundled dictionary is a nationwide table built from the per-prefecture public data. The update procedure is in the [release procedure](https://github.com/armaniacs/jushoai/blob/main/docs/release.md). The generator script is `scripts/generate-zip-dict.mjs`, which swaps the table without changing its shape.
 
 ## Using AI providers
 

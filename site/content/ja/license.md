@@ -43,9 +43,9 @@ GPLv3 のとおり、JushoAI は現状のまま提供します。法律で認め
 
 ## 郵便番号データ
 
-郵便番号の補助候補に使う辞書は、日本郵便の公開データ（郵便番号データ、KEN_ALL）をもとに作ります。日本郵便はこのデータに著作権を主張せず、自由な配布を認めています。出典の一次情報は[郵便番号データダウンロード](https://www.post.japanpost.jp/zipcode/download.html)です。
+郵便番号の補助候補に使う辞書は、日本郵便の公開データ（郵便番号データ、KEN_ALL）をもとに作ります。日本郵便はこのデータに著作権を主張せず、自由な配布を認めています。出典の一次情報は[郵便番号データダウンロード](https://www.post.japanpost.jp/service/search/zipcode/download/)です。
 
-いま同梱の辞書は東京 23 区と主な都市のシードで、全国版への更新手順は[リリース手順](https://github.com/armaniacs/jushoai/blob/main/docs/release.md)にあります。生成スクリプトは `scripts/generate-zip-dict.mjs` で、表の形を変えずに差し替えできます。
+同梱の辞書は、都道府県別の公開データから作った全国版です。更新手順は[リリース手順](https://github.com/armaniacs/jushoai/blob/main/docs/release.md)にあります。生成スクリプトは `scripts/generate-zip-dict.mjs` で、表の形を変えずに差し替えできます。
 
 ## AI プロバイダの利用
 
