@@ -56,7 +56,7 @@ JushoAI（日本式フォームの住所・氏名・フリガナを補完する 
 ### 次にやること
 
 1. PBI-277 は完了した（5589516、レビュー Approved）。残る確認は Dependabot 初回実行時の PR 動作で、PBI-277 の「引継ぎ」に記録済み
-2. PBI-274 + 278 は完了した（4a62198、レビュー Approved）。残る確認は CI dry-run（`gh workflow run`）と初回 1.0 後の `gh attestation verify` で、両 PBI の「引継ぎ」に記録済み（ユーザー作業）
+2. PBI-274 + 278 は完了した（4a62198、レビュー Approved）。CI dry-run も完了（2026-11-27、run 45914952243。build は承認なしで success、submit は environment 承認後に success、Release 未作成。274 はアーカイブ済み）。残る確認は初回 1.0 後の `gh attestation verify`（ユーザー作業）
 3. PBI-282 は部分完了（ゲート一覧・版方針・試用表現は ee116b3、注記の言い換えは 28850a9、レビュー承認済み）。統合実行と版付けは全 1.0 必須 PBI の完了後に回し、PBI-282 の引継ぎに残す
 4. PBI-283 は完了した（0cc6c2e + bee3d1a、レビュー Approved）。`make check` 全体は統括側で緑を確認済み。不正な版の扱いは別 PBI 判断として PBI-283 の引継ぎに残す
 5. PBI-280 は完了した（85de59b、レビュー Approved）。手動削除 UI の要否は製品判断として新規 PBI に委ねる（レビュー評価済み）
@@ -75,9 +75,8 @@ JushoAI（日本式フォームの住所・氏名・フリガナを補完する 
 - 277 の Dependabot 初回実行は本番実績で確認済み（Actions 更新 PR #37〜#41 が作成・マージ）
 - 278 の来歴検証は v0.2.0 の `gh attestation verify` が exit 0（2026-11-25 実施済みの記録）
 - 284 の Firefox 実機 E2E は Task 16 の e2e-firefox 25/25 が兼ねている（`runBackupNudge` は両ブラウザ共通配線）
-- 進行中に残った 4 件と残作業:
-  - 274: CI dry-run（`gh workflow run release.yml --ref <ブランチ> -f dry_run=true`）と submit の environment 承認（ユーザー作業）
-  - 282: 274 の dry-run とストア 3 社の審査結果の追跡（外部）。`make check-all` 緑の取り直しは完了（2026-11-27。chrome の既知失敗 1 件はライトセッションのカラースキーム pin 修正で解消）
+- 進行中に残った 4 件のうち 274 は完了（2026-11-27、dry-run run 45914952243 と environment 承認。アーカイブ済み）。残作業:
+  - 282: ストア 3 社の審査結果の追跡（外部。前提の 274 dry-run 通過は完了）。`make check-all` 緑の取り直しは完了（2026-11-27。chrome の既知失敗 1 件はライトセッションのカラースキーム pin 修正で解消）
   - 285: VoiceOver / NVDA での読み上げ確認（ユーザー作業。PBI-291 の受け入れと合わせる）
   - 286: 日本郵便のサイト再構築で配布パスが移動し、旧パスは恒久 404（WAF 遮断でも廃止でもなかった。「URL は現行のまま」とした注記は誤りで訂正済み。なぜなぜ分析は `.superpowers/sdd/whywhy-ken-all-retirement.md`）。生成経路を新パスの都道府県別 47 ファイルに切り替え済み（スクリプト対応・planner 連携テストの先行実装とも完了）。残りは実データの取込
 
