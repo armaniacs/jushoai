@@ -38,3 +38,5 @@ promo/*
 !promo/README.md
 # store submission assets are release material, tracked for reuse
 !promo/2026-11-16-store-assets/
+# agent tool skills installed locally, not part of the project
+/skills/
