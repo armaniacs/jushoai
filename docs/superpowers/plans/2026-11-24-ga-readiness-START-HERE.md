@@ -11,7 +11,7 @@ JushoAI（日本式フォームの住所・氏名・フリガナを補完する 
 ## 2. 現在地
 
 - リポジトリ: `/Users/yaar/Playground/JushoAI`
-- ラウンドの実装はすべて main に取込済み（PR #36 / #42 / #44 / #45 / #47）。`package.json` の version は 0.2.0、Release v0.2.0 は作成・来歴検証済み
+- ラウンドの実装はすべて main に取込済み（PR #36 / #42 / #44 / #45 / #47）。`package.json` の version は 0.2.0、Release v0.2.0 は作成済みで、来歴も検証済み
 - 1.0 必須（275 / 277 / 274 / 281 / 282 / 276 / 283）と 1.0 推奨（280 / 284 / 278 / 285）のうち、282 と 285 以外はすべて完了・アーカイブ済み（`pbi/archived/`）
 
 ### 完了
@@ -35,7 +35,7 @@ JushoAI（日本式フォームの住所・氏名・フリガナを補完する 
 
 | PBI | 残り | 原本ファイル（`pbi/` 配下） |
 |---|---|---|
-| 282 | 3 ストアの審査結果の追跡（版付け・Release・来歴検証・`make check-all` 緑は完了） | `2026-11-24-282-chore-ga-release-gate.md` |
+| 282 | 3 ストアの審査結果の追跡（版付け・Release・来歴検証・`make check-all` の通過は完了） | `2026-11-24-282-chore-ga-release-gate.md` |
 | 285 | VoiceOver / NVDA での読み上げ確認（ユーザー作業。PBI-291 の受け入れと合わせる） | `2026-11-24-285-chore-a11y-keyboard-audit.md` |
 | 291 | 結果件数の読み上げ（未採点・未着手、1.0 後） | `2026-11-24-291-chore-a11y-result-announcement.md` |
 
