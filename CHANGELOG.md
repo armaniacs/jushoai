@@ -680,7 +680,12 @@
 - LLM に渡すのは欄のメタデータのみで、プロファイルの値と欄の現在値は送信しない
 - 値注入はネイティブ setter 経由で、React/Vue の値トラッカーを迂回
 
+[0.2.1]: https://github.com/armaniacs/jushoai/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/armaniacs/jushoai/compare/v0.1.39...v0.2.0
+[0.1.39]: https://github.com/armaniacs/jushoai/compare/v0.1.38...v0.1.39
+[0.1.38]: https://github.com/armaniacs/jushoai/compare/v0.1.37...v0.1.38
+[0.1.37]: https://github.com/armaniacs/jushoai/compare/v0.1.36...v0.1.37
+[0.1.36]: https://github.com/armaniacs/jushoai/compare/v0.1.35...v0.1.36
 [0.1.35]: https://github.com/armaniacs/jushoai/compare/v0.1.34...v0.1.35
 [0.1.34]: https://github.com/armaniacs/jushoai/compare/v0.1.33...v0.1.34
 [0.1.33]: https://github.com/armaniacs/jushoai/compare/v0.1.32...v0.1.33
