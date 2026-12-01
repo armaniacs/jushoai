@@ -28,7 +28,8 @@
     const start = html.indexOf('<section class="hero">');
     const hero = html.slice(start, html.indexOf('</section>', start));
     expect(hero).not.toContain('eyebrow');
-    expect(hero.split('btn primary').length - 1).toBe(1);
+    // class attribute match, not substring: the stage mocks carry `mock-btn primary`.
+    expect(hero.split('class="btn primary"').length - 1).toBe(1);
     expect(hero).toContain('stage-form');
     expect(hero).toContain('stage-side');
     expect(hero).toContain('stage-float');
