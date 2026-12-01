@@ -192,3 +192,10 @@ CHANGELOG と版番号:
 - v0.2.1 をリリース済み（Release 2026-11-30、CHANGELOG 0.2.1 節は 2026-12-01。郵便番号辞書の全国化を収録）。ゲートの機械検査部分（check-all 緑）は 0.2.0 版付け時に 2026-11-27 実行で確認済み。
 - 作業ブランチの整理を完了（マージ済みのローカル 9 本・リモート 9 本を削除。未マージブランチは 0 本。`release/v0.2.1` を含む）。BDD シナリオ 1 件目の「未マージの作業ブランチが無い」状態が保たれている。
 - DoD の未達はストア 3 社の審査結果の追跡（外部）のみ。揃い次第、`docs/release.md` のゲート一覧を確認して版付け（1.0.0）に進む。
+
+### 完了確認（2026-12-02）
+
+- v0.2.2 をリリース済み（タグ `v0.2.2`。Release は 2026-12-01T20:38Z に公開し、zip 3 種 + SHA256SUMS を添付。`shasum -c` は 3 点 OK、`gh attestation verify` は 3 点 exit 0）。内容は開発依存の更新のみ（cross-spawn 7.1.2 のセキュリティ修正と semver 範囲内の 5 パッケージ更新。利用者向けの挙動変更はない）で、PR #51 と PR #52 が本体。
+- 3 ストアへの審査提出を完了（2026-12-01T20:38Z に Chrome・Firefox・Edge が受理）。審査結果の追跡対象に 0.2.2 が加わった。
+- 初回の submit job は Edge 成功、Firefox 403（AMO の Distribution Agreement の再同意が必要）、Chrome 502（Google 側の一時エラー）で失敗した。AMO で再同意して API キーを再発行し（environment `release` の `FIREFOX_JWT_ISSUER` と `FIREFOX_JWT_SECRET` を差し替え）、`gh run rerun --failed` で submit job のみ再実行して 3 ストアとも受理された。Edge は同一版 0.2.2 の再提出でも受理された。失敗パターン 2 件は `docs/store-submit.md` の表に追加済み（3228cbb）。
+- DoD の未達は変わらずストア 3 社の審査結果の追跡（外部）のみ。揃い次第、`docs/release.md` のゲート一覧を確認して版付け（1.0.0）に進む。
