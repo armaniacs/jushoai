@@ -6,6 +6,16 @@
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-01
+
+### Security
+
+- 開発依存の cross-spawn を 7.1.2 に更新した（wxt → eslint の経路でのみ使い、拡張の zip には同梱されない）。Windows でのバッチファイル spawn 時のコマンド注入（GHSA-ghv9-86vm-4v8m・対象は 7.0.0 から 7.0.6）の対象外になり、`npm audit` は脆弱性 0 件を報告する
+
+### Changed
+
+- 開発依存（oxlint・selenium-webdriver・vitest・型定義 2 件）を semver 範囲内で更新した。拡張の動作の変更はない（`make check` 3406 件と e2e-firefox 25 件は緑）
+
 ## [0.2.1] - 2026-12-01
 
 ### Added
@@ -680,6 +690,7 @@
 - LLM に渡すのは欄のメタデータのみで、プロファイルの値と欄の現在値は送信しない
 - 値注入はネイティブ setter 経由で、React/Vue の値トラッカーを迂回
 
+[0.2.2]: https://github.com/armaniacs/jushoai/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/armaniacs/jushoai/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/armaniacs/jushoai/compare/v0.1.39...v0.2.0
 [0.1.39]: https://github.com/armaniacs/jushoai/compare/v0.1.38...v0.1.39
