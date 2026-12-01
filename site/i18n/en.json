@@ -8,13 +8,11 @@
     "footer": { "tagline": "Japanese forms, filled the right way.", "guides": "Guides", "privacy": "Privacy", "license": "License", "feedback": "Send feedback", "source": "Source" }
   },
   "hero": {
-    "eyebrow": "Available on the Chrome Web Store, Edge Add-ons and Firefox Add-ons",
     "titleBefore": "Names, furigana and addresses on Japanese forms, ",
     "titleEmphasis": "in the right fields and the right format",
     "tagline": "Forms split into family name, given name, furigana and prefecture-to-street fields get filled in one click. You review everything in a preview first.",
     "ctaInstall": "How to install",
-    "ctaGuide": "Read the guides",
-    "ctaFeedback": "Send feedback"
+    "ctaGuide": "Read the guides"
   },
   "features": {
     "title": "Built for what makes Japanese forms hard",

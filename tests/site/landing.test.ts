@@ -100,6 +100,19 @@ describe('renderLanding', () => {
     expect(ja).not.toContain('ui-note');
   });
 
+  it.each(['ja', 'en'] as const)('renders a chip-free hero with one primary action and the product stage for %s', async (lang) => {
+    const s = await load(lang);
+    const html = renderLanding({ lang, base: '/', s });
+    const start = html.indexOf('<section class="hero">');
+    const hero = html.slice(start, html.indexOf('</section>', start));
+    expect(hero).not.toContain('eyebrow');
+    // class attribute match, not substring: the stage mocks carry `mock-btn primary`.
+    expect(hero.split('class="btn primary"').length - 1).toBe(1);
+    expect(hero).toContain('stage-form');
+    expect(hero).toContain('stage-side');
+    expect(hero).toContain('stage-float');
+  });
+
   it('escapes strings from the dictionary', async () => {
     const mutators: ((s: Strings) => void)[] = [
       (s) => { s.hero.tagline = '<b>x</b>'; },
