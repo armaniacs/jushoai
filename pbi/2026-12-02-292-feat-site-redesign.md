@@ -31,14 +31,14 @@ Scenario: 動きを減らしたい利用者でも全情報が読める
 ```
 
 ## 受け入れ基準
-- [ ] トップページに眉毛チップや装飾バッジがなく、主 CTA ボタンが 1 つである
-- [ ] ヒーローに製品ステージ(フォーム・ボタン・プレビューのモックの重ね構成)がある
-- [ ] 各セクションがカードの壁でなく罫線と余白で構成され、セクション見出しが左揃え+朱色の罫になっている
-- [ ] `make site`(build + check-site)が緑
-- [ ] `npx tsc -p site/tsconfig.json` が緑
-- [ ] `npx vitest run tests/site` が緑(既存の構造固定テストを壊さない)
-- [ ] ja/en の i18n 形が対称のまま(`hero.eyebrow` と `hero.ctaFeedback` を両言語から削除。他の文字列は無変更)
-- [ ] スクリーンショット検査(デスクトップの上画面+全画面・モバイル 390x844・ダーク・ガイド一覧・ガイド本文・404・ja/en)を実施し、見つけた崩れを修正済み
+- [x] トップページに眉毛チップや装飾バッジがなく、主 CTA ボタンが 1 つである(ピンテストとスクリーンショットで確認)
+- [x] ヒーローに製品ステージ(フォーム・ボタン・プレビューのモックの重ね構成)がある(`stage-form` / `stage-side` / `stage-float` を pin 済み)
+- [x] 各セクションがカードの壁でなく罫線と余白で構成され、セクション見出しが左揃え+朱色の罫になっている
+- [x] `make site`(build + check-site)が緑(32 ページ + site check passed)
+- [x] `npx tsc -p site/tsconfig.json` が緑(エラー 0 件)
+- [x] `npx vitest run tests/site` が緑(11 ファイル / 135 テスト)
+- [x] ja/en の i18n 形が対称のまま(`hero.eyebrow` と `hero.ctaFeedback` を両言語から削除。他の文字列は無変更。辞書の形対称 diffShape も緑)
+- [x] スクリーンショット検査(デスクトップの上画面+全画面・モバイル 390x844・ダーク・ガイド一覧・ガイド本文・404・ja/en)を実施し、見つけた崩れを修正済み(指摘 4 件の詳細は下の「実装記録」)
 
 ## テスト戦略
 - E2E 相当: ヘッドレス Chrome によるスクリーンショット検査(視覚の受け入れ。自動アサートはしない)
@@ -76,8 +76,46 @@ AGENTS.md の方針によりサブエージェント駆動で行う。brief・re
 - コードコメントにタスク ID(PBI-292 等)を書かない
 
 ## Definition of Done
-- [ ] 全 BDD シナリオが自動テストまたは記録付きの確認として実施済み(シナリオ 1 は pin テストとスクリーンショット、シナリオ 2 はダークモードのスクリーンショット、シナリオ 3 は reduced-motion の CSS 実装とコード確認)
-- [ ] `make site`、`npx tsc -p site/tsconfig.json`、`npx vitest run tests/site` が緑
-- [ ] スクリーンショット検査の結果を実装記録に記載
-- [ ] コードレビュー完了
-- [ ] 設計書からの逸脱があれば実装記録に記す
+- [x] 全 BDD シナリオが自動テストまたは記録付きの確認として実施済み(シナリオ 1 は pin テストとスクリーンショット、シナリオ 2 はダークモードのスクリーンショット、シナリオ 3 は入場アニメを `prefers-reduced-motion: no-preference` でガードした CSS 実装のコード確認と、強制 reduced-motion 下での最終状態(無動)スクリーンショット)
+- [x] `make site`、`npx tsc -p site/tsconfig.json`、`npx vitest run tests/site` が緑(最終確認で再実行。32 ページ + site check passed / エラー 0 件 / 11 ファイル 135 テスト)
+- [x] スクリーンショット検査の結果を実装記録に記載(下記)
+- [x] コードレビュー完了(各タスクのコード変更をサブエージェントがレビュー済み。Task 1〜3・5 は review clean、Task 4 はコミットなしの検証のみ)
+- [x] 設計書からの逸脱があれば実装記録に記す(逸脱なし。ピンテストの計数方法の訂正は計画詳細の訂正で、設計からの逸脱ではない。下記)
+
+## 実装記録
+
+サブエージェント駆動で 6 タスクを実行(brief・report は `.superpowers/sdd/` 配下、branch `work/site-redesign-2026-12`)。設計書は `docs/superpowers/specs/2026-12-02-site-redesign-design.md`、実装計画は `docs/superpowers/plans/2026-12-02-site-redesign.md`。
+
+### 変更ファイルとコミット
+
+- `9bad28b` `test(site): ヒーローの再設計を pin するテストを追加する` — `tests/site/landing.test.ts` に pin を 1 件追加(eyebrow 用の class を出力しない、ヒーローの主 CTA が 1 つ、`stage-form` / `stage-side` / `stage-float` の存在)。追加直後は ja/en の 2 ケースが期待どおり赤(2 failed | 24 passed)。
+- `39e83ff` `feat(site): ヒーローに製品ステージを置き、セクションを罫線構成に組み直す` — `site/lib/landing.ts` を全面置換し、ヒーローを `stage` / `stage-float` / `stage-body` / `stage-form` / `stage-side` の重ね構成に、セクションを `duo` / `panel` / `fieldlist` / `install-steps` / `storelist` の罫線構成に組み替え。セクション id 9 種・デモ動画ファサード・skip リンクは維持。`site/i18n/ja.json` と `site/i18n/en.json` から `hero.eyebrow` と `hero.ctaFeedback` を対称に削除。
+- `a583d72`(計画書)+ `55d081e`(テスト)— ピンテストの主ボタン計数を `split('btn primary')` の部分文字列計数から `class="btn primary"` の属性一致に訂正。`stage-side` のプレビューモックが出す `mock-btn primary` を主 CTA と誤って数えるためで、計画書内部で pin テストとヒーロー markup が食い違っていた点の訂正。設計の意図(ヒーローの主 CTA は 1 つ)は不変。
+- `5bba998` `feat(site): 帳票の紙×朱印のトークンと罫線構成を CSS に展開する` — `site/assets/site.css` を全面書き換え(238 行 → 307 行)。帳票の紙×朱印のトークン、罫線行と左揃え見出しの朱色の罫、シール式の番号、ヒーローの帳簿罫、`prefers-reduced-motion` ガード付きの入場アニメーション。機能セレクタ(`.prose`、`.code`、`.copy`、`.tip`、`.video-facade-*`、`.mock*`、`.feedback-box`、`.guide-list`、`.guide-group`、`details.faq`、`.table-wrapper`、`.skip`)はすべて維持し、`.eyebrow` と `.hero-mock` は消滅を確認。
+- `3995409` `fix(site): スクリーンショット検査で見つかった崩れを直す` — 下記の指摘 4 件の修正(`site/assets/site.css` のみ、+8/-4)。
+
+全検証のタスクでは修正が不要だったため、コミットは作成していない。
+
+### 検証結果
+
+- `npx tsc -p site/tsconfig.json`: エラー 0 件。
+- `npx vitest run tests/site`: 11 ファイル / 135 テストすべて通過。
+- `make site`: `built 32 pages` + `site check passed`。
+- `make lint`(oxlint `--deny-warnings`): exit 0(警告 0 件)。
+
+### スクリーンショット検査と修正
+
+撮影範囲: ランディング ja/en の上画面+全画面、ガイド一覧、ガイド本文(getting-started)、404、モバイル 390x844、ダークモード全画面。横オーバーフローは目視でなく same-origin の計測ページで 1440 / 1024 / 768 / 390 / 320px の `scrollWidth` を数値確認した。入口アニメーションのために初回撮影が途中フレームになったため、全ショットを強制 reduced-motion で撮影して最終状態を確認した(アニメ自体は `prefers-reduced-motion: no-preference` でガード済みで、reduced-motion の利用者には入場アニメは発生しない)。
+
+指摘 4 件はいずれも `site/assets/site.css` で修正し、再撮影で解消を確認:
+
+1. 浮遊ボタンがプレビューモックの見出し「入力内容の確認」に被る(light/dark 共通) → `.stage-float` の `top` を `-1.15rem` から `-2.1rem` に引き上げ。
+2. 320px 幅でのみ 4px の横オーバーフロー → `.showcase` を `minmax(min(100%, 300px), 1fr)` に(shrink ガード)。
+3. フィードバックカードのボタンの縦位置が段落の行数で揃わない → `.card` を flex column にし、最終段落を `margin-top: auto` で下端に揃え。
+4. 404 など短いページでフッターが viewport 途中に浮く → `body` を flex column + `min-height` に、`main` に `flex: 1`。
+
+修正せず様子見としたもの: セクション末リンクの寄せ方(フル幅セクション末は中央、narrow の散文セクション末は左)は文脈に応じた使い分けと判断した。
+
+### 設計書からの逸脱
+
+なし。ピンテストの計数方法の訂正(`a583d72` / `55d081e`)は、計画書内で pin テストと pin 自身が想定するヒーロー markup が食い違っていた計画詳細の訂正であり、設計書(帳票の紙×朱印、ヒーローへの製品ステージ重ね、主 CTA 1 つ)からの逸脱ではない。
