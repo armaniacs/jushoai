@@ -1,7 +1,7 @@
 import { escapeHtml, videoFacade } from './markdown.ts';
 import { mockButton, mockForm, mockGuide, mockPreview } from './mocks.ts';
 import type { Chrome } from './layout.ts';
-import { issueUrl, REPO_URL, renderFeedbackSection, type FeedbackStrings } from './feedback.ts';
+import { REPO_URL, renderFeedbackSection, type FeedbackStrings } from './feedback.ts';
 import { pageUrl, amoStoreUrl, edgeStoreUrl, storeUrl, type Lang } from './site.ts';
 
 interface Titled { title: string; body: string }
@@ -9,7 +9,7 @@ interface Titled { title: string; body: string }
 export interface Strings {
   meta: { title: string; description: string };
   chrome: Chrome;
-  hero: { eyebrow: string; titleBefore: string; titleEmphasis: string; tagline: string; ctaInstall: string; ctaGuide: string; ctaFeedback: string };
+  hero: { titleBefore: string; titleEmphasis: string; tagline: string; ctaInstall: string; ctaGuide: string };
   features: { title: string; items: Titled[] };
   demo: { title: string; lead: string; iframeTitle: string; link: string; gifAlt: string; gifCaption: string };
   mock: {
@@ -41,20 +41,19 @@ const VIDEO_WATCH_URL = `https://www.youtube.com/watch?v=${VIDEO_ID}`;
 export function renderLanding(p: { lang: Lang; base: string; s: Strings }): string {
   const { s } = p;
   const u = (path: string) => pageUrl(p.base, p.lang, path);
-  const cards = (items: Titled[]) =>
-    `<div class="grid">${items.map((i) => `<div class="card"><h3>${e(i.title)}</h3><p>${e(i.body)}</p></div>`).join('')}</div>`;
+  const duo = (items: Titled[]) =>
+    `<div class="duo">${items.map((i) => `<section><h3>${e(i.title)}</h3><p>${e(i.body)}</p></section>`).join('')}</div>`;
 
   return `<section class="hero"><div class="wrap">
-<span class="eyebrow">${e(s.hero.eyebrow)}</span>
 <h1>${e(s.hero.titleBefore)}<em>${e(s.hero.titleEmphasis)}</em></h1>
 <p class="tagline">${e(s.hero.tagline)}</p>
-<div class="actions"><a class="btn primary" href="#install">${e(s.hero.ctaInstall)}</a><a class="btn" href="${u('guides/')}">${e(s.hero.ctaGuide)}</a><a class="btn" href="${e(issueUrl('feature-request'))}" rel="noopener">${e(s.hero.ctaFeedback)}</a></div>
-<div class="hero-mock">${mockButton()}</div>
+<div class="actions"><a class="btn primary" href="#install">${e(s.hero.ctaInstall)}</a><a class="btn-link" href="${u('guides/')}">${e(s.hero.ctaGuide)}</a></div>
+<div class="stage"><div class="stage-float">${mockButton()}</div><div class="stage-body"><div class="stage-form">${mockForm(true, s.mock.after)}</div><div class="stage-side">${mockPreview()}</div></div></div>
 </div></section>
 
 <section class="block" id="features"><div class="wrap">
 <h2 class="section-title">${e(s.features.title)}</h2>
-${cards(s.features.items)}
+${duo(s.features.items)}
 <div class="showcase">
 <figure>${mockPreview()}<figcaption>${e(s.mock.captionPreview)}</figcaption></figure>
 <figure>${mockForm(false, s.mock.before)}<figcaption>${e(s.mock.before)}</figcaption></figure>
@@ -78,13 +77,13 @@ ${videoFacade(VIDEO_ID, s.demo.iframeTitle)}
 
 <section class="block" id="fields"><div class="wrap">
 <h2 class="section-title">${e(s.fields.title)}</h2>
-${cards(s.fields.items)}
+<ul class="fieldlist">${s.fields.items.map((i) => `<li><h3>${e(i.title)}</h3><p>${e(i.body)}</p></li>`).join('')}</ul>
 </div></section>
 
 <section class="block soft" id="providers"><div class="wrap">
 <h2 class="section-title">${e(s.providers.title)}</h2>
 <p class="section-lead">${e(s.providers.lead)}</p>
-<div class="grid">${s.providers.items.map((i) => `<div class="card"><h3>${e(i.name)}</h3><p>${e(i.body)}</p></div>`).join('')}</div>
+<div class="panel">${s.providers.items.map((i) => `<div class="row"><h3>${e(i.name)}</h3><p>${e(i.body)}</p></div>`).join('')}</div>
 <div class="showcase"><figure>${mockGuide()}<figcaption>${e(s.mock.captionGuide)}</figcaption></figure>
 <figure>${mockButton()}<figcaption>${e(s.mock.captionButton)}</figcaption></figure></div>
 </div></section>
@@ -92,24 +91,26 @@ ${cards(s.fields.items)}
 <section class="block" id="safety"><div class="wrap">
 <h2 class="section-title">${e(s.safety.title)}</h2>
 <p class="section-lead">${e(s.safety.lead)}</p>
-${cards(s.safety.items)}
+${duo(s.safety.items)}
 <p class="note"><a href="${u('guides/safety/')}">${e(s.safety.link)}</a></p>
 </div></section>
 
 <section class="block soft" id="privacy"><div class="wrap">
 <h2 class="section-title">${e(s.privacy.title)}</h2>
-${cards(s.privacy.items)}
+${duo(s.privacy.items)}
 <p class="note"><a href="${u('guides/privacy/')}">${e(s.privacy.link)}</a></p>
 </div></section>
 
 <section class="block" id="install"><div class="wrap narrow">
 <h2 class="section-title">${e(s.install.title)}</h2>
-<ol>${s.install.steps.map((t) => `<li>${e(t)}</li>`).join('')}</ol>
+<ol class="install-steps">${s.install.steps.map((t) => `<li>${e(t)}</li>`).join('')}</ol>
+<div class="storelist">
 <p><a class="btn primary" href="${e(storeUrl(p.lang))}" target="_blank" rel="noopener noreferrer">${e(s.install.store)}</a> <span class="note">${e(s.install.storeNote)}</span></p>
 <p><a class="btn" href="${e(edgeStoreUrl(p.lang))}" target="_blank" rel="noopener noreferrer">${e(s.install.edgeStore)}</a> <span class="note">${e(s.install.edgeStoreNote)}</span></p>
 <p><a class="btn" href="${e(amoStoreUrl(p.lang))}" target="_blank" rel="noopener noreferrer">${e(s.install.amoStore)}</a> <span class="note">${e(s.install.amoStoreNote)}</span></p>
 <p><a class="btn" href="${e(REPO_URL)}/releases/latest" target="_blank" rel="noopener noreferrer">${e(s.install.releases)}</a></p>
-<p><a href="${u('guides/getting-started/')}">${e(s.install.more)}</a></p>
+</div>
+<p class="note"><a href="${u('guides/getting-started/')}">${e(s.install.more)}</a></p>
 </div></section>
 
 ${renderFeedbackSection(s.feedback)}

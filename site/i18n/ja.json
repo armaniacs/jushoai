@@ -8,13 +8,11 @@
     "footer": { "tagline": "日本式フォームの入力を、正しい形で。", "guides": "ガイド", "privacy": "プライバシー", "license": "ライセンス", "feedback": "要望を送る", "source": "ソース" }
   },
   "hero": {
-    "eyebrow": "Chrome・Edge・Firefox の各ストアで公開中",
     "titleBefore": "日本式フォームの氏名・フリガナ・住所を、",
     "titleEmphasis": "正しい欄に、正しい形で",
     "tagline": "姓と名、フリガナ、都道府県から番地まで細かく分かれた入力欄を、1 回のクリックで埋めます。入力する前に、プレビューで確認できます。",
     "ctaInstall": "インストール方法",
-    "ctaGuide": "ガイドを読む",
-    "ctaFeedback": "要望を送る"
+    "ctaGuide": "ガイドを読む"
   },
   "features": {
     "title": "日本のフォームで困る場面に、ちゃんと効く",
