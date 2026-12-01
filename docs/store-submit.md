@@ -131,6 +131,8 @@ npx wxt submit --dry-run  # 認証だけ確認し、zip は送らない
 | Chrome の認証失敗 | サービスアカウント未連携・private key の改行崩れ・Publisher ID 間違い | ダッシュボードの連携状態と Secrets の登録し直し（private key は複数行のまま） |
 | Edge の Validation failed | zip 内容が Edge の要件に合わない | ログの JSON を読み、指摘箇所を直して版数を上げて再提出 |
 | Firefox の審査差し戻し | sources.zip の過不足・権限の説明不足 | `excludeSources` と掲載文面（store-listing.md）を見直す |
+| Firefox が 403 Forbidden（Distribution Agreement の同意を促す文言） | AMO の配布契約・審査ポリシーの同意が期限切れ（API キーが有効でも提出は拒否される） | API キーのページ https://addons.mozilla.org/en-US/developers/addon/api/key/ でキーの発行者アカウントにより再同意してから再実行 |
+| Chrome が 502 Bad Gateway | Google 側の一時エラー（アップロードは通って正式提出の段階で落ちることがある） | 数分待って再実行する。ダッシュボードに draft が残るだけなので版数は据え置き |
 | 承認待ちで止まる | environment `release` の承認が未済 | Actions 画面で承認する（却下すると Release なしで終了） |
 
 ## 仕組みの覚え書き（半年後に読む）
