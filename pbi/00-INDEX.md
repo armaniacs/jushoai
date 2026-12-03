@@ -12,6 +12,10 @@
 - `2026-11-24-290-backlog-safari.md`（順位 16。RICE 2。将来の調査。289 に依存）
 - `2026-11-24-291-chore-a11y-result-announcement.md`（未採点。1.0 後でも可。PBI-285 の監査で分離。結果画面の件数の読み上げ。1.0 後。2026-11-24 ユーザー決定）
 
+## 進行中からアーカイブ済み（2026-12-03・サイトリデザイン。台帳登録漏れのまま設計・実装・リリースまで完遂したため、インデックス登録とアーカイブを同時に実施（ドリフト解消））
+
+- `archived/2026-12-02-292-feat-site-redesign.md`（RICE 32。ドキュメントサイトを「帳票の紙 × 朱印」でリデザイン（eyebrow 廃止・製品ステージ新設・罫線構成化・CSS 全面書き直し）。実装コミット 9bad28b / 39e83ff / 55d081e / 5bba998 / 3995409 / ff4dc7f / 7865e79、PR #53 で main 取込。タスク単位レビュー ×5 と最終ブランチレビュー（Ready to merge）で承認。CHANGELOG は 0.2.3 節。リリースは PR #54（0ca5ce0）+ タグ v0.2.3、GitHub Release 公開とストア 3 社への提出は run 46764795532 で完了（2026-12-02））
+
 ## 進行中からアーカイブ済み（2026-11-27・リリースjob分離。v0.2.0 の実リリースに続き CI dry-run と environment 承認が完了し DoD 全項目閉鎖）
 
 - `archived/2026-11-24-274-sec-release-job-split.md`（順位 3。RICE 480。1.0 必須。release の build と submit の分離。実装コミット 4a62198、Release 作成の修正は PR #43。dry-run（2026-11-27 run 45914952243）は build が承認なしで success、submit は environment 承認後に `sha256sum -c` 3 zip OK・`publish-extension --dry-run` のみ・Release 未作成で通過。CHANGELOG は CI 内部変更のため未記載、運用手順は docs/release.md）
