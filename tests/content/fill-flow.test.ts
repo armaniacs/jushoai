@@ -33,7 +33,8 @@ const fullSummary = (filled: number, unapplied: number): FillSummary => ({
   unapplied,
   total: filled + unapplied,
   byResult: {
-    filled, 'skipped-status': 0, 'missing-target': 0, detached: 0, 'already-filled': 0, 'no-option': 0, error: 0,
+    filled, 'skipped-status': 0, 'missing-target': 0, detached: 0,
+    'already-filled': 0, 'no-option': 0, 'cascade-wait': 0, 'cascade-timeout': 0, error: 0,
   },
 });
 
@@ -90,7 +91,7 @@ describe('FillFlow transaction (PBI-178 fake-env table)', () => {
     const { flow, order } = setup({ consent: false });
     const started = await flow.start();
     expect(started.excluded).toBe(false);
-    const result = flow.apply({ sendFeedback: false, panel });
+    const result = await flow.apply({ sendFeedback: false, panel });
     expect(result).toEqual({ applied: false, reason: '覆われているため中止' });
     expect(order).toEqual(['checkConsent']);
   });
@@ -98,7 +99,9 @@ describe('FillFlow transaction (PBI-178 fake-env table)', () => {
   it('persist失敗: 注入済みで例外が伝播し、後段は止まる', async () => {
     const { flow, order } = setup({ persistThrows: true });
     await flow.start();
-    expect(() => flow.apply({ sendFeedback: false, panel })).toThrow('write failed');
+    // The transaction is async now (cascade plans hold it open), so the
+    // persist failure surfaces as a rejection after the injection.
+    await expect(flow.apply({ sendFeedback: false, panel })).rejects.toThrow('write failed');
     expect(order).toEqual(['checkConsent', 'inject', 'persist']);
   });
 
@@ -107,7 +110,7 @@ describe('FillFlow transaction (PBI-178 fake-env table)', () => {
     await flow.start();
     // after スナップショットを用意して feedback ありにする（recategorize は同期）。
     flow.recategorize('f-last', 'lastName');
-    const result = flow.apply({ sendFeedback: true, panel });
+    const result = await flow.apply({ sendFeedback: true, panel });
     expect(result).toMatchObject({
       applied: true,
       summary: { filled: 1, unapplied: 1, total: 2 },
@@ -127,7 +130,7 @@ describe('FillFlow transaction (PBI-178 fake-env table)', () => {
     ];
     const { flow } = setup({ summary: { filled: 1, unapplied: 1 }, undo });
     await flow.start();
-    const result = flow.apply({ sendFeedback: false, panel });
+    const result = await flow.apply({ sendFeedback: false, panel });
     expect(result).toMatchObject({ applied: true, undoCount: 1 });
     expect(flow.undoCount).toBe(1);
     const r = flow.undoLast();
@@ -208,7 +211,7 @@ describe('FillFlow role selection', () => {
     const { flow, injected } = roleSetup({ initialRoleProfileIds: { child: 'p-child' } });
     await flow.start();
     expect(flow.selectedRoleProfileIds).toEqual({ child: 'p-child' });
-    flow.apply({ sendFeedback: false, panel });
+    await flow.apply({ sendFeedback: false, panel });
     expect(injected).toHaveLength(1);
     const byId = new Map(injected[0]!.map((p) => [p.fieldId, p]));
     expect(byId.get('c-last')).toMatchObject({ value: '鈴木', profileId: 'p-child' });
@@ -239,7 +242,7 @@ describe('FillFlow role selection', () => {
     // 再計画してから適用する。記録されるのは start 時の行ではなく、適用時に
     // 承認した再計画後の行(出どころ付き)。
     const replanned = flow.selectRoleProfile('child', 'p-child');
-    flow.apply({ sendFeedback: false, panel });
+    await flow.apply({ sendFeedback: false, panel });
     expect(recorded).toHaveLength(1);
     expect(recorded[0]).toEqual(replanned);
     expect(recorded[0]!.map((r) => r.display)).toEqual(['鈴木', '山田']);

@@ -1,7 +1,9 @@
 import { FILL_LAST_CATEGORIES } from '../core/fill-order';
+import { matchOption } from '../core/match-option';
 import { isUntouchedSelect, type PlanItem, type PlanStatus } from '../core/planner';
 import { uncheckRadio } from './fill';
 import type { Control } from './scan-fields';
+import type { SelectOption } from '../core/types';
 
 function isStillEmpty(el: Control, radioInputs?: HTMLInputElement[]): boolean {
   if (radioInputs) return !radioInputs.some((r) => r.checked);
@@ -30,6 +32,11 @@ export interface FillTarget {
   readonly empty: boolean;
   readonly radioOptions?: readonly RadioFillOption[];
   fill(value: string): void;
+  // Live option list of a select, read at call time. Present for selects
+  // only; the cascade continuation re-matches its planned value against this
+  // list after the parent's change rendered the child's options. Absent for
+  // inputs and radios.
+  readonly liveOptions?: () => SelectOption[];
   // Undo surface: snapshot reads the live value for the user-edit
   // guard, restoreEmpty puts the field back to its pre-fill (empty) state
   // through the same setter discipline as fill. A field the fill module
@@ -74,7 +81,9 @@ export function undoFill(entries: UndoEntry[]): UndoReport {
 
 // Single source of the FillResult vocabulary: the type below is derived from
 // this array, so adding a result without listing it here is a compile error,
-// not a silent accounting gap.
+// not a silent accounting gap. 'cascade-wait' is the transient state of a
+// cascade step between the sync fillPlan and the continuation; 'cascade-timeout'
+// marks a wait that hit its bound without the child's options appearing.
 const FILL_RESULTS = [
   'filled',
   'skipped-status',
@@ -82,6 +91,8 @@ const FILL_RESULTS = [
   'detached',
   'already-filled',
   'no-option',
+  'cascade-wait',
+  'cascade-timeout',
   'error',
 ] as const;
 
@@ -98,6 +109,8 @@ export const FILL_RESULT_LABELS: Record<FillResult, string> = {
   detached: '欄が外れた',
   'already-filled': '入力済みのため見送り',
   'no-option': '選択肢なし',
+  'cascade-wait': '選択肢の生成待ち',
+  'cascade-timeout': '選択肢が現れませんでした',
   error: 'エラー',
 };
 
@@ -137,6 +150,9 @@ const PLAN_STATUS_RESULT: Record<Exclude<PlanStatus, 'ok'>, FillResult> = {
   'warn-pattern': 'skipped-status',
   'warn-no-option': 'skipped-status',
   'warn-no-value': 'skipped-status',
+  // the cascade step's real outcome comes from fillPlanCascade; a caller of
+  // plain fillPlan sees the honest "nothing matched yet" state.
+  'cascade-wait': 'cascade-wait',
 };
 
 // By-design outcomes that must not raise the partial-application warning:
@@ -269,6 +285,11 @@ export function targetsFromControls(
     targets.set(id, {
       get connected() { return el.isConnected; },
       get empty() { return isStillEmpty(el, radioInputs); },
+      ...(el instanceof HTMLSelectElement
+        // live read at call time: the cascade continuation must see the
+        // options the parent's change rendered, not the plan-time snapshot.
+        ? { liveOptions: () => Array.from(el.options).map((o) => ({ value: o.value, text: o.text })) }
+        : {}),
       // Undo surface: snapshot reads the live value (the checked
       // option's value for a radio group); restoreEmpty goes back through
       // the same setter discipline as fill — '' for inputs, the untouched
@@ -310,4 +331,140 @@ export function targetsFromControls(
     });
   }
   return targets;
+}
+
+// ---- Parent-child select cascade (the JSF mojarra.ab wait) ----------------
+//
+// The plan marks the child/grandchild rows 'cascade-wait'; the continuation
+// below fills them after the parent's change event rendered the options. The
+// wait is a seam: production uses the bounded poll (DEFAULT_CASCADE_WAIT),
+// tests inject a fake that mutates options and resolves — jsdom has no ajax.
+
+// Resolves true when the select's options change from `before` (the ajax
+// response landed), false when the bounded timeout elapses first. The reader
+// closure (not the element) is the seam's input, so a test can drive it
+// without a live ajax and the poll cannot touch anything but option reads.
+export interface CascadeWait {
+  (read: () => SelectOption[], before: readonly SelectOption[], timeoutMs: number): Promise<boolean>;
+}
+
+// JSF ajax plus a slow network: generous, and bounded so a page whose child
+// never renders cannot stall the apply transaction.
+export const DEFAULT_CASCADE_TIMEOUT_MS = 10_000;
+
+const optionsSignature = (opts: readonly SelectOption[]): string =>
+  opts.map((o) => `${o.value}\u0000${o.text}`).join('\u0001');
+
+export const DEFAULT_CASCADE_WAIT: CascadeWait = (read, before, timeoutMs) => {
+  const beforeSig = optionsSignature(before);
+  return new Promise((resolve) => {
+    const started = Date.now();
+    const timer = setInterval(() => {
+      if (optionsSignature(read()) !== beforeSig) {
+        clearInterval(timer);
+        resolve(true);
+        return;
+      }
+      if (Date.now() - started >= timeoutMs) {
+        clearInterval(timer);
+        resolve(false);
+      }
+    }, 200);
+  });
+};
+
+export interface FillCascadeOpts {
+  // the wait seam. Default: the bounded poll above.
+  wait?: CascadeWait;
+  // the wait bound handed to the seam. Default: DEFAULT_CASCADE_TIMEOUT_MS.
+  timeoutMs?: number;
+}
+
+// One cascade step's resolution. The step fills only through its FillTarget,
+// so the native-setter discipline, the empty guard (入力済み select は上書き
+// しない), and the undo entry keep the same shape as the main loop.
+async function resolveCascadeStep(
+  step: PlanItem,
+  targets: Map<string, FillTarget>,
+  wait: CascadeWait,
+  timeoutMs: number,
+  undo: UndoEntry[],
+): Promise<FillOutcome> {
+  const target = targets.get(step.fieldId);
+  if (!target) return { fieldId: step.fieldId, result: 'missing-target' };
+  if (!target.connected) return { fieldId: step.fieldId, result: 'detached' };
+  const read = target.liveOptions;
+  if (!read) return { fieldId: step.fieldId, result: 'no-option' };
+  const match = () => matchOption(step.category, read(), step.value);
+  // The options may already be present (the page rendered them between plan
+  // and apply, or the user acted first): match before waiting so a ready
+  // child never burns the timeout.
+  let option = match();
+  if (!option) {
+    const appeared = await wait(read, read(), timeoutMs);
+    if (!appeared) return { fieldId: step.fieldId, result: 'cascade-timeout' };
+    option = match();
+    if (!option) return { fieldId: step.fieldId, result: 'no-option' };
+  }
+  if (!target.connected) return { fieldId: step.fieldId, result: 'detached' };
+  if (!target.empty) return { fieldId: step.fieldId, result: 'already-filled' };
+  target.fill(option.value);
+  undo.push({
+    fieldId: step.fieldId,
+    value: option.value,
+    snapshot: () => target.snapshot(),
+    restoreEmpty: () => target.restoreEmpty(),
+  });
+  return { fieldId: step.fieldId, result: 'filled' };
+}
+
+// The fill run for plans that carry cascade steps: the sync main loop first
+// (every non-cascade row fills here, and the cascade heads fire their change
+// events), then the continuation resolves the 'cascade-wait' rows in plan
+// order. A step runs only when its predecessor filled ('already-filled' also
+// counts — the page rendered its options through the user's own change), so a
+// dead predecessor stops the chain without burning a timeout per remaining
+// step, and a failure never touches the other chains or the already-filled
+// main rows. Steps that never resolve warn (no-option/cascade-timeout): no
+// wrong value, select untouched.
+export async function fillPlanCascade(
+  plan: PlanItem[],
+  targets: Map<string, FillTarget>,
+  opts: FillCascadeOpts = {},
+): Promise<FillReport> {
+  const report = fillPlan(plan, targets);
+  const steps = plan.filter((p) => p.status === 'cascade-wait' && p.cascadeOf !== undefined);
+  if (steps.length === 0) return report;
+  const wait = opts.wait ?? DEFAULT_CASCADE_WAIT;
+  const timeoutMs = opts.timeoutMs ?? DEFAULT_CASCADE_TIMEOUT_MS;
+  const resolved = new Map<string, FillOutcome>();
+  const undo: UndoEntry[] = [];
+  // groups keep plan order; chains from different groups stay independent.
+  const groups = new Map<number, PlanItem[]>();
+  for (const s of steps) {
+    const g = groups.get(s.cascadeGroup!) ?? [];
+    g.push(s);
+    groups.set(s.cascadeGroup!, g);
+  }
+  for (const group of groups.values()) {
+    for (const step of group) {
+      // The predecessor's outcome: main loop (chain head) or the step resolved
+      // just before this one. Anything but a fill means this step's ajax never
+      // fires — warn it and let the next step see the same verdict.
+      const of = step.cascadeOf!;
+      const pred: FillResult | undefined = resolved.get(of)?.result ?? report.byId.get(of);
+      const alive = pred === 'filled' || pred === 'already-filled';
+      const outcome = alive
+        ? await resolveCascadeStep(step, targets, wait, timeoutMs, undo)
+        : { fieldId: step.fieldId, result: 'no-option' as const };
+      resolved.set(step.fieldId, outcome);
+    }
+  }
+  const outcomes = report.outcomes.map((o) => resolved.get(o.fieldId) ?? o);
+  return {
+    outcomes,
+    byId: new Map(outcomes.map((o) => [o.fieldId, o.result])),
+    summary: summarizeFillOutcomes(outcomes),
+    undo: [...report.undo, ...undo],
+  };
 }

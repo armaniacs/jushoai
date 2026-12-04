@@ -29,6 +29,8 @@ export const FILL_ONE_REASON_LABELS: Record<FillOneReason, string> = {
   'warn-pattern': '欄のパターンと合わないため入力しません',
   'warn-no-option': '一致する選択肢がないため入力しません',
   'warn-no-value': 'プロファイルに値がないため入力しません',
+  // 単欄経路では連鎖が成立しないため現れない状態だが、語彙は計画と共有する。
+  'cascade-wait': '親の選択後に選択肢が生成され次第、選択します',
 };
 
 export function fillOneReasonLabel(reason: string): string {

@@ -97,6 +97,8 @@ const STATUS_NOTE: Record<PlanStatus, string> = {
   'warn-pattern': '欄のパターンと合わないため入力しません',
   'warn-no-option': '一致する選択肢がないため入力しません',
   'warn-no-value': 'プロファイルに値がないため入力しません',
+  // 親子 select の待ち行。失敗行ではないので muted 表示になる。
+  'cascade-wait': '親の選択後に選択肢が生成され次第、選択します',
 };
 
 const CSS = `
@@ -210,7 +212,10 @@ const renderRow = (r: PreviewRow, callbacks: RenderRowCallbacks): HTMLLIElement 
   let note: HTMLSpanElement | null = null;
   if (STATUS_NOTE[r.status]) {
     note = document.createElement('span');
-    note.className = r.status === 'filled' ? 'note muted' : 'note';
+    // the wait row is not a failure: it rides the muted note style like the
+    // already-filled row, so the preview reads it as a plan, not an error.
+    const muted = r.status === 'filled' || r.status === 'cascade-wait';
+    note.className = muted ? 'note muted' : 'note';
     note.textContent = STATUS_NOTE[r.status];
     li.append(note);
   }

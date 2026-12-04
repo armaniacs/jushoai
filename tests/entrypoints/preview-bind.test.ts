@@ -17,14 +17,14 @@ import type { PreviewRow } from '../../src/ui/preview';
 // fake flow / button pins the contract bindPreview owes each side — the
 // reanalyzable gate, the teardown paths, and the partial-apply result mode.
 type ReanalyzeResult = Awaited<ReturnType<FillFlow['reanalyze']>>;
-type ApplyResult = ReturnType<FillFlow['apply']>;
+type ApplyResult = Awaited<ReturnType<FillFlow['apply']>>;
 
 const summary = (filled: number, total: number): FillSummary => ({
   filled, unapplied: total - filled, total,
   byResult: {
     filled,
     'skipped-status': 0, 'missing-target': 0, detached: 0,
-    'already-filled': total - filled, 'no-option': 0, error: 0,
+    'already-filled': total - filled, 'no-option': 0, 'cascade-wait': 0, 'cascade-timeout': 0, error: 0,
   } satisfies Record<FillResult, number>,
 });
 
@@ -39,7 +39,7 @@ const fakeSession = (overrides: Partial<FillFlow> = {}): FillFlow => ({
   selectAddress: () => [],
   selectRoleProfile: () => [],
   recategorize: () => [],
-  apply: () => ({ applied: false, reason: 'unused' }),
+  apply: () => Promise.resolve({ applied: false, reason: 'unused' }),
   undoCount: 0,
   undoLast: () => null,
   ...overrides,
@@ -112,22 +112,22 @@ describe('bindPreview (PBI-64 wiring)', () => {
     await vi.waitFor(() => expect(onFailure).toHaveBeenCalledWith('auth'));
   });
 
-  it('surfaces the abort reason on the button and keeps the panel for retry', () => {
+  it('surfaces the abort reason on the button and keeps the panel for retry', async () => {
     const session = fakeSession({
-      apply: vi.fn((): ApplyResult => ({ applied: false, reason: 'パネルが隠れています' })),
+      apply: vi.fn(async (): Promise<ApplyResult> => ({ applied: false, reason: 'パネルが隠れています' })),
     });
     const { root, buttonHandle, input } = bind(session, false);
     buttonIn(root, '入力する')!.click();
+    await vi.waitFor(() => expect(buttonHandle.showError).toHaveBeenCalledWith({ kind: 'transient', text: 'パネルが隠れています' }));
     expect(session.apply).toHaveBeenCalledOnce();
-    expect(buttonHandle.showError).toHaveBeenCalledWith({ kind: 'transient', text: 'パネルが隠れています' });
     expect(input.onClosed).not.toHaveBeenCalled();
     expect(root.host.isConnected).toBe(true);
   });
 
-  it('hands the preview handle to apply and closes on a clean apply', () => {
+  it('hands the preview handle to apply and closes on a clean apply', async () => {
     let receivedPanel: SessionPanel | null = null;
     const session = fakeSession({
-      apply: vi.fn((decisions: ApplyDecisions): ApplyResult => {
+      apply: vi.fn(async (decisions: ApplyDecisions): Promise<ApplyResult> => {
         receivedPanel = decisions.panel;
         return { applied: true, summary: summary(2, 2), display: { banner: null }, undoCount: 0 };
       }),
@@ -135,18 +135,20 @@ describe('bindPreview (PBI-64 wiring)', () => {
     const { root, input } = bind(session, false);
     buttonIn(root, '入力する')!.click();
     // The consent gate reads the same handle the preview returned (last trust point).
+    await vi.waitFor(() => expect(receivedPanel).not.toBeNull());
     expect(receivedPanel!.getHost()).toBe(root.host);
     expect(input.onClosed).toHaveBeenCalled();
     expect(root.host.isConnected).toBe(false);
   });
 
-  it('keeps a partial apply in result mode and reports on demand', () => {
+  it('keeps a partial apply in result mode and reports on demand', async () => {
     const session = fakeSession({
-      apply: vi.fn((): ApplyResult => ({ applied: true, summary: summary(1, 2), display: { banner: null }, undoCount: 0 })),
+      apply: vi.fn(async (): Promise<ApplyResult> => ({ applied: true, summary: summary(1, 2), display: { banner: null }, undoCount: 0 })),
     });
     const { root, input } = bind(session, false);
     buttonIn(root, '入力する')!.click();
     // Partial apply: result mode instead of close (PBI-55).
+    await vi.waitFor(() => expect(buttonIn(root, '内訳をissueで報告')).toBeTruthy());
     expect(input.onClosed).not.toHaveBeenCalled();
     const report = buttonIn(root, '内訳をissueで報告');
     expect(report).toBeTruthy();

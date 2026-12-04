@@ -110,11 +110,14 @@ export interface FillApplyState {
 // here in this order and nowhere else:
 // consent → inject → persist → carryover → feedback → banner → 承認/割当/guest.
 // A reorder means editing this function, which the fake-env order tests pin.
-export function runApplyTransaction(
+// injectPlan is awaited: a plan with cascade steps holds the transaction open
+// while the parent's change renders the child's options (bounded wait), so the
+// summary and banner below always describe the final state.
+export async function runApplyTransaction(
   state: FillApplyState,
   env: FillFlowEnv,
   decisions: ApplyDecisions,
-): FillFlowApplyResult {
+): Promise<FillFlowApplyResult> {
   // Last trust point: abort before injecting anything when the panel was
   // hidden, moved, or covered. The panel stays open for cancel or retry.
   const consent = env.checkConsent(decisions.panel);
@@ -128,19 +131,20 @@ export function runApplyTransaction(
   }
   // Inject before persisting so the saved selection reflects an attempted
   // application; the outcomes ride the return value for display and retry.
-  const report: FillReport = env.injectPlan(state.plan);
+  const report: FillReport = await env.injectPlan(state.plan);
   state.lastUndo = report.undo;
   const summary = report.summary;
   env.persistSelection({ profileId: state.profileId, addressId: state.addressId });
   // the filled values merge into the tab-scoped carryover, so the
   // next page of the same tab re-offers them. Profile values are never
-  // part of the merge — the signature and the value only.
+  // part of the merge — the signature and the value only. A cascade-wait
+  // row never merges: its value is the match source, not a confirmed fill.
   if (env.recordCarryover) {
     // A plan fieldId is built from the same metasById, so the lookup cannot
     // miss in practice — the guard keeps a contract drift from throwing
     // inside apply after the injection already happened.
     env.recordCarryover(state.plan.flatMap((p) => {
-      if (!p.value) return [];
+      if (!p.value || p.status === 'cascade-wait') return [];
       const meta = state.metasById.get(p.fieldId);
       const key = meta ? fieldKeyFor(meta) : null;
       if (!key) return [];
@@ -312,7 +316,7 @@ export function createFillFlow(bundle: FillBundle) {
       return { rows: replan(), failureReason: state.lastFailureReason };
     },
 
-    apply(decisions: ApplyDecisions): FillFlowApplyResult {
+    async apply(decisions: ApplyDecisions): Promise<FillFlowApplyResult> {
       return runApplyTransaction(state, env, decisions);
     },
 

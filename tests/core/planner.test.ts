@@ -189,6 +189,77 @@ describe('select and states', () => {
   });
 });
 
+describe('parent-child select cascade', () => {
+  const head = [
+    { value: '', text: '選んでください' },
+    { value: '茨城県', text: '茨城県' },
+    { value: '東京都', text: '東京都' },
+    { value: '海外（日本人学校・在外教育施設）', text: '海外（日本人学校・在外教育施設）' },
+    { value: 'その他（２段目も選択してください）', text: 'その他（２段目も選択してください）' },
+  ];
+  const placeholder = [{ value: '', text: '選んでください' }];
+
+  it('fills a city select whose options are present', () => {
+    const opts = [{ value: '', text: '選んでください' }, { value: 'chiyoda', text: '千代田区' }];
+    const p = buildPlan([item('city', { tag: 'select', options: opts })], { profile, address })[0]!;
+    expect(p).toMatchObject({ value: 'chiyoda', display: '千代田区', status: 'ok' });
+  });
+
+  it('marks a placeholder-only child of a populated chain head as cascade-wait', () => {
+    const headItem = item('prefecture', { tag: 'select', options: head });
+    const child = item('city', { tag: 'select', options: placeholder });
+    const plan = buildPlan([headItem, child], { profile, address });
+    expect(plan[0]).toMatchObject({ value: '東京都', status: 'ok' });
+    expect(plan[1]).toMatchObject({
+      value: '千代田区', display: '千代田区', status: 'cascade-wait',
+      cascadeGroup: 0, cascadeOf: plan[0]!.fieldId,
+    });
+  });
+
+  it('links a grandchild to its parent step in the same chain', () => {
+    const headItem = item('prefecture', { tag: 'select', options: head });
+    const child = item('city', { tag: 'select', options: placeholder });
+    const grand = item('school', { tag: 'select', options: placeholder });
+    const plan = buildPlan([headItem, child, grand], { profile, address });
+    expect(plan[1]).toMatchObject({ status: 'cascade-wait', cascadeOf: plan[0]!.fieldId });
+    expect(plan[2]).toMatchObject({
+      value: '都立日比谷高校', status: 'cascade-wait', cascadeGroup: 0, cascadeOf: plan[1]!.fieldId,
+    });
+  });
+
+  it('keeps a placeholder select without a populated head at warn-no-option', () => {
+    const p = buildPlan([item('city', { tag: 'select', options: placeholder })], { profile, address })[0]!;
+    expect(p.status).toBe('warn-no-option');
+  });
+
+  it('excludes the special codes from a chain head\'s candidates', () => {
+    // Only the special codes plus 東京都: the profile value still resolves,
+    // and the 海外/その他 rows can never be the match.
+    const p = buildPlan([item('prefecture', { tag: 'select', options: head })], { profile, address })[0]!;
+    expect(p).toMatchObject({ value: '東京都', status: 'ok' });
+    const abroad = buildPlan(
+      [item('prefecture', { tag: 'select', options: [{ value: '', text: '選んでください' }, { value: '海外', text: '海外' }] })],
+      { profile, address },
+    )[0]!;
+    expect(abroad.status).toBe('warn-no-option');
+  });
+
+  it('keeps an empty profile value at warn-no-value even inside a chain', () => {
+    const headItem = item('prefecture', { tag: 'select', options: head });
+    const child = item('city', { tag: 'select', options: placeholder });
+    const plan = buildPlan([headItem, child], { profile, address: { ...address, city: '' } });
+    expect(plan[1]!.status).toBe('warn-no-value');
+  });
+
+  it('warns the child when its planned value misses the head options at plan time', () => {
+    // A populated child whose options are present but do not carry the value:
+    // waiting cannot help, so warn-no-option stays.
+    const child = item('city', { tag: 'select', options: [{ value: '', text: '選んでください' }, { value: 'chuo', text: '中央区' }] });
+    const p = buildPlan([item('prefecture', { tag: 'select', options: head }), child], { profile, address })[1]!;
+    expect(p.status).toBe('warn-no-option');
+  });
+});
+
 describe('age decade select', () => {
   const options = [
     { value: '', text: '-' },

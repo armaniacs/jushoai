@@ -46,7 +46,8 @@ const fullSummary = (filled: number, unapplied: number): FillSummary => ({
   unapplied,
   total: filled + unapplied,
   byResult: {
-    filled, 'skipped-status': 0, 'missing-target': 0, detached: 0, 'already-filled': 0, 'no-option': 0, error: 0,
+    filled, 'skipped-status': 0, 'missing-target': 0, detached: 0,
+    'already-filled': 0, 'no-option': 0, 'cascade-wait': 0, 'cascade-timeout': 0, error: 0,
   },
 });
 
@@ -151,7 +152,7 @@ describe('fill flow: apply', () => {
   it('injects the plan and persists the selection on consent', async () => {
     const { session, env } = setup();
     await session.start();
-    const result = session.apply({ sendFeedback: false, panel });
+    const result = await session.apply({ sendFeedback: false, panel });
     expect(result).toMatchObject({ applied: true });
     expect(env.persistSelection).toHaveBeenCalledWith({ profileId: 'p1', addressId: 'a1' });
     expect(env.injectPlan).toHaveBeenCalledOnce();
@@ -164,7 +165,7 @@ describe('fill flow: apply', () => {
     const order: string[] = [];
     vi.mocked(env.injectPlan).mockImplementation(() => { order.push('inject'); return reportOf(fullSummary(1, 1)); });
     vi.mocked(env.persistSelection).mockImplementation(() => { order.push('persist'); });
-    const result = session.apply({ sendFeedback: false, panel });
+    const result = await session.apply({ sendFeedback: false, panel });
     expect(order).toEqual(['inject', 'persist']);
     expect(result).toMatchObject({ applied: true, summary: { filled: 1, unapplied: 1, total: 2 } });
   });
@@ -172,7 +173,7 @@ describe('fill flow: apply', () => {
   it('composes the display decision with and without a failure hint', async () => {
     const { session } = setup({ summary: { filled: 1, unapplied: 1 } });
     await session.start();
-    expect(session.apply({ sendFeedback: false, panel })).toMatchObject({
+    expect(await session.apply({ sendFeedback: false, panel })).toMatchObject({
       applied: true,
       display: { banner: { kind: 'partial', text: '一部のみ適用（1/2件）' } },
     });
@@ -182,7 +183,7 @@ describe('fill flow: apply', () => {
     const { session } = setup({ summary: { filled: 1, unapplied: 1 }, failReason: 'network' });
     await session.start();
     // No hint argument: the flow binds the seam reason internally.
-    expect(session.apply({ sendFeedback: false, panel })).toMatchObject({
+    expect(await session.apply({ sendFeedback: false, panel })).toMatchObject({
       applied: true,
       display: { banner: { kind: 'partial', text: `${hintForButton('network')}。一部のみ適用（1/2件）` } },
     });
@@ -201,7 +202,7 @@ describe('fill flow: apply', () => {
   it('leaves the session open for retry when consent fails', async () => {
     const { session, env } = setup({ consent: false });
     await session.start();
-    const blocked = session.apply({ sendFeedback: false, panel });
+    const blocked = await session.apply({ sendFeedback: false, panel });
     expect(blocked).toEqual({ applied: false, reason: '覆われているため中止' });
     expect(env.injectPlan).not.toHaveBeenCalled();
     expect(env.persistSelection).not.toHaveBeenCalled();
@@ -216,7 +217,7 @@ describe('fill flow: apply', () => {
     await session.start();
     const res = await session.reanalyze();
     expect(res?.rows.length).toBeGreaterThan(0);
-    session.apply({ sendFeedback: true, panel });
+    await session.apply({ sendFeedback: true, panel });
     expect(env.openUrl).toHaveBeenCalledOnce();
     expect(vi.mocked(env.openUrl).mock.calls[0]![0]).toContain('https://github.com/');
   });
@@ -225,7 +226,7 @@ describe('fill flow: apply', () => {
     const { session, env } = setup({ canReanalyze: false });
     await session.start();
     expect(await session.reanalyze()).toBeNull();
-    session.apply({ sendFeedback: true, panel });
+    await session.apply({ sendFeedback: true, panel });
     expect(env.openUrl).not.toHaveBeenCalled();
   });
 });
@@ -253,7 +254,7 @@ describe('fill flow: aggregated apply ordering (PBI-45)', () => {
     await session.start();
     await session.reanalyze();
     order.length = 0;
-    const result = session.apply({ sendFeedback: true, panel });
+    const result = await session.apply({ sendFeedback: true, panel });
     expect(result).toMatchObject({ applied: true });
     expect(order).toEqual(['checkConsent', 'inject', 'persist', 'feedbackContext', 'openUrl']);
   });
@@ -278,15 +279,15 @@ describe('fill flow: aggregated apply ordering (PBI-45)', () => {
       env,
     });
     await session.start();
-    expect(session.apply({ sendFeedback: true, panel })).toEqual({ applied: false, reason: '覆われているため中止' });
+    expect(await session.apply({ sendFeedback: true, panel })).toEqual({ applied: false, reason: '覆われているため中止' });
     expect(order).toEqual(['checkConsent']);
   });
 
   it('keeps the stored reason across retries until a newer run overwrites it', async () => {
     const { session } = setup({ summary: { filled: 1, unapplied: 1 }, failReason: 'network' });
     await session.start();
-    const first = session.apply({ sendFeedback: false, panel });
-    const second = session.apply({ sendFeedback: false, panel });
+    const first = await session.apply({ sendFeedback: false, panel });
+    const second = await session.apply({ sendFeedback: false, panel });
     // apply() never clears the reason: a retry shows the same hint.
     expect(second).toEqual(first);
     expect(second).toMatchObject({
@@ -319,7 +320,7 @@ describe('fill flow: aggregated apply ordering (PBI-45)', () => {
     const res = await session.reanalyze();
     expect(res?.failureReason).toBeNull();
     // The newer (successful) run clears the hint from the banner composition.
-    expect(session.apply({ sendFeedback: false, panel })).toMatchObject({
+    expect(await session.apply({ sendFeedback: false, panel })).toMatchObject({
       display: { banner: { kind: 'partial', text: '一部のみ適用（1/2件）' } },
     });
   });
@@ -367,7 +368,7 @@ describe('fill flow: apply approval seam (PBI-122 review #9)', () => {
   it('apply の承認セットで injectPlan に置換後の plan が渡る', async () => {
     const { session, injected } = buildingSetup(() => true);
     await session.start();
-    const result = session.apply({ sendFeedback: false, panel, approvedAbbrevs: new Set(['f-bldg']) });
+    const result = await session.apply({ sendFeedback: false, panel, approvedAbbrevs: new Set(['f-bldg']) });
     expect(result).toMatchObject({ applied: true });
     expect(injected).toHaveLength(1);
     expect(injected[0]![0]).toMatchObject({
@@ -378,7 +379,7 @@ describe('fill flow: apply approval seam (PBI-122 review #9)', () => {
   it('承認セットが空のままの apply は元の plan（未昇格）を渡す', async () => {
     const { session, injected } = buildingSetup(() => true);
     await session.start();
-    session.apply({ sendFeedback: false, panel });
+    await session.apply({ sendFeedback: false, panel });
     expect(injected[0]![0]).toMatchObject({ fieldId: 'f-bldg', value: '', status: 'warn-maxlength' });
   });
 
@@ -386,11 +387,11 @@ describe('fill flow: apply approval seam (PBI-122 review #9)', () => {
     let consentOk = false;
     const { session, injected } = buildingSetup(() => consentOk);
     await session.start();
-    const blocked = session.apply({ sendFeedback: false, panel, approvedAbbrevs: new Set(['f-bldg']) });
+    const blocked = await session.apply({ sendFeedback: false, panel, approvedAbbrevs: new Set(['f-bldg']) });
     expect(blocked).toEqual({ applied: false, reason: '覆われているため中止' });
     expect(injected).toHaveLength(0);
     consentOk = true;
-    session.apply({ sendFeedback: false, panel });
+    await session.apply({ sendFeedback: false, panel });
     expect(injected[0]![0]).toMatchObject({ fieldId: 'f-bldg', value: '', status: 'warn-maxlength' });
   });
 });
@@ -407,7 +408,7 @@ describe('undoLast (PBI-132)', () => {
     const restore = vi.fn();
     vi.mocked(env.injectPlan).mockImplementation(() =>
       reportOf(fullSummary(1, 1), [undoEntry('jai-1', '山田', '山田', restore)]));
-    session.apply({ sendFeedback: false, panel });
+    await session.apply({ sendFeedback: false, panel });
     expect(session.undoCount).toBe(1);
     const r = session.undoLast();
     expect(r?.restored).toEqual(['jai-1']);
@@ -427,7 +428,7 @@ describe('undoLast (PBI-132)', () => {
         undoEntry('jai-1', '山田', '山田太郎', restore),
         undoEntry('jai-2', '東京都', '東京都', restore),
       ]));
-    session.apply({ sendFeedback: false, panel });
+    await session.apply({ sendFeedback: false, panel });
     const r = session.undoLast();
     expect(r?.restored).toEqual(['jai-2']);
     expect(r?.skipped).toEqual(['jai-1']);
@@ -439,11 +440,11 @@ describe('undoLast (PBI-132)', () => {
     await session.start();
     vi.mocked(env.injectPlan).mockImplementationOnce(() =>
       reportOf(fullSummary(1, 0), [undoEntry('jai-1', '山田', '山田')]));
-    session.apply({ sendFeedback: false, panel });
+    await session.apply({ sendFeedback: false, panel });
     expect(session.undoCount).toBe(1);
     vi.mocked(env.injectPlan).mockImplementationOnce(() =>
       reportOf(fullSummary(1, 0), [undoEntry('jai-9', '東京', '東京')]));
-    session.apply({ sendFeedback: false, panel });
+    await session.apply({ sendFeedback: false, panel });
     const r = session.undoLast();
     expect(r?.restored).toEqual(['jai-9']);
   });

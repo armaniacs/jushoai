@@ -8,7 +8,7 @@ import { runClassifyPipeline } from '../classify-pipeline/pipeline';
 import type { SessionPanel } from './fill-types';
 import { applyIfConsented, defaultConsentCheckDeps } from './consent-check';
 import { fillField } from '../dom/fill';
-import { fillPlan, targetsFromControls } from '../dom/fill-plan';
+import { fillPlanCascade, targetsFromControls, type CascadeWait } from '../dom/fill-plan';
 import type { PlanItem } from '../core/planner';
 import type { Control } from '../dom/scan-fields';
 import { persistWrite } from './persist-write';
@@ -63,6 +63,11 @@ export interface RunEnvDeps {
   getSelection: () => { profileId: string; addressId: string };
   // 副作用口。既定は元の run() と同一 (未指定 = 実モジュール)。
   fillField?: (el: Control, value: string) => void;
+  // 親子 select の待ち seam。既定は有界ポーリング。jsdom のテストは
+  // ajax が起せないため、option を書き換えて即解決する fake を注入する。
+  cascadeWait?: CascadeWait;
+  // 待ちの上限ミリ秒。既定は fill-plan 側の既定値。
+  cascadeTimeoutMs?: number;
   isExcluded: () => boolean;
   openUrl?: (url: string) => void;
   persist?: (what: string, write: () => Promise<void>) => void;
@@ -145,8 +150,12 @@ export function buildRunEnv(deps: RunEnvDeps): FillBundle {
           items: applyMapping(res.items, deps.activeMappings, readHost()),
         })),
       checkConsent,
-      injectPlan: (plan: PlanItem[]) => {
-        const report = fillPlan(plan, targetsFromControls(deps.controlsById, fillOneField));
+      injectPlan: async (plan: PlanItem[]) => {
+        const report = await fillPlanCascade(
+          plan,
+          targetsFromControls(deps.controlsById, fillOneField),
+          { wait: deps.cascadeWait, timeoutMs: deps.cascadeTimeoutMs },
+        );
         // Developer record: countable breakdown by reason.
         // Display decisions stay with onApply so the partial banner cannot
         // clobber the AI failure hint; the happy path stays silent.

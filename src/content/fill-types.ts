@@ -68,8 +68,11 @@ export interface SessionEnv {
   checkConsent(panel: SessionPanel): { ok: true } | { ok: false; reason: string };
   // Returns the fill report so the caller can display failures and decide
   // retries; never throws for per-field outcomes (fillPlan isolates those).
-  // The undo entries ride the report and stay in session memory.
-  injectPlan(plan: PlanItem[]): FillReport;
+  // The undo entries ride the report and stay in session memory. A plan with
+  // cascade steps resolves asynchronously (the parent's change must render
+  // the child's options first), so the promise shape is allowed; both shapes
+  // are awaited by the transaction.
+  injectPlan(plan: PlanItem[]): FillReport | Promise<FillReport>;
   persistSelection(sel: { profileId: string; addressId: string }): void;
   openUrl(url: string): void;
   feedbackContext(): { pageHref: string; provider: string; version: string };

@@ -30,6 +30,14 @@ export const norm = (s: string): string => unifyDashes(s.normalize('NFKC')).toLo
 // norm must not absorb this trim; the two pillars stay separate on purpose.
 export const clean = (s: string): string => s.normalize('NFKC').trim();
 
+// Option-text folding for select matching: NFKC + trim +
+// whitespace collapse (U+3000 folds to a single half-width space, runs squeeze
+// to one) + case fold, so full/half width, spacing, and case-only notation
+// drift (表記ゆれ) between a profile value and a page's option text still
+// matches. Matching-only on purpose: values keep clean's case (romaji/email),
+// and rule matching keeps norm's untrimmed view — three views, three jobs.
+export const optionText = (s: string): string => clean(s).replace(/\s+/g, ' ').toLowerCase();
+
 // text→category入口の段階別正規化契約（第1段階 normalize）。
 // 1欄の各raw文字列はここで1回だけnormされ、後段（DISPATCH・sources・
 // wantsKana・resolveKana）はこのビューを使い回し、再normしない。rawの切り方

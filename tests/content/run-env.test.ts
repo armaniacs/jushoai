@@ -132,7 +132,7 @@ describe('buildRunEnv: 入力済み混在', () => {
     const res = await bundle.env.classify(metas, {});
     const plan = buildPlan(res.items, { profile, address });
     expect(plan.length).toBe(7);
-    const report = bundle.env.injectPlan(plan);
+    const report = await bundle.env.injectPlan(plan);
     expect(report.byId.get('z1')).toBe('already-filled');
     for (const id of ['t1', 't2', 't3', 'z2', 'n1', 'n2']) {
       expect(report.byId.get(id)).toBe('filled');
@@ -177,7 +177,7 @@ describe('buildRunEnv: 呼び順', () => {
     expect(started.excluded).toBe(false);
     // after スナップショットを用意して feedback ありにする (fill-flow と同型)。
     flow.recategorize('n1', 'lastName');
-    const result = flow.apply({ sendFeedback: true, panel });
+    const result = await flow.apply({ sendFeedback: true, panel });
     expect(result.applied).toBe(true);
     expect(order).toEqual([
       'checkConsent', 'inject',

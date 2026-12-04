@@ -11,10 +11,11 @@ import {
 } from './formatters';
 import { matchOption } from './match-option';
 import { isAllowedRadioCategory } from './radio-policy';
+import { findCascadeChains, isPlaceholderOnlySelect, isSpecialCascadeOption, type CascadeStep } from './cascade';
 import type { Address, Category, Classification, FieldMeta, PersonRole, Profile } from './types';
 import { carryoverFor } from './carryover';
 
-export type PlanStatus = 'ok' | 'filled' | 'warn-maxlength' | 'warn-pattern' | 'warn-no-option' | 'warn-no-value';
+export type PlanStatus = 'ok' | 'filled' | 'warn-maxlength' | 'warn-pattern' | 'warn-no-option' | 'warn-no-value' | 'cascade-wait';
 
 export interface PlanItem {
   fieldId: string;
@@ -36,6 +37,12 @@ export interface PlanItem {
   // 作ったプロファイルの id で、プレビューが行の用途を示すのに使う。
   role?: PersonRole;
   profileId?: string;
+  // 親子 select（カスケード）の待ち行。cascade-wait 状態の行だけに載る:
+  // group は同じ連鎖の共有 id、cascadeOf は直前の親欄の field id。値 (value)
+  // は注入値ではなく照合用の生値で、注入時点で子の option が現れた後に
+  // live の option 一覧へ再照合される（fill 側 fillPlanCascade）。
+  cascadeGroup?: number;
+  cascadeOf?: string;
 }
 
 export interface PlanContext {
@@ -519,6 +526,9 @@ export function applyAbbrevApprovals(plan: PlanItem[], approved: ReadonlySet<str
 
 export function buildPlan(items: Item[], ctx: PlanContext): PlanItem[] {
   const present = new Set(items.map((i) => i.cls.category));
+  // The select cascades of this form, grouped once: consecutive placeholder
+  // selects behind a populated one wait for the parent's change at fill time.
+  const cascadeSteps = findCascadeChains(items);
   const plan: PlanItem[] = [];
 
   for (const { meta, cls, role } of items) {
@@ -570,24 +580,51 @@ export function buildPlan(items: Item[], ctx: PlanContext): PlanItem[] {
       // 再訪条件: radio 許可集合と select 可否が同一の要求で同時に変わるとき。
       // The school/juku/grade extras ride selects only: a radio of those
       // categories stays unhandled (no row), the radio permission untouched.
+      // city joins the select-only set as a cascade step's category: a city
+      // select fills from the address value once its parent rendered the
+      // options (a city select alone keeps today's shape — matched when its
+      // options are present, warned otherwise).
       const isSchoolSelect = meta.tag === 'select'
         && (cls.category === 'school' || cls.category === 'schoolGrade' || cls.category === 'juku');
+      const isCitySelect = meta.tag === 'select' && cls.category === 'city';
       if (
         cls.category === 'prefecture' || cls.category === 'birthMonth' ||
         cls.category === 'birthDay' || cls.category === 'birthEra' ||
-        isSchoolSelect ||
+        isSchoolSelect || isCitySelect ||
         isAllowedRadioCategory(cls.category)
       ) {
         if (!isUntouchedOption) {
           plan.push({ ...base, value: '', display: raw, status: 'filled' });
           continue;
         }
-        const option = matchOption(cls.category, meta.options, raw);
-        plan.push(
-          option && !(meta.tag === 'radio' && option.disabled)
-            ? { ...base, value: option.value, display: option.text, status: 'ok' }
-            : { ...base, value: '', display: raw, status: 'warn-no-option' },
-        );
+        // The cascade head's special codes (海外/その他) stay out of the
+        // candidate set: a profile value that only reaches them is a manual
+        // choice, so the row warns and the select is left untouched.
+        const step: CascadeStep | undefined = cascadeSteps.get(meta.id);
+        const candidates = step?.of === null && cls.category === 'prefecture'
+          ? meta.options.filter((o) => !isSpecialCascadeOption(o))
+          : meta.options;
+        const option = matchOption(cls.category, candidates, raw);
+        if (option && !(meta.tag === 'radio' && option.disabled)) {
+          plan.push({ ...base, value: option.value, display: option.text, status: 'ok' });
+          continue;
+        }
+        // A cascade step resting on its placeholder keeps its planned value
+        // for the fill-time wait: the parent's change renders the options,
+        // then the continuation re-matches this value against them. Options
+        // already present but unmatched warn as before — waiting cannot help.
+        if (step?.of != null && isPlaceholderOnlySelect(meta)) {
+          plan.push({
+            ...base,
+            value: raw,
+            display: raw,
+            status: 'cascade-wait',
+            cascadeGroup: step.group,
+            cascadeOf: step.of,
+          });
+          continue;
+        }
+        plan.push({ ...base, value: '', display: raw, status: 'warn-no-option' });
         continue;
       }
       continue;
