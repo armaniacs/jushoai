@@ -36,13 +36,56 @@ export function sanitizePageUrl(href: string): string {
 declare const publicUrlBrand: unique symbol;
 export type PublicUrl = string & { readonly [publicUrlBrand]: 'PublicUrl' };
 
+const NON_PUBLIC_HOST_LABEL = 'intranet';
+
+const NO_ETLD_SUFFIXES = new Set([
+  'local',
+  'internal',
+  'intranet',
+  'lan',
+  'localdomain',
+  'home',
+  'corp',
+  'test',
+  'example',
+  'invalid',
+]);
+
+// URL keeps trailing dots in the hostname ('wiki.local..'), and any
+// surviving empty final label would evade the suffix set and leak the host,
+// so strip all of them before classifying.
+function canonicalHostname(hostname: string): string {
+  return hostname.toLowerCase().replace(/\.+$/, '');
+}
+
+// A host with no public eTLD+1 (IP literals, single labels, reserved
+// suffixes) can identify an internal machine, so it must never be printed in
+// any form — both minimizers swap it for one constant label. This decides
+// what may be printed; the range checks in ai/settings.ts decide what may be
+// contacted, so the helpers are deliberately not shared.
+function isNonPublicHostname(hostname: string): boolean {
+  if (hostname.includes(':')) return true; // bracketed IPv6 incl. '[::1]'
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(hostname)) return true;
+  const labels = hostname.split('.');
+  // An empty label cannot belong to a public eTLD+1, so a host like 'a..b'
+  // is redacted conservatively.
+  if (labels.some((l) => l === '')) return true;
+  if (labels.length < 2) return true;
+  return NO_ETLD_SUFFIXES.has(labels.at(-1) ?? '');
+}
+
 // The public issue body carries less than the local audit log: only the
 // origin and the first path segment, so deep path identifiers never leave
-// the machine. nearby/label text can still hold page-rendered personal data,
-// which the consent wording calls out instead of trying to detect.
+// the machine. Hosts with no public eTLD+1 are redacted to a constant label
+// instead of the origin, which would print the internal machine's name.
+// nearby/label text can still hold page-rendered personal data, which the
+// consent wording calls out instead of trying to detect.
 export function publicPageLabel(href: string): PublicUrl {
   try {
     const u = new URL(href);
+    const hostname = canonicalHostname(u.hostname);
+    if (!hostname) return 'unknown' as PublicUrl; // hostless URL has no page identity
+    if (isNonPublicHostname(hostname)) return NON_PUBLIC_HOST_LABEL as PublicUrl;
     const first = u.pathname.split('/').filter(Boolean)[0];
     const label = first ? `${u.origin}/${first}` : u.origin;
     return label as PublicUrl;
@@ -81,49 +124,19 @@ function etldPlusOne(hostname: string): string {
   return labels.slice(-2).join('.');
 }
 
-// FNV-1a (32-bit) hex: deterministic, non-reversible short label for host
-// names that have no meaningful eTLD+1 (intranet single labels, .local,
-// literal IPs). Port-independent: callers pass URL.hostname, never .host.
-function hashedHost(hostname: string): string {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < hostname.length; i++) {
-    h ^= hostname.charCodeAt(i);
-    h = Math.imul(h, 0x01000193);
-  }
-  return `hash-${(h >>> 0).toString(16).padStart(8, '0')}`;
-}
-
-const NO_ETLD_SUFFIXES = new Set([
-  'local',
-  'internal',
-  'intranet',
-  'lan',
-  'localdomain',
-  'home',
-  'corp',
-  'test',
-  'example',
-  'invalid',
-]);
-
 // Minimized host label for the public issue title: eTLD+1 when it carries
-// meaning, otherwise a short hash. Never includes the port (URL.hostname
-// is used, not .host) and never returns the full hostname for subdomains.
+// meaning, otherwise one constant label for any non-public host. Never
+// includes the port (URL.hostname is used, not .host) and never returns the
+// full hostname for subdomains.
 export function titleHostLabel(href: string): string {
   let hostname: string;
   try {
-    hostname = new URL(href).hostname.toLowerCase();
+    hostname = canonicalHostname(new URL(href).hostname);
   } catch {
     return 'unknown';
   }
-  if (hostname.endsWith('.')) hostname = hostname.slice(0, -1);
   if (!hostname) return 'unknown';
-  const isIpv4 = /^\d{1,3}(\.\d{1,3}){3}$/.test(hostname);
-  const isIpv6 = hostname.includes(':');
-  if (isIpv4 || isIpv6) return hashedHost(hostname);
-  const labels = hostname.split('.');
-  if (labels.length < 2) return hashedHost(hostname);
-  if (NO_ETLD_SUFFIXES.has(labels.at(-1) ?? '')) return hashedHost(hostname);
+  if (isNonPublicHostname(hostname)) return NON_PUBLIC_HOST_LABEL;
   return etldPlusOne(hostname);
 }
 

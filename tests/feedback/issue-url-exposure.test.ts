@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildFeedbackIssueUrl, sanitizePageUrl, type FeedbackInput } from '../../src/feedback/issue-url';
+import { buildFeedbackIssueUrl, buildPartialIssueUrl, sanitizePageUrl, type FeedbackInput, type PartialReportInput } from '../../src/feedback/issue-url';
 import { META_CLIP_LENGTH } from '../../src/llm/prompt';
 import type { FieldMeta } from '../../src/core/types';
 
@@ -86,5 +86,19 @@ describe('profile values stay out of the feedback body', () => {
     const u = new URL(url);
     expect(u.searchParams.get('title')).not.toContain('SECRET-PROFILE-VALUE');
     expect(u.searchParams.get('body')).not.toContain('SECRET-PROFILE-VALUE');
+  });
+});
+
+describe('partial report Page line carries origin + first segment only', () => {
+  it('drops path-embedded identifiers from the partial body too', () => {
+    const input: PartialReportInput = {
+      pageHref: 'https://example.com/reset/TOKEN-VALUE?x=1',
+      provider: 'openai', version: '0.1.9', filled: 1, unapplied: 0, total: 1, byResult: {},
+    };
+    const url = buildPartialIssueUrl('https://github.com/armaniacs/jushoai', input);
+    const body = new URL(url).searchParams.get('body') ?? '';
+    expect(body).toContain('https://example.com/reset');
+    expect(body).not.toContain('TOKEN-VALUE');
+    expect(body).not.toContain('?x=1');
   });
 });
