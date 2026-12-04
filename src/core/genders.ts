@@ -3,7 +3,7 @@ import type { SelectOption } from './types';
 
 export const GENDERS = ['男性', '女性', 'その他', '回答しない'] as const;
 
-// PBI-212: English form vocabulary. An English gender option (Male/Female) is
+// English form vocabulary. An English gender option (Male/Female) is
 // an alias of its Japanese profile value, so an English-form radio resolves
 // against a Japanese profile instead of warn-no-option. Keys are lowercased
 // (the real page ships value="Male" and label text "Male"; FEMALE also reads).

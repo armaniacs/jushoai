@@ -72,7 +72,7 @@ export default defineBackground(() => {
     return true;
   });
 
-  // PBI-137: the one-click この欄に入力 entry. The menu is created in
+  // the one-click この欄に入力 entry. The menu is created in
   // onInstalled only (contextMenus are per-profile persistent, so a SW wake
   // must not recreate it); the click routes to the content script, which
   // resolves the remembered right-click target itself. A tab without a

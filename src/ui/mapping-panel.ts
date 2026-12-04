@@ -2,7 +2,7 @@ import { confirmDialog } from './confirm-dialog';
 import { CATEGORIES } from '../core/types';
 import type { Category } from '../core/types';
 
-// Custom mapping chooser (PBI-138): the panel the preview's 直す entry opens.
+// Custom mapping chooser: the panel the preview's 直す entry opens.
 // The user picks the category and decides whether the site learns it; the
 // chosen value stays on-device either way and never reaches the LLM or the
 // audit log.

@@ -13,10 +13,10 @@ import type { FieldClassifier } from '../core/classifier';
 import { TRANSFER_TOTAL_TIMEOUT_MS } from '../llm/transfer-contract';
 import { planChunks, scheduleFor } from './chunks';
 
-// 分類1回ユースケースの境界と所有モジュール (PBI-174)。「1回の分類試行」
+// 分類1回ユースケースの境界と所有モジュール。「1回の分類試行」
 // (pending 分割→チャンク試行→合流) はこのモジュールが所有し、content 系の
 // 呼び出し元は run を通る。rule-only の純粋合成 (fill-one・import-draft・
-// eval) は classifyRulePipeline が所有し、そちらを通る (PBI-186)。失敗語彙の
+// eval) は classifyRulePipeline が所有し、そちらを通る。失敗語彙の
 // 優先順位 (チャンク失敗 > 切り詰め通知、未知語彙→bad-response) もここに
 // 集約する。core/ 直下に I/O は置かない: 送信は FieldClassifier 縫い目に
 // 注入し、このモジュールは送信手段を選ばない。
@@ -26,7 +26,7 @@ export interface ClassifyPipelineOptions {
   englishPage?: boolean;
   llmSkip?: ReadonlySet<string>;
   signal?: AbortSignal;
-  // The shared classify-once pass (PBI-179/181): a PremadePass view of the
+  // The shared classify-once pass: a PremadePass view of the
   // canonical RunContext. The caller that already holds one pass over these
   // metas (the gate path does) hands it over; the pipeline never re-runs
   // classifyField on its own path below. Absent only in rule-only and legacy
@@ -40,13 +40,13 @@ export interface ClassifyPipelineResult {
   failureReason: ClassifyFailure | null;
 }
 
-// PBI-27: ルール限定実行の集約行 (analyze から移動)。件数と経過時間のみで
+// ルール限定実行の集約行 (analyze から移動)。件数と経過時間のみで
 // meta 内容 (label/placeholder/value/ids) は載せない。
 function logRuleOnlyRun(fieldCount: number, startedAt: number): void {
   console.debug(`[JushoAI] rule-only classify fields=${fieldCount} durationMs=${Date.now() - startedAt}`);
 }
 
-// PBI-240: 再試行でも成功しないプロバイダの拒否。保守的な語彙集合で打ち切る:
+// 再試行でも成功しないプロバイダの拒否。保守的な語彙集合で打ち切る:
 // network・bad-response・legacy null は一時的故障の可能性があるため継続、
 // unavailable も内蔵モデルの一時状態として継続する。
 const NON_RETRYABLE_FAILURES: ReadonlySet<ClassifyFailure> = new Set(['auth', 'rejected']);
@@ -70,10 +70,10 @@ export function mergeClassified(
     }
     const category = fromLlm.get(meta.id);
     if (category && category !== 'unknown') {
-      // PBI-05: radio は性別・年代のみ (方針は isAllowedRadioCategory が所有)。
-      // PBI-41 の許容集合をここで守り、それ以外は rule 保持に落とす。
+      // radio は性別・年代のみ (方針は isAllowedRadioCategory が所有)。
+      // 許容集合はここで守り、それ以外は rule 保持に落とす。
       if (meta.tag !== 'radio' || isAllowedRadioCategory(category)) {
-        // PBI-197: the LLM branch carries no kanaKind of its own. A direct
+        // the LLM branch carries no kanaKind of its own. A direct
         // LLM kana category (lastNameKana and every other *Kana answer) is
         // backfilled by resolveKana's suffix rule below — the single owner —
         // so the former category.endsWith('Kana') → detectKanaKind spread,
@@ -98,7 +98,7 @@ export function mergeClassified(
   return opts.englishPage ? applyEnglishPage(refined) : refined;
 }
 
-// PBI-174: throw 契約 (classify) は test/legacy 専用。attempt を持たない旧来
+// throw 契約 (classify) は test/legacy 専用。attempt を持たない旧来
 // fake 用の互換包み: 成功時は {map, null}、throw 時は空 map・null 理由で
 // 旧 classifyAll の fail-safe と同一に振る舞う。正規 adapter は attempt を
 // 持つため素通しする。
@@ -134,8 +134,8 @@ export async function runClassifyPipeline(
     logRuleOnlyRun(metas.length, startedAt);
     return { items: classifyRulePipeline(metas, { englishPage }), failureReason: null };
   }
-  // PBI-124/154/185: 送信集合の所有は sendSet。force は全件 (skip
-  // 除外)、通常は非 confident のみ。PBI-181: 単経路 — 冒頭で1パスに正規化し、
+  // 送信集合の所有は sendSet。force は全件 (skip
+  // 除外)、通常は非 confident のみ。単経路 — 冒頭で1パスに正規化し、
   // 下流 (pending 選択も merge も) はその pass のみ読む。premade ありなら
   // 分類を再実行せず、その pass から sendSet が集合を決める（同一純粋
   // 関数の同一入力なので集合は等しい）。
@@ -155,7 +155,7 @@ export async function runClassifyPipeline(
       failureReason ??= 'network';
       break;
     }
-    // PBI-240: run 合計予算の復元。各送信は seam 経由の startedAt で残
+    // run 合計予算の復元。各送信は seam 経由の startedAt で残
     // budget に clamp されるが、予算を使い切った後のチャンク起動はここで
     // 止める (startedAt を無視する adapter でも送信が積み上がらない)。
     if (Date.now() - startedAt >= TRANSFER_TOTAL_TIMEOUT_MS) {
@@ -171,7 +171,7 @@ export async function runClassifyPipeline(
       );
     } catch {
       // attempt は非 throw 契約。契約外の throw は旧 fail-safe
-      // (理由なし・後続継続) 扱いにする。PBI-27 の logRuleOnlyRun と同じ
+      // (理由なし・後続継続) 扱いにする。logRuleOnlyRun と同じ
       // 規律で、件数と経過だけを 1 行残す (meta 内容は載せない)。
       console.debug(`[JushoAI] classify attempt threw outside contract chunk=${i + 1}/${plan.chunks.length} elapsedMs=${Date.now() - startedAt}`);
       continue;

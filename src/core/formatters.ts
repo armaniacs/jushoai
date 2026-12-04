@@ -107,7 +107,7 @@ export function wantsHyphen(
   maxLength: number | null,
   kind: 'tel' | 'zip',
 ): boolean {
-  // PBI-121: the hyphen family lives in dashes.ts, shared with literals.norm.
+  // the hyphen family lives in dashes.ts, shared with literals.norm.
   // The old /[-‐－−]/ missed the typographic kinds (– U+2013, — U+2014,
   // ― U+2015), so a placeholder spelled with them produced a digits-only
   // value; every family kind now fires the same hyphenated format.
@@ -116,7 +116,7 @@ export function wantsHyphen(
   return false;
 }
 
-// PBI-120: width-forcing pages. The pattern attribute is the only width claim
+// width-forcing pages. The pattern attribute is the only width claim
 // source — an example placeholder is not an enforced constraint, and the
 // example prefixes the matchers already strip would over-fire once normalized.
 // The claim drives a whole-value rewrite of the existing categories, never a

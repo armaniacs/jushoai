@@ -59,10 +59,10 @@ const TEST_FIELD: FieldMeta = {
 };
 
 // Route of one provider attempt; the parameter that selects the unknown-error
-// row below (PBI-192).
+// row below.
 type FailureRoute = 'classify' | 'test';
 
-// Route-specific outcome table (PBI-192): the historical asymmetry as one row
+// Route-specific outcome table: the historical asymmetry as one row
 // per route instead of a call-site comment. classify() folds unknown errors to
 // 'bad-response' (the analyze contract folds out-of-vocabulary reasons there
 // too); the connection test has always reported them as 'network' — its
@@ -194,7 +194,7 @@ export class ProviderRegistry {
     return { ok: false, reason: 'not-configured' };
   }
 
-  // PBI-192: one fold of a failed provider attempt into its wire response.
+  // one fold of a failed provider attempt into its wire response.
   // HttpAuthError records the provider and returns 'auth' from this single
   // place — the former call sites (classify's attempt arm, classify's catch
   // arm, test's catch arm) each repeated the same two lines, and the
@@ -242,7 +242,7 @@ export class ProviderRegistry {
     });
     // The caller chooses its error display from the reason, so never drop it.
     if (!sel.ok) return { ok: false, reason: sel.reason };
-    // PBI-174: attempt 委譲。throw 経路 (classify) は test 専用化し、classify
+    // attempt 委譲。throw 経路 (classify) は test 専用化し、classify
     // 応答は attempt 戻り値から組み立てる。語彙の正準は adapter 側の
     // failureReason (asClassifyFailure で畳む) で、throw 時の backstop だけが
     // mapFailure に残る。

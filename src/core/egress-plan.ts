@@ -1,14 +1,14 @@
 import { prepare } from './classify-once';
 import type { FieldMeta, RunContext } from './types';
 
-// The egress gate's send plan (PBI-124/PBI-145): the gate shows exactly what
-// classifyAll will send. The taught field ids (PBI-138) ride llmSkip itself,
+// The egress gate's send plan: the gate shows exactly what
+// classifyAll will send. The taught field ids ride llmSkip itself,
 // so the gate's pending list and the actual send stay the same set — a taught
 // field's metadata never reaches the LLM, and the gate never under-reports.
-// The pending split itself is owned by splitPending (PBI-154): planEgress and
+// The pending split itself is owned by splitPending: planEgress and
 // classifyAll both go through it.
 
-// PBI-181: the plan is a thin view of the canonical RunContext (alias, not a
+// the plan is a thin view of the canonical RunContext (alias, not a
 // redefinition) — the gate display and the send set are identically-typed by
 // construction.
 export type EgressPlan = Pick<RunContext, 'pending' | 'taughtIds' | 'nonConfidentCount'>;
@@ -17,7 +17,7 @@ export function planEgress(
   metas: FieldMeta[],
   taughtKeys: ReadonlySet<string>,
 ): EgressPlan {
-  // Delegates to the classify-once bundle (PBI-179): one classify pass whose
+  // Delegates to the classify-once bundle: one classify pass whose
   // views are exactly this plan's fields, so the gate cannot drift from the
   // pass the send path reads.
   const bundle = prepare(metas, { taughtKeys });

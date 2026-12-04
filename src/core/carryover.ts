@@ -1,4 +1,4 @@
-// Wizard carryover (PBI-142): the values approved and injected on an earlier
+// Wizard carryover: the values approved and injected on an earlier
 // page of the same tab carry into the next page's preview for the same field
 // signature. The carry lives in the content script's memory only — a tab close
 // destroys it, nothing persists and nothing is sent. Input fields only: a

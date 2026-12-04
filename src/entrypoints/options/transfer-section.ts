@@ -1,4 +1,4 @@
-// Export/import section (PBI-117). Mounted once like the audit and exclusion
+// Export/import section. Mounted once like the audit and exclusion
 // sections: main.ts creates the holder and render() re-appends it, so the
 // section keeps its element and its feedback across the profile/address
 // re-renders.
@@ -21,7 +21,7 @@ export interface TransferSectionDeps {
   pickFile(): Promise<File | null>;
   readFile(file: File): Promise<string>;
   // Returns a promise so a failed re-render can be awaited and shown instead
-  // of leaving a stale 取り込みました on screen (PBI-117 review).
+  // of leaving a stale 取り込みました on screen.
   onImported(): Promise<void>;
   // Reports the persisted format version (WHY injected): tests pin the skew
   // notice without touching chrome.storage.
@@ -63,7 +63,7 @@ const importSummary = (r: Extract<TransferImportResult, { ok: true }>): string =
 // May 2023; the Firefox build requires 128) settles with null. There used to
 // be a focus-based fallback for browsers without cancel: it settled with null
 // at the next task, and Firefox fires the window focus before the input
-// change, so the fallback beat the picked file (PBI-117 field check).
+// change, so the fallback beat the picked file.
 const pickFile = (): Promise<File | null> => new Promise((resolve) => {
   const input = el('input');
   input.type = 'file';
@@ -156,7 +156,7 @@ export function mountTransferSection(root: HTMLElement, deps: TransferSectionDep
     () => { /* A version that cannot be read shows no notice. */ },
   );
   // Live region moved into the shared notice: notice() itself marks its elements aria-live="polite".
-  // Saved/errors rendering goes through the shared notice module (PBI-151):
+  // Saved/errors rendering goes through the shared notice module:
   // the truncate rule (5 shown lines plus a rest count) lives in dom.ts, so a
   // 20-entry file of validation errors cannot grow an unbounded list here.
   const showSaved = (text: string): void => {

@@ -4,7 +4,7 @@
 // same length.
 export const MAX_TEXT_LENGTH = 200;
 
-// Limit map (PBI-222): every bound in one place. Values and owners unchanged;
+// Limit map: every bound in one place. Values and owners unchanged;
 // this comment only records route x constant x owner so a new send/store
 // path can pick the right one without reading all call sites.
 // - send (wire): MAX_TEXT_LENGTH (this file; scan + wire decode),

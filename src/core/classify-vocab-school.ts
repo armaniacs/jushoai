@@ -3,36 +3,39 @@ import type { MatcherEntry } from './dispatch-kit';
 import { hasOwnDeptName } from './classify-vocab-office';
 
 // The English institution labels (Institution/Institute) belong to the
-// school-name field vocabulary. So that "Name of Institution ..." is not picked
-// up as a person name (FULL_NAME's name word), it is decided first as the
-// school pre-pass vocabulary (the reading order is unchanged: the school entry
-// returns before the name sources, per the existing definition order;
+// school-name field vocabulary. So that "Name of Institution ..." is not
+// picked up as a person name (FULL_NAME's name word), it is decided first as
+// the school pre-pass vocabulary (the reading order is unchanged: the school
+// entry returns before the name sources, per the existing definition order;
 // fixture-first).
 const SCHOOL = /学校|school|univ|college|高校|大学|institution|institute/;
 const DEPT = /学部|学科|専攻|department|major|faculty/;
-// A grade box is a fill target only as a select or a text box: the decade radio
-// shapes stay bundled-skipped, and a decade/age wording never reads as a grade.
-// A vehicle trim (car grade) shares the romaji word but is never a school year.
+// A grade box is a fill target only as a select or a text box: the decade
+// radio shapes stay bundled-skipped, and a decade/age wording never reads as
+// a grade. A vehicle trim (car grade) shares the romaji word but is never a
+// school year.
 const GRADE = /学年|がくねん|(^|[^a-z])grade([^a-z]|$)/;
 const NOT_GRADE = /年代|年齢|ねんだい|(^|[^a-z])age([^a-z]|$)|(^|[^a-z])car([^a-z]|$)|車/;
 const isGradeField = (ctx: { m: { tag: string }; ownText: string }): boolean =>
   (ctx.m.tag === 'select' || ctx.m.tag === 'input') && !NOT_GRADE.test(ctx.ownText);
 // A juku box is never a school fill target: the visible text box reads as the
 // juku target, while the combo behind it (the hidden selects and the state
-// inputs the page script syncs) stays a confident unknown (out of the LLM send
-// set and out of the plan, like the search-box shape) instead of taking a fill.
+// inputs the page script syncs) stays a confident unknown (out of the LLM
+// send set and out of the plan, like the search-box shape) instead of taking
+// a fill.
 const JUKU = /塾|juku/;
 const COMBO_JUKU = /juku(state|todofuken|shikuchoson|cd)/;
 const isVisibleJuku = (ctx: { m: { tag: string }; ownText: string }): boolean =>
   ctx.m.tag === 'input' && !COMBO_JUKU.test(ctx.ownText);
 // The school cascade (the prefecture/city filters narrowing the school list)
-// shares the school heading but never takes the school value: the filters stay
-// unknown instead of riding the school or the address-prefecture reading.
+// shares the school heading but never takes the school value: the
+// filters stay unknown instead of riding the school or the
+// address-prefecture reading.
 const CASCADE_FILTER = /todofuken|shikuchoson/;
 const CASCADE_CTX = /学校|出身|小学校|shussin|school/;
 
-// Entry order inside this array is match priority; the DISPATCH composition in
-// classify-rules.ts owns the overall order.
+// Entry order inside this array is match priority; the DISPATCH
+// composition in classify-rules.ts owns the overall order.
 export const schoolEntries: readonly MatcherEntry[] = [
   {
     name: 'cascade-filter-own',

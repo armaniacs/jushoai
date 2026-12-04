@@ -1,4 +1,4 @@
-// PBI-156: one guarded dispatcher for the tab-bound chrome.runtime messages.
+// one guarded dispatcher for the tab-bound chrome.runtime messages.
 // The type guard, the exclusion gate, and the response plumbing live here, so
 // a new tab message cannot re-copy them (the analyze, import-draft, and guest
 // listeners each used to repeat the same three steps). The gate runs after the

@@ -22,12 +22,12 @@ export function parseMappings(raw: unknown): MappingEntry[] {
   return out;
 }
 
-// PBI-138 adapter: supplies key, parse, and cap to kv-store. A missing,
+// Adapter: supplies key, parse, and cap to kv-store. A missing,
 // corrupted or hand-edited value reads as an empty list — a broken store must
 // never keep the fill from working rule-only. Only the field signature →
 // category pairs persist; no profile value and no correction value ever
 // enters storage.
-// Exported (PBI-159) so the flow-unit loader can batch this spec with the
+// Exported so the flow-unit loader can batch this spec with the
 // other learning stores behind one get call.
 export const MAPPINGS_STORE: KvSpec<MappingEntry[]> = {
   key: MAPPINGS_KEY,

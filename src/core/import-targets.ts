@@ -1,4 +1,4 @@
-// Import target selection (PBI-173): which first card receives a page import.
+// Import target selection: which first card receives a page import.
 // Pure — DOM-free and id-free. The caller injects fresh ids (newId is
 // non-deterministic, so it stays outside); EMPTY defaults and the '自宅' /
 // '新規' labels live here so the options handler is a single call.
@@ -20,7 +20,7 @@ export interface ImportTargetIds {
 const PROFILE_BLANK_KEYS = OPTIONS_PROFILE_FIELDS.map((f) => f.key);
 const ADDRESS_BLANK_KEYS = OPTIONS_ADDRESS_FIELDS.filter((f) => f.key !== 'label').map((f) => f.key);
 
-// Blank key sets (PBI-182): the single reference for blankness, shared by the
+// Blank key sets: the single reference for blankness, shared by the
 // page import and the trial fill. ADDRESS_BLANK_KEYS derives from
 // OPTIONS_ADDRESS_FIELDS, which drops the prefecture select row (a select, not
 // a plain-text row), so the set omits prefecture; the label row is filtered
@@ -28,7 +28,7 @@ const ADDRESS_BLANK_KEYS = OPTIONS_ADDRESS_FIELDS.filter((f) => f.key !== 'label
 export { PROFILE_BLANK_KEYS, ADDRESS_BLANK_KEYS };
 
 // Whether prefecture counts toward blankness is a required caller choice
-// (PBI-220), not a default: the import path passes
+//, not a default: the import path passes
 // { includePrefecture: false } (selectImportTargets below) and the trial fill
 // passes { includePrefecture: true } (applyTrialSampleToAddress in
 // options/main.ts). Unifying the two is out of scope pending a separate
@@ -38,7 +38,7 @@ export interface BlankAddressOptions {
   includePrefecture: boolean;
 }
 
-// Single-field prefecture blankness (PBI-220 follow-up): the trial fill checks
+// Single-field prefecture blankness: the trial fill checks
 // only this field, so it calls this helper directly instead of synthesizing a
 // mostly-blank card for isBlankAddress. isBlankAddress with
 // { includePrefecture: true } delegates here, so both stay one definition.

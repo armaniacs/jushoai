@@ -5,8 +5,7 @@ import { isMeasurable } from '../dom/geometry';
 import { OVERLAY_CSS } from './overlay';
 import { mountPanel, type PanelHandle } from './panel';
 
-// PBI-157: one opt-in candidate on a row (PBI-122 abbreviation, PBI-125
-// zip/kana dictionary assist). Rendered as an opt-in checkbox (unchecked =
+// one opt-in candidate on a row (abbreviation, zip/kana dictionary assist). Rendered as an opt-in checkbox (unchecked =
 // not injected); the checked field ids travel to the apply callback, which
 // promotes them into the fill plan through the single approval seam.
 export interface PreviewRowCandidate {
@@ -26,10 +25,10 @@ export interface PreviewRow {
   // The field this row fills. Rides the row only when opt-in candidates do,
   // so the fix entry and the approval set share the same presence check.
   fieldId?: string;
-  // PBI-157: the row's opt-in candidates (PBI-122 abbrev, PBI-125 assist) —
+  // the row's opt-in candidates (abbrev, assist) —
   // one checkbox each through a single block, instead of the twin blocks.
   candidates?: PreviewRowCandidate[];
-  // PBI-128: marks the collapsed-summary row (前回と同じ) as synthetic — not a
+  // marks the collapsed-summary row (前回と同じ) as synthetic — not a
   // field, but an entry that states the hidden rows will fill as approved. It
   // counts toward the apply button's state on purpose: those rows will fill,
   // so the shortened preview stays usable when the visible rows are warnings.
@@ -55,15 +54,15 @@ export interface PreviewOptions {
   roleSelection?: {
     onChange(role: PersonRole, id: string): void;
   };
-  // PBI-122: the second argument carries the abbreviation approvals — the
+  // the second argument carries the abbreviation approvals — the
   // field ids whose candidate the user explicitly checked in the preview.
   onApply(sendFeedback: boolean, approvedAbbrevs: ReadonlySet<string>): void;
   onCancel(): void;
   onReanalyze?(): void | Promise<void>;
-  // PBI-138: the preview's 分類を直す entry. The first argument is the field id,
+  // the preview's 分類を直す entry. The first argument is the field id,
   // the second the row label the chooser shows.
   onFix?(fieldId: string, label: string): void | Promise<void>;
-  // PBI-128: the shortened preview's expand entry. Renders the 前回と同じ rows
+  // the shortened preview's expand entry. Renders the 前回と同じ rows
   // that the diff collapsed.
   onExpandAll?(): void;
 }
@@ -71,12 +70,12 @@ export interface PreviewOptions {
 export interface PreviewHandle {
   setRows(rows: PreviewRow[]): void;
   setAddressId(id: string): void;
-  // Post-apply result mode (PBI-55): replaces the panel content with the
+  // Post-apply result mode: replaces the panel content with the
   // countable breakdown and a one-click report button. Used instead of
   // close() when the apply was partial or when the undo history exists
-  // (PBI-132); the undo option renders the 元に戻す button.
+  //; the undo option renders the 元に戻す button.
   showResult(summary: FillSummary, onReport: () => void, undo?: { count: number; onUndo(): void }): void;
-  // Post-undo confirmation (PBI-132): replaces the result content with the
+  // Post-undo confirmation: replaces the result content with the
   // restored/skipped counts and the close button only.
   showUndoResult(restored: number, skipped: number): void;
   close(): void;
@@ -94,7 +93,7 @@ const STATUS_NOTE: Record<PlanStatus, string> = {
   ok: '',
   filled: '入力済みのため上書きしません',
   'warn-maxlength': '文字数を超えるため入力しません',
-  // PBI-210: maxlength 超過（文字数）と混ざらない文言。同じ warn 行の調子に寄せる。
+  // maxlength 超過（文字数）と混ざらない文言。同じ warn 行の調子に寄せる。
   'warn-pattern': '欄のパターンと合わないため入力しません',
   'warn-no-option': '一致する選択肢がないため入力しません',
   'warn-no-value': 'プロファイルに値がないため入力しません',
@@ -126,7 +125,7 @@ const CSS = `
   button:disabled { opacity: .5; cursor: default; }
 `;
 
-// PBI-157: the caption-wrapped select seam. The profile and address selects
+// the caption-wrapped select seam. The profile and address selects
 // share this implementation — a wrapping label with a span caption, so the
 // visible text doubles as the accessible name (textContent only).
 const renderSelect = (
@@ -151,7 +150,7 @@ const renderSelect = (
   return { label, select };
 };
 
-// The opt-in checkbox copy per candidate kind (PBI-122 略記, PBI-125 補助).
+// The opt-in checkbox copy per candidate kind (略記, 補助).
 const CANDIDATE_TEXT: Record<PreviewRowCandidate['kind'], string> = {
   abbrev: '略記して入れる',
   assist: '補助候補を入れる',
@@ -175,11 +174,11 @@ export const hasRoleSelect = (rows: readonly PreviewRow[], profiles: readonly Pr
   profiles.length >= 2
   && ROLE_SELECT_ROLES.every((role) => rows.some((r) => r.role === role));
 
-// PBI-157: the caller side of the row seam. Approval bookkeeping (the apply
+// the caller side of the row seam. Approval bookkeeping (the apply
 // callback reads the checked boxes back) and the fix entry live with setRows;
 // the DOM assembly lives in renderRow.
 interface RenderRowCallbacks {
-  // PBI-138: the 分類を直す entry. The chooser (and the remember step) live
+  // the 分類を直す entry. The chooser (and the remember step) live
   // with the onFix handler in the caller.
   onFix?: (fieldId: string, label: string) => void;
   // Collects an opt-in candidate checkbox into the approval bookkeeping.
@@ -215,7 +214,7 @@ const renderRow = (r: PreviewRow, callbacks: RenderRowCallbacks): HTMLLIElement 
     note.textContent = STATUS_NOTE[r.status];
     li.append(note);
   }
-  // PBI-157: one checkbox per candidate through this single block — the twin
+  // one checkbox per candidate through this single block — the twin
   // abbrev/assist blocks are gone. A candidate rides a row only with its
   // field id, so the approval is always collectible.
   if (fieldId && candidates) {
@@ -235,7 +234,7 @@ const renderRow = (r: PreviewRow, callbacks: RenderRowCallbacks): HTMLLIElement 
       li.append(wrap);
     }
   }
-  // PBI-138: the 分類を直す entry, one per row with a field id.
+  // the 分類を直す entry, one per row with a field id.
   if (fieldId && callbacks.onFix) {
     const onFix = callbacks.onFix;
     const fix = document.createElement('button');
@@ -307,7 +306,7 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
   const empty = document.createElement('p');
   empty.className = 'empty';
   empty.textContent = '入力できる欄が見つかりませんでした';
-  // PBI-143: the 相性 summary line, hidden until rows exist.
+  // the 相性 summary line, hidden until rows exist.
   const coverage = document.createElement('p');
   coverage.className = 'coverage';
   coverage.hidden = true;
@@ -326,7 +325,7 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
         type: 'button', className: 'reanalyze', textContent: 'AI で分析',
       })
     : null;
-  // PBI-128: the expand button replaces the collapsed rows with the full list.
+  // the expand button replaces the collapsed rows with the full list.
   const expand = onExpandAll
     ? Object.assign(document.createElement('button'), {
         type: 'button', className: 'reanalyze', textContent: '前回と同じ欄を表示',
@@ -377,7 +376,7 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
   panel.append(list, empty, coverage, actions, status);
 
   let resultMode = false;
-  // PBI-157: the candidates render as opt-in checkboxes. The boxes reset
+  // the candidates render as opt-in checkboxes. The boxes reset
   // on every setRows (a replan rebuilds the plan), so an approval is always
   // bound to the plan the panel currently shows.
   let currentRows: PreviewRow[] = [];
@@ -387,13 +386,13 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
   const syncHasOk = (): void => {
     // An approved candidate unlocks apply even when no plain ok row does:
     // an overflow-only field would otherwise strand the approval behind a
-    // disabled button. The synthetic collapsed-summary row (PBI-128) counts
+    // disabled button. The synthetic collapsed-summary row counts
     // too — its status 'ok' states that the hidden rows will fill as approved,
     // so the shortened preview stays usable when the visible rows warn.
     hasOk = currentRows.some((r) => r.status === 'ok') || candidateBoxes.some((b) => b.box.checked);
     syncButtons();
   };
-  // The setRows side of the row seam (PBI-157): approval bookkeeping and the
+  // The setRows side of the row seam: approval bookkeeping and the
   // fix entry live here, the DOM assembly lives in renderRow.
   const rowCallbacks: RenderRowCallbacks = {
     onFix,
@@ -401,7 +400,7 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
     onCandidateToggle: syncHasOk,
   };
   const setRows = (rows: PreviewRow[]) => {
-    // PBI-59: result mode replaced the panel content, so re-rendering rows
+    // result mode replaced the panel content, so re-rendering rows
     // would only touch a detached list. Ignore silently: reanalyze (the sole
     // setRows caller after open) has no button in result mode and cannot fire.
     if (resultMode) return;
@@ -409,7 +408,7 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
     candidateBoxes = [];
     list.replaceChildren(...rows.map((r) => renderRow(r, rowCallbacks)));
     empty.hidden = rows.length > 0;
-    // PBI-143: the compatibility summary. How many of the scanned fields the
+    // the compatibility summary. How many of the scanned fields the
     // preview can fill, next to the per-field reasons. Page-derived strings
     // never enter this line — it counts the plan, it does not quote it.
     const fillable = currentRows.filter((r) => r.status === 'ok').length;
@@ -460,7 +459,7 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
   const setAddressId = (id: string): void => {
     if (addressSelect) addressSelect.value = id;
   };
-  // PBI-157: the result-view seam. showResult and showUndoResult share the
+  // the result-view seam. showResult and showUndoResult share the
   // title/head assembly, the content swap, and the resultMode flip; the
   // breakdown and the undo wording stay with the callers.
   const swapToResult = (headText: string, ...rest: HTMLElement[]): void => {
@@ -481,11 +480,11 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
     done.addEventListener('click', () => opts.onCancel());
     return done;
   };
-  // PBI-55 result mode. Keeps the same mounted panel (focus trap and Escape
+  // Result mode. Keeps the same mounted panel (focus trap and Escape
   // handling stay intact); only the content is swapped. Breakdown rows reuse
   // the .label/.value grid; the report button carries the one-click issue
   // action supplied by the caller. Labels come from the fill-plan-owned table
-  // (PBI-58), shared with the issue-report body.
+  //, shared with the issue-report body.
   const showResult = (summary: FillSummary, onReport: () => void, undo?: { count: number; onUndo(): void }): void => {
     const breakdown = document.createElement('ul');
     breakdown.replaceChildren(
@@ -514,7 +513,7 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
     report.addEventListener('click', () => onReport());
     const resultActions = document.createElement('div');
     resultActions.className = 'actions';
-    // PBI-132: the undo button only when the latest apply recorded history.
+    // the undo button only when the latest apply recorded history.
     // The callback resolves through the caller (session.undoLast), and the
     // view swaps to the undo confirmation from there.
     if (undo && undo.count > 0) {
@@ -533,7 +532,7 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
       `適用済み ${summary.filled} / ${summary.total}件（未適用 ${summary.unapplied}件）`,
       breakdown, resultActions,
     );
-    // PBI-56: the removed apply button keeps DOM focus otherwise, stranding
+    // the removed apply button keeps DOM focus otherwise, stranding
     // keyboard users on <body>. Move it to the primary action of this view.
     report.focus();
   };
@@ -542,7 +541,7 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
     if (!isMeasurable(rect)) return null;
     return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
   };
-  // PBI-132: post-undo confirmation — the restored/skipped counts and close
+  // post-undo confirmation — the restored/skipped counts and close
   // only. The breakdown report is gone because the history was consumed.
   const showUndoResult = (restored: number, skipped: number): void => {
     const actions = document.createElement('div');

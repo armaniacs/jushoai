@@ -4,9 +4,9 @@ import { BIRTH_CTX } from './classify-vocab-birth';
 import { norm } from './literals';
 import type { FieldMeta } from './types';
 
-// 学校 is claimed by the school pre-pass in the dispatch order, so it stays out of
-// this list; the office vocabulary (会社/法人/企業/店舗/部署) stays excluded except
-// for the two new categories: officeEligible passes
+// 学校 is claimed by the school pre-pass in the dispatch order, so it
+// stays out of this list; the office vocabulary (会社/法人/企業/店舗/部署)
+// stays excluded except for the two new categories: officeEligible passes
 // 会社名/法人・団体名/部署 alone through company/companyDepartment.
 export const EXCLUDE = /company|corp|organi[sz]ation|会社|法人|部署|役職|企業|店舗/;
 // Relaxation boundary (single owner of the WHY): company words pass
@@ -21,7 +21,8 @@ export const EXCLUDE = /company|corp|organi[sz]ation|会社|法人|部署|役職
 // condition. 応募/申込団体名
 // (応募団体名・申込団体名) is the applicant-side organization, not a company
 // profile fill target, so it is excluded via the negative lookbehinds
-// (COMPANY_OFFICE itself carries the same shape of exclusion as officeEligible).
+// (COMPANY_OFFICE itself carries the same shape of exclusion as
+// officeEligible).
 const COMPANY_OFFICE = /(?:会社|法人|企業)名|(?:(?<!応募)(?<!申込)団体名)|社名/;
 // Standalone 部署名 also reads as the company department (MS Forms
 // 3.所属部署名 shape). The compound joint stays out: a 部署名 glued to a
@@ -70,18 +71,19 @@ export const hasOwnDeptName = (own: string): boolean =>
 // the office entries. The title has no legend entry on purpose: the only
 // legend-only 役職 shape (tokyu-tenant job) stays unknown.
 const JOB_OFFICE = /役職/;
-// The company-word half reads COMPANY_WORD itself (single vocabulary owner), so
+// The company-word half reads COMPANY_WORD itself (single vocabulary
+// owner), so
 // the next company-word addition keeps this job-title joint guard in sync;
 // 部署 is the department-word half kept alongside it.
 const hasCompoundJobJoint = (own: string): boolean =>
   /役職/.test(own) && (COMPANY_WORD.test(own) || /部署/.test(own));
 export const jobOfficeEligible = (own: string): boolean =>
   !officeContextExcluded(own) && JOB_OFFICE.test(own) && !hasCompoundJobJoint(own);
-// The legend-side gate. The old legend gate
-// (officeEligible) required an office-word match on the field itself, so shared
+// The legend-side gate. The old legend gate (officeEligible) required an
+// office-word match on the field itself, so shared
 // heading cases like ご記入ください + a shared 会社名 heading were unreachable
-// (when the own words match, the own entry already returns 0.7). This gate does
-// not require a match on the field's own wording; it only applies the
+// (when the own words match, the own entry already returns 0.7). This gate
+// does not require a match on the field's own wording; it only applies the
 // kana/birth context exclusions. Fields whose own words do match still never
 // flow to the legend side (keeps the own matcher's 0.7 returning first in
 // DispatchCtx definition order, and !COMPANY_OFFICE/!DEPT_OFFICE blocks the
@@ -109,7 +111,8 @@ const COMPANY_KANA =
 export const officeKanaEligible = (own: string, legend: string): boolean =>
   !BIRTH_CTX.test(`${own} ${legend}`) && (COMPANY_KANA.test(own) || COMPANY_KANA.test(legend));
 // Allow list for exact name matches (compared on a key folding
-// separators and letter case). Derived names (companyEmail etc.), company_kana,
+// separators and letter case). Derived names (companyEmail etc.),
+// company_kana,
 // numbered and prefixed names land on different keys.
 const COMPANY_NAME_KEY: ReadonlySet<string> = new Set(['company', 'companyname']);
 const companyNameKey = (s: string): string => norm(s.trim()).replace(/[\s_-]+/g, '');
@@ -118,11 +121,12 @@ export const isCompanyByName = (m: FieldMeta): boolean =>
   && m.label.trim() === '' && m.nearby.trim() === ''
   && COMPANY_NAME_KEY.has(companyNameKey(m.name));
 
-// Entry order inside this array is match priority; the DISPATCH composition in
-// classify-rules.ts owns the overall order.
+// Entry order inside this array is match priority; the DISPATCH
+// composition in classify-rules.ts owns the overall order.
 export const officeEntries: readonly MatcherEntry[] = [
   // 会社名・会社部署 follow the same standalone-field pattern as
-  // school/department (the field's own 0.7 beats a shared heading's 0.65). The
+  // school/department (the field's own 0.7 beats a shared heading's
+  // 0.65). The
   // own-side relaxation boundary lives in one place, officeEligible; the
   // legend-side in officeLegendEligible (no own office-word requirement, and
   // fields with own words never flow to the legend side).

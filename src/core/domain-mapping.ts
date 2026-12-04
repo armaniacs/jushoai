@@ -1,4 +1,4 @@
-// Domain field mapping (PBI-138): the per-domain correction layer the user
+// Domain field mapping: the per-domain correction layer the user
 // teaches once from the preview. A correction rides ON TOP of the rule
 // classification — the learned category wins over the rule — and stores only
 // the field signature → category pair. Profile values and corrections never

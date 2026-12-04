@@ -32,7 +32,7 @@ export interface KanaNorm {
   nearby: string;
 }
 
-// PBI-44: KanaNormはFieldNormViewsからの派生ビュー（第1段階の使い回し）。
+// KanaNormはFieldNormViewsからの派生ビュー（第1段階の使い回し）。
 // 同一rawの再normはなく、placeholder・nameIdLabel・nearbyは入口ビューと
 // 同一文字列になる。wantsKana(m, pre)に渡すpreはここから作ること。
 export function kanaNormFromViews(v: FieldNormViews): KanaNorm {
@@ -168,7 +168,7 @@ const KANA_CATEGORY: Partial<Record<Category, Category>> = {
 // The single kana attribution seam. classifyField answers kana-blind (plain name
 // bases only); this module converts bases to kana after rules and the LLM, before
 // refinement groups the pairs. Every production entry reaches this seam through
-// classifyRulePipeline (PBI-150): a caller that hand-composes classifyField +
+// classifyRulePipeline: a caller that hand-composes classifyField +
 // refineClassifications silently keeps kanji bases. A legend shared with a
 // sibling that claims kana through its own attributes describes the section,
 // not each row: heading evidence alone must not flip plain-name rows (e.g. a
@@ -198,10 +198,10 @@ export function resolveKana(items: Item[]): Item[] {
     f.item.cls.category = f.target;
     f.item.cls.kanaKind = detectKanaKind(f.item.meta);
   }
-  // PBI-160: terminal kana categories (companyNameKana) resolve their own
+  // terminal kana categories (companyNameKana) resolve their own
   // attribution in classifyField and never ride KANA_CATEGORY above, so the
   // conversion loop leaves their category untouched. They still need a
-  // kanaKind, so the suffix rule applies here as the single owner (PBI-197):
+  // kanaKind, so the suffix rule applies here as the single owner:
   // the LLM merge branch's own category.endsWith('Kana') → detectKanaKind
   // spread is gone, and every entrance threading resolveKana
   // (classifyRulePipeline, classifyAll, mergeClassified) is backfilled by

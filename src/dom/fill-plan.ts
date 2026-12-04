@@ -30,7 +30,7 @@ export interface FillTarget {
   readonly empty: boolean;
   readonly radioOptions?: readonly RadioFillOption[];
   fill(value: string): void;
-  // PBI-132 undo surface: snapshot reads the live value for the user-edit
+  // Undo surface: snapshot reads the live value for the user-edit
   // guard, restoreEmpty puts the field back to its pre-fill (empty) state
   // through the same setter discipline as fill. A field the fill module
   // filled was empty before, so the empty state IS the pre-fill value.
@@ -38,7 +38,7 @@ export interface FillTarget {
   restoreEmpty(): void;
 }
 
-// One filled field's way back (PBI-132): the filled value plus the live
+// One filled field's way back: the filled value plus the live
 // snapshot/restore closures from the target. Held in the content-script
 // session's memory only — never persisted, never sent (BDD: 履歴は外部に出ない).
 export interface UndoEntry {
@@ -87,7 +87,7 @@ const FILL_RESULTS = [
 
 export type FillResult = (typeof FILL_RESULTS)[number];
 
-// Single owner of the reason vocabulary's display labels (PBI-58): the panel
+// Single owner of the reason vocabulary's display labels: the panel
 // result view and the issue-report body both read from here, so a wording
 // change touches one table. Unknown future keys fall back to the raw key at
 // each call site, never here.
@@ -101,7 +101,7 @@ export const FILL_RESULT_LABELS: Record<FillResult, string> = {
   error: 'エラー',
 };
 
-// Single reader for the table (PBI-61): call sites never cast. Unknown
+// Single reader for the table: call sites never cast. Unknown
 // future keys fall back to the raw key so a new reason stays visible
 // instead of crashing the breakdown. The table keys are compile-checked
 // (Record<FillResult, string>), so only a call-site string outside the
@@ -132,7 +132,7 @@ export interface FillSummary {
 const PLAN_STATUS_RESULT: Record<Exclude<PlanStatus, 'ok'>, FillResult> = {
   filled: 'skipped-status',
   'warn-maxlength': 'skipped-status',
-  // PBI-210: the pattern-fit warn row never injects, same by-design skip as
+  // the pattern-fit warn row never injects, same by-design skip as
   // the other warn rows (undo untouched: never filled).
   'warn-pattern': 'skipped-status',
   'warn-no-option': 'skipped-status',
@@ -166,7 +166,7 @@ export interface FillReport {
   // duplicate would collapse here. Keep producers unique.
   byId: Map<string, FillResult>;
   summary: FillSummary;
-  // PBI-132: one entry per filled field, in fill order. Only 'filled'
+  // one entry per filled field, in fill order. Only 'filled'
   // outcomes get entries, so the undo surface excludes by-design skips,
   // already-filled fields, and failures by construction.
   undo: UndoEntry[];
@@ -269,7 +269,7 @@ export function targetsFromControls(
     targets.set(id, {
       get connected() { return el.isConnected; },
       get empty() { return isStillEmpty(el, radioInputs); },
-      // PBI-132 undo surface: snapshot reads the live value (the checked
+      // Undo surface: snapshot reads the live value (the checked
       // option's value for a radio group); restoreEmpty goes back through
       // the same setter discipline as fill — '' for inputs, the untouched
       // first option for selects, uncheck for radios.

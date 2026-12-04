@@ -1,4 +1,4 @@
-// Guest profile (PBI-144): a one-shot profile/address built from the typed
+// Guest profile: a one-shot profile/address built from the typed
 // values for a fill the user does not want to save (代理入力・一時利用). The
 // guest REPLACES the stored data for that fill — stored and guest values never
 // mix, so a partially typed guest leaves the omitted rows empty and the

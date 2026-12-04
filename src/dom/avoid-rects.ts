@@ -3,11 +3,11 @@ import { isHidden } from './geometry';
 import { TEXT_TYPES } from './scan-fields';
 
 // Same walk-scan policy as the extension (AGENTS.md): the scanned control
-// types (TEXT_TYPES, incl. date since PBI-118) are the fields the button must
+// types (TEXT_TYPES, incl. date) are the fields the button must
 // not cover. checkbox/hidden/submit and other types are out of the scan set
 // and out of the blockers.
 
-// Visible input/select rects in document coordinates (PBI-161), collected
+// Visible input/select rects in document coordinates, collected
 // document-wide: the banner must not cover any text field, including a
 // neighbouring form's — a field outside the mounted container near the anchor
 // is exactly where an overlap would otherwise slip through. Rects far from

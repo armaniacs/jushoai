@@ -1,6 +1,6 @@
 import type { ClassifyFailure, TestFailure } from '../core/classifier-failures';
 
-// AI失敗文言の単一対応表（PBI-19）。
+// AI失敗文言の単一対応表。
 // content.ts のボタン hint と options の ai-section.ts の接続テスト notice が
 // 別々の Record を二重所有していたドリフトをなくし、reason ごとの文言を
 // 1エントリに隣接させた。両画面は必ず下の用途別ラッパー経由で参照する。
@@ -48,7 +48,7 @@ export const AI_FAILURE_TEXT: Record<ClassifyFailure | TestFailure, AiFailureTex
     hint: 'AI応答を解釈できずルールのみで表示',
     notice: '応答を解釈できませんでした。モデルが JSON 形式の出力に対応しているか確認してください。',
   },
-  // PBI-25: classify-only (TestFailure には含まれない)。60件打ち切りを
+  // classify-only (TestFailure には含まれない)。60件打ち切りを
   // failureReason→showError 経路に乗せるための文言。接続テストでは出ない。
   truncated: {
     hint: '入力欄が60件を超えたため61件目以降はルールのみで表示',

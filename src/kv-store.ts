@@ -1,11 +1,11 @@
-// The one store module for the small chrome.storage-backed stores (PBI-153):
+// The one store module for the small chrome.storage-backed stores:
 // it owns key -> load/save/upsert/parse/cap and the typed error mode. The
 // learning stores (approval/assignment/mapping/exclusions) are adapters that
 // supply key, cap, and parse; none of them touches chrome.storage itself.
 
-// Typed save failure (PBI-153): the adapters used to surface raw chrome.storage
+// Typed save failure: the adapters used to surface raw chrome.storage
 // rejections that callers could neither identify nor report. Same reasoning as
-// the PBI-23 precedent in src/storage.ts (StorageSaveError / StorageReadError);
+// the src/storage.ts precedent (StorageSaveError / StorageReadError);
 // a distinct name so a learning-state write failure never reads as a profile
 // save failure.
 export class KvStoreSaveError extends Error {
@@ -70,7 +70,7 @@ export async function readKv<T>(spec: KvSpec<T>): Promise<T> {
   return spec.parse(raw);
 }
 
-// Batch read (PBI-159): one chrome.storage.local.get([keys...]) call for N
+// Batch read: one chrome.storage.local.get([keys...]) call for N
 // specs. The single reads it replaces each paid their own IPC round trip, so a
 // flow that needs several stores paid N calls and hand-assembled the bundle at
 // the entry point. Parsing stays per spec at the load boundary (the readKv
@@ -115,7 +115,7 @@ export async function writeKv<T>(spec: KvSpec<T>, value: T): Promise<void> {
 
 // The single load-merge-write seam for the learning stores.
 //
-// Known limit (PBI-148): the load-merge-write window is not serialized across
+// Known limit: the load-merge-write window is not serialized across
 // tabs. chrome.storage has no transactions, so two concurrent applies on the
 // same key are last-writer-wins — one record can be lost. Acceptable for a
 // single-user local extension; a competing writer would merge on

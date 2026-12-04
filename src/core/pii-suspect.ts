@@ -1,4 +1,4 @@
-// Suspect metadata detection (PBI-124): flags page-controlled strings that
+// Suspect metadata detection: flags page-controlled strings that
 // look like they carry personal data themselves. A page that prints names,
 // addresses, phone numbers or emails into labels/headings sends those strings
 // to the AI provider, so the egress gate warns before sending. Warn-only by

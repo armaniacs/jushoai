@@ -8,15 +8,16 @@ const POSTAL_CODE = /postal[-_ ]?code/i;
 const OVERSEAS_CTX = /country|postal|city|state|province|region|street|building|apartment/i;
 const FOREIGN_MARK = /半角英数|海外|foreign|english|alphabet/i;
 
-// Entry order inside this array is match priority; the DISPATCH composition in
-// classify-rules.ts owns the overall order.
+// Entry order inside this array is match priority; the DISPATCH
+// composition in classify-rules.ts owns the overall order.
 export const addressEntries: readonly MatcherEntry[] = [
   // Overseas address fields are named explicitly (country, address_1..4,
   // postal_code), so they classify without sibling refinement. 国名 alone
   // stays unclassified: on domestic forms it is ambiguous with person names.
-  // Bare address1/address2 keep their domestic readings (addressFull/building):
-  // the overseas reading needs an overseas context (city/state/street words
-  // or a half-width note) in the field or its heading.
+  // Bare address1/address2 keep their domestic readings
+  // (addressFull/building): the overseas reading needs an overseas
+  // context (city/state/street words or a half-width note) in the field
+  // or its heading.
   ...ownLegend(COUNTRY, 'country'),
   {
     name: 'address-line-own',

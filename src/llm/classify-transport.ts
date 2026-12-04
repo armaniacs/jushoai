@@ -11,11 +11,11 @@ import {
 import { TRANSFER_CHUNK_TIMEOUT_MS, TRANSFER_TOTAL_TIMEOUT_MS } from './transfer-contract';
 import { sendWithTimeout } from './timed-call';
 
-// Single owner of the classify transfer wire (PBI-175). The transfer-side
+// Single owner of the classify transfer wire. The transfer-side
 // concerns — encode, the codec-owned envelope, one bounded round-trip, and the
 // wire failure vocabulary — are aggregated here, and the only public entry is
 // send. The sequential chunk run (cap clamp → split → schedule → failure
-// aggregation) is NOT here: since PBI-193 the pipeline run
+// aggregation) is NOT here: the pipeline run
 // (runClassifyPipeline, classify-pipeline/pipeline.ts) is the canonical run,
 // and this send is one bounded send over the fields the caller hands in. The
 // seam invariant is that pipeline fields already fit one chunk width; the plan
@@ -28,11 +28,11 @@ export interface ClassifySendOptions {
   // Chunk position for this one send, passed through to the wire verbatim.
   // The pipeline hands scheduleFor(i, count) for split runs and undefined for
   // a single-chunk run, so degenerate runs stay out of the audit log's
-  // scheduling fields (the transport:88-90 passthrough, kept by PBI-193).
+  // scheduling fields (the transport:88-90 passthrough).
   schedule?: ClassifySchedule;
   // Run-start wall clock (Date.now() at runClassifyPipeline entry, threaded
   // through the attempt seam). The remaining budget is measured from it, so a
-  // split run cannot re-earn a full totalTimeoutMs per send (PBI-240).
+  // split run cannot re-earn a full totalTimeoutMs per send.
   // Absent: this send owns the whole budget (direct callers, tests).
   startedAt?: number;
   // Defaults are the transfer-contract values. Passthrough for the gateway's
@@ -47,11 +47,11 @@ export interface ClassifySendResult {
   truncatedCount: number;
 }
 
-// The one bounded send (PBI-193): encode the fields the caller hands in, one
+// The one bounded send: encode the fields the caller hands in, one
 // wire round-trip, and bind the wire failure vocabulary to the result. The run
 // disciplines (first failure wins, the 'truncated' notice only when nothing
 // else failed, an abort keeping what is earned, the run-total budget via
-// startedAt and the stop on non-retryable reasons, both PBI-240) are owned by
+// startedAt and the stop on non-retryable reasons) are owned by
 // runClassifyPipeline — the canonical chunk run this module serves through the
 // FieldClassifier seam.
 //
@@ -60,7 +60,7 @@ export interface ClassifySendResult {
 // malformed reply is 'bad-response', and a failing provider (401, 429,
 // timeout) reports its reason verbatim.
 //
-// PBI-33/240: totalTimeoutMs still clamps this send (Math.min(timeoutMs,
+// totalTimeoutMs still clamps this send (Math.min(timeoutMs,
 // remaining)), and remaining is measured from the run start the pipeline
 // hands in via opts.startedAt (a send without one owns the whole budget), so
 // a split run's wall clock stays within the caller's budget instead of each
@@ -72,7 +72,7 @@ export async function send(fields: FieldMeta[], opts: ClassifySendOptions = {}):
   const totalTimeoutMs = opts.totalTimeoutMs ?? TRANSFER_TOTAL_TIMEOUT_MS;
   const out = new Map<string, Category>();
   // One send never drops fields: the cap/split lives in the pipeline's plan
-  // (PBI-193), so the count is 0 for every outcome below.
+  //, so the count is 0 for every outcome below.
   const truncatedCount = 0;
   if (fields.length === 0) {
     return { map: out, failureReason: null, truncatedCount };
@@ -86,7 +86,7 @@ export async function send(fields: FieldMeta[], opts: ClassifySendOptions = {}):
     return { map: out, failureReason: 'network', truncatedCount };
   }
   const rows = fields.map(encodeFieldMeta);
-  // PBI-54: sent through the ai-classify builder (codec-owned envelope);
+  // sent through the ai-classify builder (codec-owned envelope);
   // rows are MetaWire and the wire type says so.
   let raw: unknown;
   try {

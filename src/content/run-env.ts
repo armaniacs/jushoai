@@ -17,7 +17,7 @@ import { upsertApproval } from '../approval-store';
 import { upsertAssignment } from '../assignment-store';
 import type { FillBundle } from './fill-flow';
 
-// PBI-221: run() 内で毎回組み立てていた FillBundle (input + env クロージャ群)
+// run() 内で毎回組み立てていた FillBundle (input + env クロージャ群)
 // の純粋な組み立て。組み立て時に DOM・chrome・tabMemory を読まない: 呼び出し
 // 元 (content.ts の run()) が解決済みの値を deps に渡し、副作用は返した
 // クロージャの呼び出し時にだけ走る。既定の副作用口は元の run() と同一の実
@@ -29,23 +29,23 @@ export interface RunEnvDeps {
   addresses: Address[];
   lastProfileId?: string;
   lastAddressId?: string;
-  // PBI-141: この host の割当 (無い・消滅時は null)。候補提示のみ。
+  // この host の割当 (無い・消滅時は null)。候補提示のみ。
   assignedProfileId: string | null;
-  // PBI-201: bundle 構築時の carryover snapshot。owner が replace するため
+  // bundle 構築時の carryover snapshot。owner が replace するため
   // この値は build 時のまま変わらない。
   carryover: Record<string, string> | undefined;
   metas: FieldMeta[];
   metasById: Map<string, FieldMeta>;
   englishPage: boolean;
   canReanalyze: boolean;
-  // PBI-181: run の共有 pass。env.classify が first-class で受け渡す。
+  // run の共有 pass。env.classify が first-class で受け渡す。
   run: RunContext;
   // tabMemory・run 由来: env クロージャが閉じる値。
   host: string;
   activeMappings: MappingEntry[];
   effectiveClassifier: FieldClassifier | null;
   llmSkip?: ReadonlySet<string>;
-  // PBI-144: run が snapshot した guest。apply が消費するのはこの snapshot。
+  // run が snapshot した guest。apply が消費するのはこの snapshot。
   activeGuest: GuestValues | null;
   controlsById: Map<string, { el: Control; radioInputs?: HTMLInputElement[] }>;
   pageHref: string;
@@ -94,7 +94,7 @@ export function buildRunEnv(deps: RunEnvDeps): FillBundle {
     return verdict;
   });
 
-  // PBI-55: the same context feeds the apply-time feedback and the
+  // the same context feeds the apply-time feedback and the
   // post-apply breakdown report, so the report URL cannot drift from it.
   // 旧実装と同様に呼出時に読み直す (構築時 snapshot を閉じない)。
   const readHref = deps.getPageHref ?? (() => deps.pageHref);
@@ -112,7 +112,7 @@ export function buildRunEnv(deps: RunEnvDeps): FillBundle {
       lastProfileId: deps.lastProfileId,
       lastAddressId: deps.lastAddressId,
       assignedProfileId: deps.assignedProfileId,
-      // PBI-201: the carryover read at bundle-build time. The owner
+      // the carryover read at bundle-build time. The owner
       // replaces (never mutates) the map on merge, so this stays the
       // run's build-time snapshot while the fill-one getter sees the
       // latest.
@@ -121,12 +121,12 @@ export function buildRunEnv(deps: RunEnvDeps): FillBundle {
       metasById: deps.metasById,
       englishPage: deps.englishPage,
       canReanalyze: deps.canReanalyze,
-      // PBI-181: the run's shared pass. The session attaches it to every
+      // the run's shared pass. The session attaches it to every
       // classify call, so the env below passes it through first-class.
       run: deps.run,
     },
     env: {
-      // PBI-138: the taught mapping rides as a correction layer on top of
+      // the taught mapping rides as a correction layer on top of
       // whatever classification path ran — the learned pair wins over the
       // rule, and an excluded page never gets here (the session returns
       // excluded before opening any panel).
@@ -134,7 +134,7 @@ export function buildRunEnv(deps: RunEnvDeps): FillBundle {
         runClassifyPipeline(deps.effectiveClassifier, ms, {
           ...opts,
           llmSkip: deps.llmSkip,
-          // PBI-181: the run's shared pass. The flow calls classify without
+          // the run's shared pass. The flow calls classify without
           // the pass, so the env attaches the run's own one here; an explicit
           // opts.run (first-class hand-over, pinned in tests) still wins. No
           // metas-identity check: a copied/filtered metas array resolves to
@@ -147,29 +147,29 @@ export function buildRunEnv(deps: RunEnvDeps): FillBundle {
       checkConsent,
       injectPlan: (plan: PlanItem[]) => {
         const report = fillPlan(plan, targetsFromControls(deps.controlsById, fillOneField));
-        // Developer record (PBI-82/94): countable breakdown by reason.
+        // Developer record: countable breakdown by reason.
         // Display decisions stay with onApply so the partial banner cannot
         // clobber the AI failure hint; the happy path stays silent.
         console.debug('[JushoAI] fill outcomes', report.summary);
         return report;
       },
-      // PBI-153: a failed write is reported instead of becoming an
+      // a failed write is reported instead of becoming an
       // unhandled rejection; the typed error keeps it identifiable.
       persistSelection: (sel) => { persist('最終使用状態', () => doSaveLastUsed(sel)); },
       openUrl: openFeedbackUrl,
       feedbackContext: feedbackCtx,
       isExcluded: deps.isExcluded,
-      // PBI-142: the filled values merge into this tab's carryover, so the
+      // the filled values merge into this tab's carryover, so the
       // next page re-offers them. Tab-scoped memory only — never storage.
       recordCarryover: (entries) => {
         deps.mergeCarryover?.(entries);
       },
-      // PBI-128: the per-site approval memory. A record for this host with
+      // the per-site approval memory. A record for this host with
       // the same form shape and selection shortens the preview to the
       // changed rows; a clean apply records the shape (digests only — no
       // raw profile value, no raw label).
       recordApproval: (rows) => {
-        // PBI-153: reported through persistWrite instead of an unhandled
+        // reported through persistWrite instead of an unhandled
         // rejection inside the `void` IIFE.
         persist('サイトごとの承認', async () => {
           const sel = deps.getSelection();
@@ -178,14 +178,14 @@ export function buildRunEnv(deps: RunEnvDeps): FillBundle {
           await doUpsertApproval(record);
         });
       },
-      // PBI-141: the profile used on this host is learned from use. Only the
+      // the profile used on this host is learned from use. Only the
       // host → profileId pair persists — never a profile value.
       recordAssignment: (profileId) => {
-        // PBI-153: reported through persistWrite instead of an unhandled
+        // reported through persistWrite instead of an unhandled
         // rejection from the bare `void`.
         persist('サイトごとの割当て', () => doUpsertAssignment(readHost(), profileId));
       },
-      // PBI-144: the guest is one-shot — the fill consumes it. Without this
+      // the guest is one-shot — the fill consumes it. Without this
       // the run would keep overlaying the stored data for every later
       // press on the same tab (BDD: タブを閉じるか完了する→破棄).
       onApplied: () => {

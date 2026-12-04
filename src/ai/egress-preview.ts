@@ -2,7 +2,7 @@ import { encodeFieldMeta } from '../messages';
 import { suspectPii } from '../core/pii-suspect';
 import type { FieldMeta } from '../core/types';
 
-// Egress preview rows (PBI-124): what the AI provider would receive for the
+// Egress preview rows: what the AI provider would receive for the
 // pending fields. Built from the same wire construction the request uses
 // (encodeFieldMeta), so what the gate shows cannot drift from what is sent —
 // the audit log and this preview render the same allow-list shape.

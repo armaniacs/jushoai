@@ -1,5 +1,5 @@
 import { GENDERS } from '../../core/genders';
-// Field vocabulary (PBI-158): the profile/address card rows come from the core
+// Field vocabulary: the profile/address card rows come from the core
 // field catalog, so a new row is one table entry for both UIs and the kana
 // label difference stays an explicit column instead of a drift.
 import {
@@ -45,7 +45,7 @@ const OVERSEAS_FIELDS: { key: keyof Address; label: string; placeholder: string 
 const app = document.getElementById('app')!;
 let state: StoredData;
 
-// Guide visibility has a single owner (PBI-170): the controller reads the
+// Guide visibility has a single owner: the controller reads the
 // dismissed flag and the active page itself, so callers only invoke sync().
 const guideController = createGuideController(() => state, {
   onTrialBoth: () => { void onTrialSave(); },
@@ -53,7 +53,7 @@ const guideController = createGuideController(() => state, {
   onTrialAddress: () => { void onTrialSaveSide('address'); },
 });
 
-// The export/import section (PBI-117) is mounted once like the audit and
+// The export/import section is mounted once like the audit and
 // exclusion sections; render() re-appends the same holder so the section keeps
 // its element (and its feedback) across the profile/address re-renders. The
 // holder is a div: <main id="app"> already is the page's main element, and a
@@ -157,7 +157,7 @@ function renderProfilePage(profiles: Profile[], rerender: () => void): HTMLEleme
     rerender();
   });
   const limitNote = buildLimitNote(`プロファイルは${MAX_ITEMS}件まで登録できます`, isAtLimit(profiles.length));
-  // Both pages share one footer generator (PBI-220): a wording or enabled
+  // Both pages share one footer generator: a wording or enabled
   // change inside renderCardFooter reaches both sides at once. The failure
   // notice wiring travels with onImport; the footer only places the buttons.
   const footer = renderCardFooter({
@@ -209,14 +209,14 @@ function renderAddressPage(addresses: Address[], profiles: Profile[], rerender: 
   return page;
 }
 
-// Trial fill is pure (PBI-182): blank-only application of the sample onto a
+// Trial fill is pure: blank-only application of the sample onto a
 // card. The previous void-mutate version wrote into state directly; the
 // caller now merges the returned card. The filled keys are the single-sourced
 // BLANK_KEYS shared with the page import (import-targets.ts), plus the
 // documented extras below. Unlike the import, a non-blank first card is
 // filled in place, never forked: forking would leave the old invalid card
 // behind and the trial validation could never pass.
-// prefecture注記 (PBI-220): prefecture が空判定に入るかは型で選ぶ。trial は
+// prefecture注記: prefecture が空判定に入るかは型で選ぶ。trial は
 // 下の applyTrialSampleToAddress で単欄ヘルパー isPrefectureBlank を直接呼び、
 // import は selectImportTargets で false を渡す。仕様統一までは現状維持する
 // (推測で統一しない)。
@@ -251,7 +251,7 @@ export function applyTrialSampleToAddress(base: Address, sample: Omit<Address, '
   return next;
 }
 
-// Head fill shared by both sides (PBI-194): the sample is applied to the
+// Head fill shared by both sides: the sample is applied to the
 // first card only. An empty list keeps exactly the one built card (the fresh
 // selectImportTargets target) and a non-empty list repairs the first card in
 // place, keeping the rest untouched — a prepend without the length check would
@@ -269,11 +269,11 @@ function withFilledHead<T, S>(
   return list.length === 0 ? [filled] : [filled, ...list.slice(1)];
 }
 
-// Trial application (PBI-194): one function applies the sample to the profile
+// Trial application: one function applies the sample to the profile
 // side, the address side, or both — which side is the `sample` argument, not a
 // third copy of the selectImportTargets -> blank check -> apply -> head swap.
 // The blank flags and the fresh-card construction (EMPTY + new id + default
-// label) stay the page import's own (PBI-182), and the per-key fill stays in
+// label) stay the page import's own, and the per-key fill stays in
 // the applyTrialSampleTo* helpers above: the first card is repaired in place,
 // never forked. The sample itself is not validated here — the save side
 // (saveBoth/onSaveSide) owns validation.
@@ -339,7 +339,7 @@ function render() {
 
   app.replaceChildren(title, profilePage, addressPage, transferHolder);
   applyActivePage();
-  // Count badges (PBI-168): the two sides this module owns, passed at boot
+  // Count badges: the two sides this module owns, passed at boot
   // (reloadState renders) and on every render. The count is the registered
   // entries — the same validity the trial-mode guide decides on, so the blank
   // first-run cards are not registrations and (0) lines up with the guide
@@ -350,13 +350,13 @@ function render() {
   });
 }
 
-// PBI-127: ask the active tab's content script for the page draft, then run it
+// ask the active tab's content script for the page draft, then run it
 // through normalizeProfile/normalizeAddress + validate. Only the fields that
 // pass become form values. The first card receives them when it is still
 // blank (a new user's card); a card that already has values is never silently
 // overwritten — the import creates a new card instead. Save stays a separate
 // explicit step.
-// Import failure display is shared by both pages (PBI-184): the two
+// Import failure display is shared by both pages: the two
 // 取り込む buttons showed the same notice, so the catch body lives here.
 function onImportFailed(): void {
   post({ kind: 'errors', lines: ['取り込みに失敗しました。フォームを開いているタブで実行してください。'] });
@@ -428,7 +428,7 @@ async function reloadState(): Promise<void> {
   render();
 }
 
-// Boot and post-import re-reads must not swallow rejections (PBI-117 review):
+// Boot and post-import re-reads must not swallow rejections:
 // a failed first read used to leave a silently empty page, and a failed
 // post-import re-read used to leave a stale 取り込みました. At boot state
 // cannot come from storage, so the same empty cards reloadState would push
@@ -465,17 +465,17 @@ mountTransferSection(transferHolder, {
   // An import writes storage behind the open page: re-read and redraw so the
   // cards show what was imported. The returned promise is awaited by the
   // transfer section, which shows the failure instead of leaving a stale
-  // 取り込みました when the re-read rejects (PBI-117 review).
+  // 取り込みました when the re-read rejects.
   onImported: async () => { await reloadState(); },
 });
 mountNav(document.getElementById('side')!);
-// Guide sync rides the nav's own transition callback (PBI-196): setActivePage
+// Guide sync rides the nav's own transition callback: setActivePage
 // notifies this single registration after the page state and the visibility
 // classes are updated, so the former order-dependent click/hashchange
 // listeners are gone. render()'s own sync() stays for the float-guide
 // restore on re-render.
 onNavigate(() => guideController.sync());
-// Count badges (PBI-168): one read per store this module does not own, so the
+// Count badges: one read per store this module does not own, so the
 // badges exist before the sections report theirs. A failed read only skips
 // its badge (the label stays bare) and never touches the save paths.
 void loadExcludedUrls().then(

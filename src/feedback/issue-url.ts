@@ -28,7 +28,7 @@ export function sanitizePageUrl(href: string): string {
   }
 }
 
-// Branded public URL (PBI-63): the minimized label for issue bodies is a
+// Branded public URL: the minimized label for issue bodies is a
 // distinct type from raw hrefs and audit-log URLs, so mixing them into a
 // public body is a compile error instead of a silent leak. The minimization
 // functions themselves are intentionally NOT unified (different consumers
@@ -141,7 +141,7 @@ export function titleHostLabel(href: string): string {
 }
 
 export function buildFeedbackIssueUrl(repo: string, input: FeedbackInput): string {
-  // Typed handoff (PBI-63): only a minimized public label reaches the body.
+  // Typed handoff: only a minimized public label reaches the body.
   const page: PublicUrl = publicPageLabel(input.pageHref);
   const host = titleHostLabel(input.pageHref);
   const title = `開発に報告: 初回NG→AIで分析OK (${host})`;
@@ -196,7 +196,7 @@ export function buildSettingsReportUrl(repo: string, version: string): string {
   return `${repo.replace(/\/$/, '')}/issues/new?${params.toString()}`;
 }
 
-// Partial-apply breakdown report (PBI-55): opened from the post-apply
+// Partial-apply breakdown report: opened from the post-apply
 // preview's report button with one click. The body carries the countable
 // breakdown only (FillSummary.byResult) plus minimal context
 // (page/provider/version) — no classification snapshots, no field metadata,
@@ -208,7 +208,7 @@ export interface PartialReportInput {
   filled: number;
   unapplied: number;
   total: number;
-  // PBI-57: read-only — the report only reads the shared summary, so callers
+  // read-only — the report only reads the shared summary, so callers
   // cannot mutate a reused object through this input.
   byResult: Readonly<Record<string, number>>;
 }
@@ -216,7 +216,7 @@ export interface PartialReportInput {
 export function buildPartialIssueUrl(repo: string, input: PartialReportInput): string {
   const host = titleHostLabel(input.pageHref);
   const title = `部分適用の内訳報告 (${host})`;
-  // Typed handoff (PBI-63): only a minimized public label reaches the body.
+  // Typed handoff: only a minimized public label reaches the body.
   const page: PublicUrl = publicPageLabel(input.pageHref);
   const breakdown = Object.entries(input.byResult)
     .filter(([, n]) => n > 0)

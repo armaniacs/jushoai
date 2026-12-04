@@ -4,7 +4,7 @@ import { resolveAddressId, resolveLastId } from '../core/selection';
 import type { Address, FieldMeta, Profile } from '../core/types';
 import type { MappingEntry } from '../core/domain-mapping';
 
-// One-field entry extracted from the content script (PBI-137): every entry
+// One-field entry extracted from the content script: every entry
 // (right-click, Alt+J) rides through here, so the exclusion gate is checked in
 // one place. An excluded URL keeps its opt-out for every entry, not just the
 // in-page button — the guards on the analyze/import/guest message handlers

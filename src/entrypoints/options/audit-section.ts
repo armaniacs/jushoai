@@ -143,7 +143,7 @@ export function mountAuditSection(root: HTMLElement, deps: AuditSectionDeps = de
     try {
       const list = await deps.store.list();
       show(list);
-      // The nav badge is the current entries count (PBI-168). Only the success
+      // The nav badge is the current entries count. Only the success
       // path sets it: a failed read must not render as (0) — the badge is
       // absent until a read succeeds.
       setSectionCount(AUDIT_SECTION_ID, list.length);

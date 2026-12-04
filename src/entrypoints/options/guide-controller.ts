@@ -1,4 +1,4 @@
-// Single owner of floating-guide visibility (PBI-170): tab clicks,
+// Single owner of floating-guide visibility: tab clicks,
 // hashchange, and render all sync through GuideController.sync(), which
 // reads the dismissed flag and the active page itself and decides
 // show/hide from the pure guideState() predicate.

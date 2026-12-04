@@ -34,7 +34,7 @@ export interface BackupMeta {
   dismissedAt?: number;
 }
 
-// Typed save failure (PBI-23): storage errors used to surface as raw rejections
+// Typed save failure: storage errors used to surface as raw rejections
 // that callers could neither identify nor display. Wrapping them lets the
 // settings page show a failure notice instead of a false success, and lets
 // callers tell QUOTA exhaustion apart via isQuotaExceededError.
@@ -48,7 +48,7 @@ export class StorageSaveError extends Error {
   }
 }
 
-// Typed read failure for the import seam (PBI-117 review): a failed read
+// Typed read failure for the import seam: a failed read
 // inside saveImported must interrupt the import instead of letting the
 // incoming data replace everything in storage. Distinct from StorageSaveError
 // so callers can report 読み取り失敗 and 保存失敗 apart.
@@ -121,7 +121,7 @@ export async function saveBackupMeta(v: BackupMeta): Promise<void> {
   }
 }
 
-// The profile store's load specs (PBI-159): the flow-unit loader
+// The profile store's load specs: the flow-unit loader
 // (src/content/flow-state.ts) batches these with the learning stores' specs so
 // a flow reads all its keys in one get([keys...]) call. loadData/loadLastUsed
 // keep their own reads and error modes; the specs only supply key + parse.
@@ -202,7 +202,7 @@ function coerceStrings<T extends object>(template: T, value: unknown): T {
       coerced.push(String(k));
     }
   }
-  // PBI-29: 矯正は維持し、どのキーが既定値に戻されたかだけ通知する。
+  // 矯正は維持し、どのキーが既定値に戻されたかだけ通知する。
   // キー集合の温存方針・既定値に戻す振る舞いは変えない。
   if (coerced.length > 0) {
     console.warn(`[JushoAI] 型違いのため既定値に戻しました: ${coerced.join(', ')}`);
@@ -210,7 +210,7 @@ function coerceStrings<T extends object>(template: T, value: unknown): T {
   return out;
 }
 
-// Known-keys-only projection (PBI-117 review): coerceStrings tolerates unknown
+// Known-keys-only projection: coerceStrings tolerates unknown
 // keys at the load boundary (hand edits and version skew must not break
 // startup), but the unknown keys must not leak into the stable id seed or the
 // export. This keeps only the template's keys, in the template's order.
@@ -224,12 +224,12 @@ export function pickKnown<T extends object>(template: T, value: unknown): T {
   return out;
 }
 
-// Deterministic id derivation for migrated entries missing one (PBI-35).
+// Deterministic id derivation for migrated entries missing one.
 // migrateData used to call newId() (randomUUID / random), so every load
 // minted different ids and a saved last-selection no longer matched after a
 // restart. Deriving the id from kind + index + normalized content keeps
 // repeated loads identical without a write-back, so loadData stays pure and
-// the PBI-23 merge guard in saveData is untouched. newId() remains the
+// the merge guard in saveData is untouched. newId() remains the
 // generator for genuinely new entries created from the UI.
 function hashSeed(s: string): string {
   let h = 0x811c9dc5;
@@ -260,7 +260,7 @@ const rawIdOf = (v: unknown): string | undefined => {
 // first entry labeled メイン, and every entry gets defaults for missing keys.
 // Addresses linked to a deleted profile become shared instead of dangling.
 // `profileOwnerIds` optionally overrides the owner set for the address link
-// check (PBI-117 review): the import passes the union of storage and file
+// check: the import passes the union of storage and file
 // profile ids so a partial file (addresses only) keeps its link when the owner
 // profile lives in storage. Without it the file's profiles alone decided, and
 // merging the unlinked result over the stored addresses silently dropped valid
@@ -282,7 +282,7 @@ export function migrateData(
     const label = clean.label || (fromList ? '' : 'メイン');
     // The seed carries the template's known keys only (pickKnown): unknown
     // keys must not change the minted id, or identical no-id content would
-    // resolve to different mig- ids depending on hand-edit junk (PBI-35).
+    // resolve to different mig- ids depending on hand-edit junk.
     const id = clean.id
       || stableMigratedId(
         'profile',
@@ -340,7 +340,7 @@ function envelopePayload(data: StoredData, raw: unknown): Record<string, unknown
   };
 }
 
-// Minimal lost-update guard (PBI-23): re-read just before writing and merge by
+// Minimal lost-update guard: re-read just before writing and merge by
 // id (incoming wins per id, unknown latest entries are kept), so two contexts
 // adding profiles at once do not wipe each other out with a full overwrite.
 // Deliberately additive: a deletion made elsewhere can resurface here, which a
@@ -352,7 +352,7 @@ function mergeById<T extends { id: string }>(latest: T[], incoming: T[]): T[] {
   return [...merged.values()];
 }
 
-// Exported for the transfer import (PBI-117): the import projects the merged
+// Exported for the transfer import: the import projects the merged
 // result to check the collection cap before saving. The merge behavior itself
 // (id-unit, incoming wins, additive) is unchanged.
 export function mergeStoredData(latest: StoredData, incoming: StoredData): StoredData {
@@ -379,7 +379,7 @@ export async function saveData(data: StoredData): Promise<void> {
   }
 }
 
-// Dedicated import seam (PBI-117 review): the plain saveData falls back to a
+// Dedicated import seam: the plain saveData falls back to a
 // full-replacement payload when its internal re-read fails and has no cap
 // check, so an import through it could wipe the stored data or land an
 // unchecked entry count. This seam keeps read → merge → cap check → write in

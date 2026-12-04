@@ -23,18 +23,18 @@ export interface PreviewBindInput {
   // Called with the reanalysis failure reason (if any) so the caller can
   // keep the badge guide failure-aware; the button hint is still shown here.
   onFailure?(reason: ClassifyFailure | null): void;
-  // PBI-138: the preview's 分類を直す flow. The handler opens the chooser, runs
+  // the preview's 分類を直す flow. The handler opens the chooser, runs
   // the correction through the session and decides whether the site learns it.
   onFix?(fieldId: string, label: string, preview: PreviewHandle): void | Promise<void>;
-  // PBI-128: a matching per-site approval record shortens the preview to the
+  // a matching per-site approval record shortens the preview to the
   // changed rows; the record save runs after a successful apply.
   approval?: ApprovalRecord | null;
   // Post-apply writes (recordApproval/recordAssignment/onApplied) ride the
-  // FillFlow transaction (PBI-178); this view only shortens rows via approval.
+  // FillFlow transaction; this view only shortens rows via approval.
 }
 
-// Preview wiring extracted from the entrypoint run() (PBI-64): reanalysis,
-// profile/address switching, apply (with the PBI-55 result mode), and cancel.
+// Preview wiring extracted from the entrypoint run(): reanalysis,
+// profile/address switching, apply (with the result mode), and cancel.
 // run() keeps classification, the panel-open decision, and the exclusion
 // guard; everything after showPreview lives here. Behavior is unchanged —
 // this is a move, verified by the existing E2E suite.
@@ -63,7 +63,7 @@ export function bindPreview(input: PreviewBindInput): PreviewHandle {
     return input.rows;
   };
   const rows = rowsWithRoleDefaults();
-  // PBI-128: a matching approval collapses the unchanged rows into one muted
+  // a matching approval collapses the unchanged rows into one muted
   // line. The plan itself is untouched — the apply still injects the full
   // plan; only the view shortens.
   const shortRows = (): PreviewRow[] => {
@@ -126,10 +126,10 @@ export function bindPreview(input: PreviewBindInput): PreviewHandle {
       : undefined,
     onExpandAll: input.approval ? () => preview.setRows(rows) : undefined,
     onApply: (sendFeedback, approvedAbbrevs) => {
-      // Dumb view (PBI-178): the FillFlow transaction owns the whole apply
+      // Dumb view: the FillFlow transaction owns the whole apply
       // order (consent→…→banner＋承認/割当/guest後処理). This side only
       // digests the result — abort reason, banner, then result/teardown.
-      // The abbreviation approvals (PBI-122) ride the same call: only rows
+      // The abbreviation approvals ride the same call: only rows
       // the user explicitly checked in the preview promote into the fill plan.
       const result = session.apply({ sendFeedback, panel: preview, approvedAbbrevs });
       if (!result.applied) {
@@ -138,8 +138,8 @@ export function bindPreview(input: PreviewBindInput): PreviewHandle {
       }
       // The banner arrives with its kind; this side only displays it.
       if (result.display.banner) button.showError(result.display.banner);
-      // PBI-55: a partial apply (not everything filled) keeps the preview
-      // open in result mode with a one-click breakdown report; PBI-132: a
+      // a partial apply (not everything filled) keeps the preview
+      // open in result mode with a one-click breakdown report; a
       // clean apply with undo history also keeps it open so 元に戻す is
       // reachable right after the injection. The banner above still fires
       // for true runtime failures independently of this view.

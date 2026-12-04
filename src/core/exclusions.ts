@@ -1,6 +1,6 @@
 // User-managed list of URLs where JushoAI must not start. Entries are stored in
 // their canonical form (see normalizeExclusionEntry) and matched by URL
-// components (PBI-239), so a registered "https://docs.google.com/spreadsheets/"
+// components, so a registered "https://docs.google.com/spreadsheets/"
 // covers every sheet under it while the sibling
 // "https://docs.google.com/document/" stays in scope.
 export const EXCLUDED_URLS_MAX = 100;
@@ -57,7 +57,7 @@ const coversQuery = (entrySearch: string, targetSearch: string): boolean => {
   return ts === es || ts.startsWith(`${es}&`);
 };
 
-// Matching is component-based (PBI-239): origin equality, then the path and
+// Matching is component-based: origin equality, then the path and
 // query boundary rules below. Case is ignored on both sides: the scheme and
 // host are canonicalized on input, but a page can still link a path with
 // different case than the entry. A query-bearing entry is the exact
@@ -105,7 +105,7 @@ export function addExclusionEntry(entries: readonly string[], raw: string): AddE
   return { ok: true, entries: [...entries, normalized.value] };
 }
 
-// The save-time merge for the options page (PBI-241): the page holds the list
+// The save-time merge for the options page: the page holds the list
 // in memory from boot, so writing it back wholesale would silently revert a
 // quick registration made while the page is open. Instead it saves a diff:
 // final = (current ∪ draft-additions) − draft-removals, where additions are
@@ -142,8 +142,8 @@ export function removeExclusionEntry(entries: readonly string[], value: string):
 
 // Reads the stored value defensively: anything that is not a list of valid
 // http(s) entries reads as an empty list, so a corrupted or hand-edited store
-// can never keep the extension from starting. Legacy entries stored before
-// PBI-239 (no trailing slash, mixed case, fragments) read under the same rule.
+// can never keep the extension from starting. Legacy entries (no trailing
+// slash, mixed case, fragments) read under the same rule.
 export function parseExcludedUrls(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [];
   const out: string[] = [];

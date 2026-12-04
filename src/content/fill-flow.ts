@@ -16,7 +16,7 @@ import type { PreviewRow } from '../ui/preview';
 import type { BannerNotice } from '../ui/button';
 import type { SessionEnv, SessionInput, SessionPanel } from './fill-types';
 
-// FillFlow: the single typed owner of the apply pipeline (PBI-178).
+// FillFlow: the single typed owner of the apply pipeline.
 // consent→inject→persist→carryover→feedback→banner＋承認/割当/guest後処理 used
 // to live in three files (content-session, content.ts, preview-bind) held
 // together by call order and comments. Now every effect runs inside
@@ -25,13 +25,13 @@ import type { SessionEnv, SessionInput, SessionPanel } from './fill-types';
 // owned by this function body instead of being described by comments.
 // start/apply are the only two entry points.
 export interface FillFlowEnv extends SessionEnv {
-  // PBI-128: the applied shape is recorded after a clean apply, so the next
+  // the applied shape is recorded after a clean apply, so the next
   // visit to the same form shortens its preview. Folded in from PreviewBindInput.
   recordApproval?(rows: PreviewRow[]): void;
-  // PBI-141: the profile used on this host is learned from use. Folded in
+  // the profile used on this host is learned from use. Folded in
   // from PreviewBindInput — still host → profileId only, never a value.
   recordAssignment?(profileId: string): void;
-  // PBI-144: a one-shot value is consumed with the fill. Folded in from
+  // a one-shot value is consumed with the fill. Folded in from
   // PreviewBindInput.
   onApplied?(): void;
 }
@@ -63,7 +63,7 @@ export type FillFlowApplyResult =
 // What the caller shows after an application: silence (just close the panel)
 // or one composed banner. The composition lives here so new entrypoints
 // inherit the same wording instead of re-synthesizing summary + hint.
-// The banner's timer behavior rides the kind (PBI-152): this transaction owns
+// The banner's timer behavior rides the kind: this transaction owns
 // the "this is a partial-application banner" decision and passes it as a
 // structured notice; the button times each kind without sniffing the text.
 export interface DisplayDecision {
@@ -74,7 +74,7 @@ export interface DisplayDecision {
 // partial-application note composed with the AI failure hint (if any) so the
 // two never clobber each other on the shared error channel. The kind is
 // always 'partial' here: shouldWarn means not everything was filled, and the
-// persistent-banner behavior (PBI-08) is the one contract the button obeys.
+// persistent-banner behavior is the one contract the button obeys.
 export function decideDisplay(summary: FillSummary, failureHint?: string): DisplayDecision {
   if (!shouldWarn(summary)) return { banner: null };
   const partial = `一部のみ適用（${summary.filled}/${summary.total}件）`;
@@ -84,7 +84,7 @@ export function decideDisplay(summary: FillSummary, failureHint?: string): Displ
 // Mutable transaction state. All flow/session fields live here — no second
 // copy in a closure — so runApplyTransaction mutates the same object the
 // selectors and undoLast observe. reportOf-coupled: lastUndo always mirrors
-// the latest inject report (PBI-132).
+// the latest inject report.
 export interface FillApplyState {
   items: Item[];
   plan: PlanItem[];
@@ -106,7 +106,7 @@ export interface FillApplyState {
   metasById: Map<string, FieldMeta>;
 }
 
-// The single typed transaction (PBI-178). Every side effect of one apply runs
+// The single typed transaction. Every side effect of one apply runs
 // here in this order and nowhere else:
 // consent → inject → persist → carryover → feedback → banner → 承認/割当/guest.
 // A reorder means editing this function, which the fake-env order tests pin.
@@ -119,7 +119,7 @@ export function runApplyTransaction(
   // hidden, moved, or covered. The panel stays open for cancel or retry.
   const consent = env.checkConsent(decisions.panel);
   if (!consent.ok) return { applied: false, reason: consent.reason };
-  // PBI-122: only the preview's explicit approval promotes an abbreviation
+  // only the preview's explicit approval promotes an abbreviation
   // candidate into the fill plan; without it the row keeps warn-maxlength
   // and nothing injects (NOT-TODO 12). The flip happens here, once per
   // apply, so the fill module keeps its single "status ok fills" contract.
@@ -132,7 +132,7 @@ export function runApplyTransaction(
   state.lastUndo = report.undo;
   const summary = report.summary;
   env.persistSelection({ profileId: state.profileId, addressId: state.addressId });
-  // PBI-142: the filled values merge into the tab-scoped carryover, so the
+  // the filled values merge into the tab-scoped carryover, so the
   // next page of the same tab re-offers them. Profile values are never
   // part of the merge — the signature and the value only.
   if (env.recordCarryover) {
@@ -166,7 +166,7 @@ export function runApplyTransaction(
   // callers no longer thread it through.
   const failureHint = state.lastFailureReason ? hintForButton(state.lastFailureReason) : undefined;
   const display = decideDisplay(summary, failureHint);
-  // Post-apply bookkeeping folded in from PreviewBindInput (PBI-128/141/144):
+  // Post-apply bookkeeping folded in from PreviewBindInput:
   // the approval memory, the per-site assignment, and the one-shot guest
   // consumption all ride the same transaction instead of trailing callbacks.
   env.recordApproval?.(state.approvalRows);
@@ -227,7 +227,7 @@ export function createFillFlow(bundle: FillBundle) {
     // The caller (content.ts run()) only creates a flow for ready data, so
     // both lists are non-empty here; the `!` only satisfies
     // noUncheckedIndexedAccess.
-    // PBI-141: the per-site assignment wins over the last-used selection — it
+    // the per-site assignment wins over the last-used selection — it
     // is the more specific hint and only suggests a candidate.
     state.profileId = (input.assignedProfileId
       && input.profiles.some((p) => p.id === input.assignedProfileId)
@@ -242,7 +242,7 @@ export function createFillFlow(bundle: FillBundle) {
   return {
     get selectedProfileId(): string { return state.profileId; },
     get selectedAddressId(): string { return state.addressId; },
-    // PBI-138: the current category of a field, for the chooser's default.
+    // the current category of a field, for the chooser's default.
     get categoryFor(): (fieldId: string) => string {
       return (fieldId) => state.items.find((i) => i.meta.id === fieldId)?.cls.category ?? 'unknown';
     },
@@ -289,7 +289,7 @@ export function createFillFlow(bundle: FillBundle) {
       return replan();
     },
 
-    // PBI-138: the preview's 分類を直す entry. A correction overrides one
+    // the preview's 分類を直す entry. A correction overrides one
     // field's classification and re-plans synchronously (rule-only, no LLM):
     // the corrected plan is what the next apply injects, and the feedback
     // snapshot follows the correction.
@@ -316,7 +316,7 @@ export function createFillFlow(bundle: FillBundle) {
       return runApplyTransaction(state, env, decisions);
     },
 
-    // PBI-132: how many fields the latest apply recorded for undo (0 when
+    // how many fields the latest apply recorded for undo (0 when
     // nothing filled yet or everything was a by-design skip). The preview
     // wiring reads it to decide the undo button's visibility.
     get undoCount(): number { return state.lastUndo.length; },

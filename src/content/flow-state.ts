@@ -7,7 +7,7 @@ import { ASSIGNMENTS_STORE } from '../assignment-store';
 import { MAPPINGS_STORE } from '../mapping-store';
 import type { MappingEntry } from '../core/domain-mapping';
 
-// The flow-unit state bundles (PBI-159). The content entries used to
+// The flow-unit state bundles. The content entries used to
 // hand-assemble their own read bundles at each entry point (run(): 5 keys
 // across 4 modules, fillOne: 3 keys), so every new learning store rippled into
 // every entry. This module is the one place that knows which stores a flow

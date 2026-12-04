@@ -3,10 +3,10 @@ import { GUEST_ADDRESS_FIELDS, GUEST_PROFILE_FIELDS } from '../core/field-catalo
 import type { GuestValues } from '../core/guest';
 import type { Address, Profile } from '../core/types';
 
-// Guest entry (PBI-144): the one-shot values for a fill the user does not
+// Guest entry: the one-shot values for a fill the user does not
 // save. The form lives in a closed Shadow DOM; typed strings render as input
 // values only and never reach storage, the audit log or the export/import.
-// The field vocabulary (PBI-158) comes from the core field catalog: the panel
+// The field vocabulary comes from the core field catalog: the panel
 // renders exactly the catalog's guest subset, so a new row reaches the guest
 // only when the catalog marks it guest and the wording never drifts. The wide
 // (two-column) rows are a catalog column too (guestWide → wide), so the panel

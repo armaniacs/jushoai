@@ -107,7 +107,7 @@ export function mountAiSection(root: HTMLElement): () => void {
     // A load resolving after dispose() must neither render into a detached
     // root nor leave state behind for a later teardown to trip over.
     if (slot.disposed) return;
-    // The shared notice vocabulary (PBI-151): the built-in fallback renders as
+    // The shared notice vocabulary: the built-in fallback renders as
     // ul.errors like every other notice in the section, not a drifting
     // p.errors-text (the only CSS user of that class left in the options UI).
     const fallbackNotice = builtInDisabled ? notice('errors', [BUILT_IN_FALLBACK_NOTICE]) : null;
@@ -145,7 +145,7 @@ function setAiNotice(
   kind: 'saved' | 'errors',
   rerender: () => void,
 ): void {
-  // The shared notice vocabulary (PBI-151): errors render as ul.errors like
+  // The shared notice vocabulary: errors render as ul.errors like
   // the other three sections instead of a drifting p.errors-text.
   state.notice = notice(kind, [text]);
   rerender();

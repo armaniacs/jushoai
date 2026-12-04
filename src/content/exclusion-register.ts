@@ -1,9 +1,9 @@
-// PBI-227/228: Xダイアログからの除外登録の非同期連鎖
+// Xダイアログからの除外登録の非同期連鎖
 // (load → add → save → success/error) を content.ts から切り出した純寄りの
 // 手続き。DOM を直接触らず、副作用はすべて deps 経由にする。
 // load の throw は投げられた文言のまま、add 失敗は reason のまま、save の
 // throw は固定文言でダイアログに残し、成功時は成功表示へ切り替える
-// (PBI-244: 自動クローズに委ね、undo の受け皿を残す)。
+// (自動クローズに委ね、undo の受け皿を残す)。
 import { addExclusionEntry, removeExclusionEntry } from '../core/exclusions';
 
 export interface ExclusionRegisterDeps {
@@ -67,7 +67,7 @@ export interface ExclusionUndoDeps {
   setBusy: (busy: boolean) => void;
 }
 
-// PBI-244: the inverse chain of the quick registration (load → remove the one
+// the inverse chain of the quick registration (load → remove the one
 // registered entry → save). Removal is by exact value because the entry was
 // canonicalized at add time; an entry another writer already removed skips the
 // write (nothing to persist) and still counts as undone.

@@ -16,7 +16,7 @@ export interface SessionInput {
   profiles: Profile[];
   addresses: Address[];
   lastProfileId?: string;
-  // PBI-141: the per-site assignment for this host, when it still exists.
+  // the per-site assignment for this host, when it still exists.
   // 切替は候補提示のみ — it only changes the initial selection.
   assignedProfileId?: string | null;
   lastAddressId?: string;
@@ -25,13 +25,13 @@ export interface SessionInput {
   roleProfileIds?: Partial<Record<PersonRole, string>>;
   metas: FieldMeta[];
   metasById: Map<string, FieldMeta>;
-  // PBI-181: the shared classify-once pass for this run. The classify env
+  // the shared classify-once pass for this run. The classify env
   // attaches it to every classify call (see run-env.ts), so the pipeline
   // receives the pass first-class instead of matching metas by reference.
   // Absent in tests and legacy callers — the pipeline normalizes it at its
   // boundary.
   run?: RunContext;
-  // PBI-142: the earlier page's approved values for this tab (content-script
+  // the earlier page's approved values for this tab (content-script
   // memory only). A field whose profile value is empty falls back to it.
   carryover?: Record<string, string>;
   englishPage: boolean;
@@ -59,7 +59,7 @@ export interface SessionEnv {
   // ids the egress gate excluded) through this classify entry
   // (runClassifyPipeline); the apply ordering in fill-flow owns the reason
   // from there.
-  // PBI-181: the shared pass rides opts.run first-class. The env attaches the
+  // the shared pass rides opts.run first-class. The env attaches the
   // run's pass when the caller does not hand one over — no metas-identity
   // check, so a copied or filtered metas array gets the same pass.
   classify(metas: FieldMeta[], opts: { force?: boolean; englishPage?: boolean; llmSkip?: ReadonlySet<string>; run?: RunContext }): Promise<SessionClassifyResult>;
@@ -68,13 +68,13 @@ export interface SessionEnv {
   checkConsent(panel: SessionPanel): { ok: true } | { ok: false; reason: string };
   // Returns the fill report so the caller can display failures and decide
   // retries; never throws for per-field outcomes (fillPlan isolates those).
-  // The undo entries ride the report (PBI-132) and stay in session memory.
+  // The undo entries ride the report and stay in session memory.
   injectPlan(plan: PlanItem[]): FillReport;
   persistSelection(sel: { profileId: string; addressId: string }): void;
   openUrl(url: string): void;
   feedbackContext(): { pageHref: string; provider: string; version: string };
   isExcluded(): boolean;
-  // PBI-142: the filled entries of an apply merge into the tab-scoped
+  // the filled entries of an apply merge into the tab-scoped
   // carryover, so the next page of the same tab re-offers them.
   recordCarryover?(entries: readonly { key: string; value: string }[]): void;
 }

@@ -1,4 +1,4 @@
-// Local name-reading dictionary (PBI-133): a terminal-only seed of common
+// Local name-reading dictionary: a terminal-only seed of common
 // surnames and given names to katakana readings. No network, no LLM — a
 // deterministic lookup. The seed is designed to grow (a generated table, same
 // shape, swaps in without touching the lookup or the planner); unknown names

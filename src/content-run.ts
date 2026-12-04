@@ -23,8 +23,8 @@ export function buildPreviewRows(plan: PlanItem[], metasById: Map<string, FieldM
     // レビュー指摘: the row object is assembled once — the candidate spread was
     // duplicated across the two branches and the presence check is the shared
     // hasAbbrev judgment, so an empty candidate can never ride a row.
-    // PBI-157: the row's opt-in candidates ride as one structure — the
-    // abbreviation (PBI-122) before the dictionary assist (PBI-125), matching
+    // the row's opt-in candidates ride as one structure — the
+    // abbreviation before the dictionary assist, matching
     // the approval seam's precedence (applyAbbrevApprovals promotes abbrev
     // first). A candidate rides only with the field id, so the preview can
     // always collect the approval.

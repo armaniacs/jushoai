@@ -7,7 +7,7 @@ import { send } from './classify-transport';
 import { sendWithTimeout } from './timed-call';
 import type { CappedAttempt, CappedClassifier, ClassifySchedule } from '../core/classifier';
 
-// PBI-43: cap・timeout は転送契約モジュールが所有する。ステータス既定は
+// cap・timeout は転送契約モジュールが所有する。ステータス既定は
 // 正準値への内部別名のまま残す。
 const STATUS_TIMEOUT_MS = TRANSFER_STATUS_TIMEOUT_MS;
 const DOWNLOAD_TIMEOUT_MS = 120_000;
@@ -52,7 +52,7 @@ export class BackgroundClassifier implements CappedClassifier {
     private readonly totalTimeoutMs = TRANSFER_TOTAL_TIMEOUT_MS,
   ) {}
 
-  // PBI-175/193: transfer-only thin adapter. The chunk run (cap clamp →
+  // transfer-only thin adapter. The chunk run (cap clamp →
   // split → schedule → failure aggregation) is owned by runClassifyPipeline
   // (classify-pipeline/pipeline.ts) as the canonical run; this gateway only
   // forwards its configuration pair (timeout pair) into classify-transport's

@@ -1,4 +1,4 @@
-// Transfer (PBI-117): export the stored profiles and addresses to one JSON
+// Transfer: export the stored profiles and addresses to one JSON
 // file and import it back. The file is self-contained (profiles + addresses,
 // no last-used state). The import reuses the load-boundary hardening
 // (migrateData) and saves through the saveImported seam, which keeps the read,

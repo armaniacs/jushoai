@@ -1,4 +1,4 @@
-// 転送契約 (PBI-43): ai-classify の送受信両端が共有する cap・timeout・chunk 形状の
+// 転送契約: ai-classify の送受信両端が共有する cap・timeout・chunk 形状の
 // 単一所有モジュール。送信側 (classify-transport の send。background-gateway は
 // 構成値を流すだけの適合層) と受信側 (messages) は数値を
 // ここから import するだけで、自前リテラルを持たない。値を変えるときはこの
@@ -9,7 +9,7 @@
 //     backstop に引っかからないこと (= decodeRequest の null reject を静的に回避)
 //   - per-chunk timeout ≤ 残 budget ≤ total timeout (45s ≤ 60s):
 //     各チャンク送信は Math.min(timeoutMs, remaining) で残 budget に clamp される。
-//     remaining は run 開始時刻基準で測る (PBI-240: runClassifyPipeline が seam
+//     remaining は run 開始時刻基準で測る (runClassifyPipeline が seam
 //     経由で startedAt を渡す。run 開始時刻なしの単発送信は全 budget を持つ) ので、
 //     逐次実行全体が total timeout に収まる (= sendWithTimeout の timeout を静的に回避)
 //   - status timeout (5s) は分類実行と独立した軽量往復のため total とは無関係

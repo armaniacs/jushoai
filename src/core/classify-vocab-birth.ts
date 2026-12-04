@@ -15,8 +15,8 @@ const ERA_CTX = /元号|年号|和暦|era|wareki|gengou/;
 // place names sharing era kanji (昭和区) need the ERA_CTX gate above.
 const ERA_NAME = /元号|年号|和暦|令和|平成|昭和|大正|明治/;
 
-// Entry order inside this array is match priority; the DISPATCH composition in
-// classify-rules.ts owns the overall order.
+// Entry order inside this array is match priority; the DISPATCH
+// composition in classify-rules.ts owns the overall order.
 // 年/月/日の割付は option 文言で決める (並び順は使わない)。実ページの
 // bare 3 select (label 空・見出しが生年月日のみ) は欄自身に年月日の語が無く、
 // option だけが年/月/日を持つ (年/2014年・月/5月・日/7日)。並び順はフォーム依存で

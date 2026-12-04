@@ -1,7 +1,7 @@
 import { confirmDialog } from './confirm-dialog';
 import type { EgressRow } from '../ai/egress-preview';
 
-// Egress gate (PBI-124): the confirm panel shown before the AI classify when
+// Egress gate: the confirm panel shown before the AI classify when
 // the provider is available and pending fields exist. Rows render the exact
 // wire fields (built by egressRowsFor from encodeFieldMeta) through
 // textContent only — page-controlled strings never go through innerHTML.

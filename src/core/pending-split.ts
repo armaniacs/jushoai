@@ -9,7 +9,7 @@ export function ruleAll(metas: readonly FieldMeta[]): RuledField[] {
   return metas.map((meta) => ({ meta, cls: classifyField(meta) }));
 }
 
-// The skip filter's single owner (PBI-145): a field id in skipIds never
+// The skip filter's single owner: a field id in skipIds never
 // reaches the LLM, and an undefined set skips nothing (the gate's "no taught
 // ids" state). Both the non-force pending side (splitPending below) and
 // classifyAll's force path (analyze.ts) go through this one function, so a
@@ -39,7 +39,7 @@ const isRuledList = (
   return first !== undefined && 'meta' in first && 'cls' in first;
 };
 
-// Single owner of the LLM send set (PBI-185): the one function that decides
+// Single owner of the LLM send set: the one function that decides
 // which fields reach the LLM. force = all fields minus skip, otherwise the
 // non-confident fields minus skip. Accepts either raw metas (classifies
 // once internally) or a pre-classified pass (no re-classification). The
@@ -85,11 +85,11 @@ export function splitRuled(
   return { unconfident, pending: withoutSkipped(unconfident, skipIds) };
 }
 
-// Single owner of the pending split (PBI-154): classify → confident filter →
+// Single owner of the pending split: classify → confident filter →
 // skip filter, one pass over the metas. The egress gate (planEgress) reads
 // both partitions; the LLM attempt (classifyAll) reads only .pending.
 // skipIds carries the field ids whose metadata must not reach the LLM:
-// taught ids (PBI-138), merged with the gate's unchecked ids by mergeLlmSkip.
+// taught ids, merged with the gate's unchecked ids by mergeLlmSkip.
 // Callers that already hold a classify pass (classify-once bundles) go
 // through splitRuled instead, so the pass below is the only classifyField
 // call in this module.

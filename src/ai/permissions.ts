@@ -21,7 +21,7 @@ function queryFor(origins: string[], isFirefox: boolean): PermissionsQuery {
   return isFirefox ? { origins, data_collection: ['websiteContent'] } : { origins };
 }
 
-// Single owner of the chrome.permissions access (PBI-61): the three callers
+// Single owner of the chrome.permissions access: the three callers
 // below take this as their default instead of casting inline, so a future
 // fake or wrapper only changes this one place.
 function permissionsApi(): PermissionsApi {

@@ -5,8 +5,8 @@ import type { Address, FieldMeta, Profile } from './types';
 import { applyMapping } from './domain-mapping';
 import type { MappingEntry } from './domain-mapping';
 
-// One-field resolution (PBI-137): rule classification only — no LLM, no
-// egress gate — and the same planner guards as the full preview. PBI-150: the
+// One-field resolution: rule classification only — no LLM, no
+// egress gate — and the same planner guards as the full preview. The
 // classification rides the classifyRulePipeline entrance, so the parity covers
 // the kana attribution too. An unknown field never fills and guides to the
 // full preview instead (BDD: 未分類の欄は入力しない); the planner's warn
@@ -25,7 +25,7 @@ export const FILL_ONE_REASON_LABELS: Record<FillOneReason, string> = {
   inactive: '入力できない欄です',
   filled: '入力済みのため上書きしません',
   'warn-maxlength': '文字数を超えるため入力しません',
-  // PBI-210: preview の STATUS_NOTE に対応する文言。
+  // preview の STATUS_NOTE に対応する文言。
   'warn-pattern': '欄のパターンと合わないため入力しません',
   'warn-no-option': '一致する選択肢がないため入力しません',
   'warn-no-value': 'プロファイルに値がないため入力しません',
@@ -36,10 +36,10 @@ export function fillOneReasonLabel(reason: string): string {
 }
 
 export interface FillOneOpts {
-  // PBI-138: the taught correction layer, so a fill-one matches the full
+  // the taught correction layer, so a fill-one matches the full
   // preview's classification for the same field.
   mappings?: { entries: MappingEntry[]; domain: string };
-  // PBI-142: the earlier page's approved values, same fallback as the preview.
+  // the earlier page's approved values, same fallback as the preview.
   carryover?: Record<string, string>;
 }
 
@@ -51,7 +51,7 @@ export function planOneField(
   opts?: FillOneOpts,
 ): FillOnePlan {
   if (meta.readOnly || meta.disabled) return { ok: false, reason: 'inactive' };
-  // PBI-150: the canonical pipeline (classify → resolveKana → refine) is the
+  // the canonical pipeline (classify → resolveKana → refine) is the
   // only classification entrance, so a fill-one carries the full preview's kana
   // attribution too. classifyField answers kana-blind ('fullName' for a フリガナ
   // label) and the pipeline's resolveKana stage converts it to 'fullNameKana'
