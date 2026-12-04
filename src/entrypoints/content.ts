@@ -1,11 +1,9 @@
 import { isExcludedUrl } from '../core/exclusions';
 import { buildExclusionCandidates } from '../core/exclusion-prefix';
-import { isEnglishPageText } from '../core/page-language';
 import { fillOneReasonLabel } from '../core/fill-one';
 import { fillOneEntry } from '../content/fill-one-entry';
-import { loadFillOneState, loadRunState } from '../content/flow-state';
-import { createFillFlow, type FillFlow } from '../content/fill-flow';
-import { buildRunEnv } from '../content/run-env';
+import { loadFillOneState } from '../content/flow-state';
+import { startRun } from '../content/start-run';
 import { bindPreview } from '../content/preview-bind';
 import { KvStoreReadError } from '../kv-store';
 import { EXCLUDED_URLS_KEY, loadExcludedUrls, saveExcludedUrls } from '../exclusions-store';
@@ -19,20 +17,13 @@ import { fieldKeyFor, hostOf } from '../core/domain-mapping';
 import { upsertMapping } from '../mapping-store';
 import { chooseMapping } from '../ui/mapping-panel';
 import { matches } from '../core/site-approval';
-import { assignedFirst, assignmentFor } from '../core/site-profile';
 import { IMPORT_DRAFT_MESSAGE_TYPE } from '../import-message';
-import { guestProfile, guestAddress } from '../core/guest';
 import { GUEST_MESSAGE_TYPE } from '../guest-message';
 import { confirmGuest } from '../ui/guest-panel';
-import { egressRowsFor } from '../ai/egress-preview';
-import { confirmEgress } from '../ui/egress-panel';
-import { mergeLlmSkip, shouldDisableClassifier, type EgressPlan } from '../core/egress-plan';
-import { prepare } from '../core/classify-once';
 import { confirmFillOne, showFillOneBlocked } from '../ui/fill-one-panel';
 import { FILL_ONE_MESSAGE } from '../context-menu';
 import { openOptionsRequest } from '../messages';
-import { BackgroundClassifier, getAiStatusViaBackground, requestDownloadViaBackground } from '../llm/background-gateway';
-import { hintForButton } from '../ai/failure-text';
+import { getAiStatusViaBackground } from '../llm/background-gateway';
 import { isReady } from '../storage';
 import { detectBrowser } from '../llm/browser-support';
 import { buildGuide, showAiGuide, type GuideHandle } from '../ui/ai-guide';
@@ -238,176 +229,41 @@ export default defineContentScript({
       }
     }
 
-    // The classifier keeps working rule-only when AI fails, so surface WHY it
-    // failed (set-up vs retryable) instead of leaving the user to guess.
-    // Raw statuses never leave the single table in ../ai/failure-text;
-    // only these coarse guidance lines do.
     async function run(container: Element, button: ButtonHandle) {
-      // run() の骨格は loadRunState → prepare → buildRunEnv →
-      // createFillFlow の4行で読む。その前後の status・egress gate・
-      // preview 配線は動かさない。
-      // the run flow's whole state bundle comes from the one loader
-      // (../content/flow-state) behind a single batched read — the profile
-      // data, the last-used selection and the per-site learned state. Which
-      // stores the flow needs lives there, not here.
-      const { data, last, priorApprovals, assignments, activeMappings } = await loadRunState();
-      // the guest bypasses the readiness gate — a one-shot fill needs
-      // no saved profile, and the guest values overlay the (empty) stored
-      // copies below. No guest and nothing saved stays the settings guidance.
-      if (!isReady(data) && !tabMemory.guest()) {
-        void chrome.runtime.sendMessage(openOptionsRequest());
-        return;
-      }
-      // the taught correction layer also gates the LLM pending
-      // set below, so a field the user already corrected never sends its
-      // metadata.
-      const priorApproval = priorApprovals[hostOf(location.href)] ?? null;
-
-      const info = await getAiStatusViaBackground();
-      button.setStatus(info);
-      if (info.provider === 'built-in' && info.status === 'downloadable') {
-        void (async () => {
-          await requestDownloadViaBackground();
-          button.setStatus(await getAiStatusViaBackground());
-        })();
-      }
-      const classifier = info.status === 'available' ? new BackgroundClassifier() : null;
-      // run() passes intent only — which classifier to use. The reason
-      // binding (attempt seam {map, failureReason} → return value) and the
-      // apply ordering (consent→inject→persist→feedback→display) are owned by
-      // the classify pipeline (runClassifyPipeline) and the fill flow — no
-      // reporting wrapper and no `let failureReason` closure escape remain
-      // here.
-      // The pending split (ACCEPT_THRESHOLD) is owned by splitPending
-      //, so only sub-threshold fields reach the LLM and the audit
-      // keeps one record per attempt.
-
-      const fields = scanContainer(container, document);
-      const byId = new Map(fields.map((f) => [f.meta.id, f]));
-      const metas = fields.map((f) => f.meta);
-      // the egress gate runs before any AI call. Rule classification
-      // is local (pure), so the pending split is known before the gate without
-      // any network. Suspect rows default to excluded; closing the gate
-      // (Escape included) resolves as rule-only, so no choice means no send.
-      let effectiveClassifier = classifier;
-      // one classify pass shared by the gate and the send path. The
-      // bundle below holds the pass's staged artifacts; the gate reads its
-      // plan views and the send path receives it as premade, so the gate
-      // shows exactly what runClassifyPipeline will send and a taught field's
-      // metadata never reaches the LLM.
-      let llmSkip: ReadonlySet<string> | undefined;
-      const prepared = prepare(metas, {
-        taughtKeys: new Set(
-          activeMappings.filter((e) => e.domain === hostOf(location.href)).map((e) => e.fieldKey),
-        ),
-      });
-      // prepare 一本化 — the gate plan is a thin EgressPlan view of
-      // the same bundle the send path receives (no second classify pass, no
-      // hand-built plan literal).
-      const plan: EgressPlan = prepared;
-      {
-        llmSkip = plan.taughtIds.size > 0 ? plan.taughtIds : undefined;
-        if (classifier && plan.pending.length > 0) {
-          closeOpenPanels();
-          const decision = await confirmEgress(egressRowsFor(plan.pending));
-          if (decision.mode === 'rule-only') {
-            effectiveClassifier = null;
-          } else {
-            const unchecked = plan.pending.map((m) => m.id).filter((id) => !decision.send.has(id));
-            llmSkip = mergeLlmSkip(plan.taughtIds, unchecked);
-            if (shouldDisableClassifier(llmSkip, plan.nonConfidentCount)) effectiveClassifier = null;
-          }
-        }
-      }
-      const englishPage = isEnglishPageText(document.body?.innerText ?? '');
-      const metasById = new Map(fields.map((f) => [f.meta.id, f.meta]));
-      // the guest REPLACES the stored data for that fill — stored and
-      // guest values never mix, so the preview shows exactly what will fill.
-      // The stored arrays are never mutated, so chrome.storage stays untouched
-      // and the overlay dies with the tab.
-      // the run keeps the snapshot taken here — the owner's later
-      // writes (a guest set while this run is in flight, the one-shot
-      // consumption below) never change what this run overlays.
-      const activeGuest = tabMemory.guest();
-      // the assigned profile becomes the first candidate. A guest fill
-      // has a single profile and no assignment.
-      const assignedProfileId = activeGuest
-        ? null
-        : assignmentFor(location.href, assignments, data.profiles.map((p) => p.id));
-      const sessionProfiles = activeGuest
-        ? [guestProfile(activeGuest)]
-        : assignedFirst(data.profiles, assignedProfileId);
-      const sessionAddresses = activeGuest ? [guestAddress(activeGuest)] : data.addresses;
-      // the whole apply transaction (consent→inject→persist→
-      // carryover→feedback→banner＋承認/割当/guest後処理) is assembled by
-      // buildRunEnv. The backbone reads as four calls in order:
-      // loadRunState → prepare → buildRunEnv → createFillFlow.
-      // bindPreview below only digests the apply result. recordApproval
-      // reads the session selection at apply time, but the session only
-      // exists after the bundle — hence the late-bound getter.
-      let session: FillFlow;
-      const bundle = buildRunEnv({
-        profiles: sessionProfiles,
-        addresses: sessionAddresses,
-        lastProfileId: last.profileId,
-        lastAddressId: last.addressId,
-        assignedProfileId,
-        carryover: tabMemory.carryover(),
-        metas,
-        metasById,
-        englishPage,
-        canReanalyze: effectiveClassifier !== null,
-        run: prepared,
-        host: hostOf(location.href),
-        activeMappings,
-        effectiveClassifier,
-        llmSkip,
-        activeGuest,
-        controlsById: byId,
-        pageHref: location.href,
-        provider: info.provider,
-        version: chrome.runtime.getManifest().version,
-        // 旧実装は feedbackCtx / recordApproval / recordAssignment /
-        // classify の host を呼出時に location.href から読んでいた。preview
-        // 表示中の SPA 遷移でも呼出時点の URL が使われるよう遅延読みを渡す。
-        getPageHref: () => location.href,
-        getHost: () => hostOf(location.href),
-        getSelection: () => ({ profileId: session.selectedProfileId, addressId: session.selectedAddressId }),
-        isExcluded: () => gate.isExcluded(),
+      // The startup phase (state read → AI status / download → classifier
+      // selection → egress gate → guest resolution → bundle → session) is
+      // owned by startRun; a null return is the readiness early-return. This
+      // body keeps the one call plus the preview wiring below.
+      const startedRun = await startRun(container, button, {
+        guest: () => tabMemory.guest(),
+        carryover: () => tabMemory.carryover(),
         mergeCarryover: (entries) => { tabMemory.mergeCarryover(entries); },
         consumeGuest: (snapshot) => { tabMemory.consumeGuest(snapshot); },
+        setLastFailure: (failure) => { tabMemory.setLastFailure(failure); },
+        closePanels: closeOpenPanels,
+        isExcluded: () => gate.isExcluded(),
       });
-      session = createFillFlow(bundle);
-      const started = await session.start();
-      if (started.failureReason) {
-        button.showError({ kind: 'transient', text: hintForButton(started.failureReason) });
-      }
-      // Last AI failure behind the current status (cleared on success): the
-      // badge guide reads it so a failed-while-available run still points at
-      // the AI判定画面の接続テスト instead of saying "available" alone.
-      // Tab-scoped memory only — never persisted.
-      tabMemory.setLastFailure(started.failureReason);
-      void getAiStatusViaBackground().then((i) => button.setStatus(i));
+      if (!startedRun) return;
 
       // Preview and guide occupy the same fixed corner; opening one must close the other.
       closeOpenPanels();
       // Classification takes long enough for the settings to change under it; an
       // exclusion that landed meanwhile must not open a panel on this page.
-      if (started.excluded) return;
+      if (startedRun.started.excluded) return;
       // the preview wiring (reanalyze/switch/apply/cancel) lives in
-      // bindPreview; run() keeps classification, the panel-open decision, and
-      // the exclusion guard above.
+      // bindPreview; this body keeps the panel-open decision and the
+      // exclusion guard above.
       const preview = bindPreview({
-        session,
+        session: startedRun.session,
         button,
-        rows: started.rows,
-        addresses: sessionAddresses,
-        profiles: sessionProfiles,
-        reanalyzable: effectiveClassifier !== null,
+        rows: startedRun.started.rows,
+        addresses: startedRun.sessionAddresses,
+        profiles: startedRun.sessionProfiles,
+        reanalyzable: startedRun.effectiveClassifier !== null,
         // preview 表示用の context/URL 開口も bundle 由来で使い回す
         // (run() 側に同一値の二重定義を残さない)。
-        feedbackContext: bundle.env.feedbackContext,
-        openFeedbackUrl: bundle.env.openUrl,
+        feedbackContext: startedRun.bundle.env.feedbackContext,
+        openFeedbackUrl: startedRun.bundle.env.openUrl,
         onClosed: () => { openPreview = null; },
         onFailure: (reason) => { tabMemory.setLastFailure(reason); },
         // the 分類を直す flow. The correction runs through the session
@@ -415,14 +271,14 @@ export default defineContentScript({
         // approved remembering it. The stored pair is a field signature →
         // category, never a profile or correction value.
         onFix: (fieldId, label, panel) => {
-          void chooseMapping(label, session.categoryFor(fieldId)).then((decision) => {
+          void chooseMapping(label, startedRun.session.categoryFor(fieldId)).then((decision) => {
             if (!decision) return;
-            panel.setRows(session.recategorize(fieldId, decision.category));
+            panel.setRows(startedRun.session.recategorize(fieldId, decision.category));
             if (!decision.remember) return;
             // the IIFE's `void` used to let a failed write surface as
             // an unhandled rejection; persistWrite reports it instead.
             persistWrite('覚えた対応付け', async () => {
-              const meta = metas.find((m) => m.id === fieldId);
+              const meta = startedRun.metas.find((m) => m.id === fieldId);
               const fieldKey = meta ? fieldKeyFor(meta) : null;
               if (!fieldKey) return;
               await upsertMapping({ domain: hostOf(location.href), fieldKey, category: decision.category });
@@ -431,9 +287,15 @@ export default defineContentScript({
         },
         // the per-site approval memory shortens the preview to the
         // changed rows (view only). The record save rides the FillFlow
-        // transaction (bundle.env.recordApproval above).
-        approval: matches(priorApproval, location.href, metas, session.selectedProfileId, session.selectedAddressId)
-          ? priorApproval
+        // transaction (bundle.env.recordApproval).
+        approval: matches(
+          startedRun.priorApproval,
+          location.href,
+          startedRun.metas,
+          startedRun.session.selectedProfileId,
+          startedRun.session.selectedAddressId,
+        )
+          ? startedRun.priorApproval
           : null,
       });
       openPreview = preview;

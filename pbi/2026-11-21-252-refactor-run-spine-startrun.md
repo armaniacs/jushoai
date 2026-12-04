@@ -31,12 +31,12 @@ Scenario: content.ts は mount と配線だけを知る
 ```
 
 ## 受け入れ基準
-- [ ] run 起動段 (loadRunState → AI status / download → classifier 選定 → egress ゲート → guest 解決 → buildRunEnv → session 生成) が 1 つの module に集約されている
-- [ ] RunEnvDeps のフィールド数が約 10 に減っている (副作用口のみ注入)
-- [ ] gate→send 一致のテストが 1 module で実行される (既存 parity テストの知見は維持し、配置を集約)
-- [ ] content.ts の骨格は呼び出し 1 行相当の可読性を維持 (PBI-221 の意図)
-- [ ] 挙動不変 (`make eval` 3 passed・既存 e2e pin 維持)
-- [ ] `make check` 緑
+- [x] run 起動段 (loadRunState → AI status / download → classifier 選定 → egress ゲート → guest 解決 → buildRunEnv → session 生成) が 1 つの module に集約されている
+- [ ] RunEnvDeps のフィールド数が約 10 に減っている (副作用口のみ注入)（→ 実装記録: スパイク推奨の split に従い第 2 ラウンドへ分離）
+- [x] gate→send 一致のテストが 1 module で実行される (既存 parity テストの知見は維持し、配置を集約)
+- [x] content.ts の骨格は呼び出し 1 行相当の可読性を維持 (PBI-221 の意図)
+- [x] 挙動不変 (`make eval` 3 passed・既存 e2e pin 維持)
+- [x] `make check` 緑
 
 ## テスト戦略（t_wadaスタイル）
 
@@ -94,6 +94,64 @@ grep -n "parity" tests/core/send-set.test.ts tests/core/*.test.ts 2>/dev/null | 
 - [ ] 全 BDD シナリオが自動テストとして実装されパスする (gate→send 統合 + 起動段分岐)
 - [ ] テストカバレッジが基準を満たす (統合 1 + 単体 8-12 + 既存網)
 - [ ] コードレビュー完了（GitHub PR での approve を必須とする）
-- [ ] リファクタリング完了（グリーン後・RunEnvDeps 縮小と旧 parity テスト集約まで）
-- [ ] ロールバック手段の検討（挙動不変の移動だが面が広い — startRun 未使用を段階的にリリースするのではなく、revert 1 コミットで戻せるよう移動と痩身化を同 PR に含める。問題発覚時の切り戻し手順を PR 説明に明記）
-- [ ] ドキュメント更新済み（CONTEXT.md に startRun 相当の用語 (run 起動段) を追加・AGENTS.md のアーキテクチャ節を現状に整合）
+- [ ] リファクタリング完了（グリーン後・RunEnvDeps 縮小と旧 parity テスト集約まで）（→ 実装記録: 第 2 ラウンドに分離）
+- [x] ロールバック手段の検討（挙動不変の移動だが面が広い — startRun 未使用を段階的にリリースするのではなく、revert 1 コミットで戻せるよう移動と痩身化を同 PR に含める。問題発覚時の切り戻し手順を PR 説明に明記）（→ 実装記録に切り戻し手順を記載）
+- [x] ドキュメント更新済み（CONTEXT.md に startRun 相当の用語 (run 起動段) を追加・AGENTS.md のアーキテクチャ節を現状に整合）
+
+## 実装記録 (2026-12-05・第 1 ラウンド: 起動段移設)
+
+### split 判断 (PBI 実装アプローチのスパイク分離経路)
+
+スパイク (`.superpowers/sdd/pbi-252-spike.md`) の推奨どおり **2 ラウンドに分割**した。本ラウンドは起動段の移設のみ。RunEnvDeps の縮小 (33 フィールド → 約 10) は行っていない:
+
+- 理由: 縮小は「startRun が buildRunEnv の組立を所有する」という構造変更の上にしか載らず、`tests/content/run-env.test.ts` の 6 か所のリテラル直構築 (fixture 組立) の全面改修と同時にやると工数がスパイク見積りの上限を確実に超える。BDD シナリオ 1 (gate→send 不変条件) の価値は起動段移設だけで完全に届くため、価値とリスクを分離した。
+- 本ラウンドでの RunEnvDeps は **形状・フィールド数とも不変** (33 フィールド)。`buildRunEnv` の呼び出し位置だけが content.ts から `src/content/start-run.ts` 内へ移った (スパイク割り切り案のとおり)。フィールドの再分類・グループ化・`run-env.test.ts` への変更はなし。
+
+### 移動内容 (旧 → 新)
+
+| 断片 | 旧 (content.ts run()) | 新 |
+|---|---|---|
+| loadRunState / readiness ゲート / priorApproval 解決 | 253-264 | start-run.ts startRun 前半 |
+| AI status + button.setStatus / download IIFE / classifier 選定 | 266-274 | 同上 (download は fire-and-forget のまま) |
+| scanContainer + byId/metas 派生 / taughtKeys / prepare + plan エイリアス | 285-307 | 同上 |
+| egress ゲート (confirmEgress → llmSkip / shouldDisableClassifier) | 308-321 | 同上 (closePanels port 経由で同一順序) |
+| englishPage / guest snapshot / 割当 / sessionProfiles・Addresses | 322-340 | 同上 |
+| buildRunEnv 呼び出し / createFillFlow / session.start() | 348-381 | 同上 |
+| 失敗ヒント / setLastFailure / status 再取得 | 382-390 | 同上 |
+| run() 骨格 | 245-248 | content.ts: startRun 呼び出し 1 行 + deps 注入 |
+| closeOpenPanels + excluded ガード + bindPreview 全クロージャ | 392-439 | content.ts に残留 (StartedRun から供給) |
+
+新 module: `src/content/start-run.ts` (`startRun(container, button, deps): Promise<StartedRun | null>`)。`StartedRun` = `{ session, bundle, started, effectiveClassifier, sessionProfiles, sessionAddresses, metas, llmSkip, priorApproval }` (spike 返値案 + preview 配線が読む `priorApproval` を追加)。null は readiness early-return 専用 (scan・ゲート・status 表示のいずれも起きない = 旧 inline return と同一)。分類失敗は握りつぶさず再送出 (guardedRun の throw→showError 契約を維持)。
+
+### location.href 直読みの扱い (スパイク リスク 1)
+
+起動段の 6 か所 (旧 264, 301, 336, 361, 367, 373-374) は **1 つの `getHref` port に集約**し、読み取り時点はすべて現行と同一に保った:
+
+- 264 (priorApproval)・301 (taughtKeys)・336 (assignmentFor): await をはさむ各時点で `getHref()` を呼ぶ (値の固定化なし)。
+- 361 (`host`) / 367 (`pageHref`): bundle 構築時の snapshot (現行どおり buildRunEnv の必須フィールドに値を渡す)。
+- 373-374 (`getPageHref` / `getHost`): **遅延クロージャのまま**。`getPageHref: () => getHref()` / `getHost: () => hostOf(getHref())` と port 経由に委譲するだけなので、env クロージャの呼出時読み (SPA 遷移意味論) は不変。`tests/content/run-env.test.ts` の遅延読み pin (216-264) は buildRunEnv 直検査のため無変更で緑。
+- 残留分: 旧 428 (onFix の click 時 host)・435 (approval 判定の bindPreview 呼出時 href) は preview 配線側のため content.ts にそのまま残す (時点も含めて変更なし)。
+
+### gate→send 統合テスト
+
+`tests/content/start-run.test.ts` を新設 (1 件)。deps 注入した実連鎖 (prepare → confirmEgress fake → llmSkip → buildRunEnv → createFillFlow → session.start → runClassifyPipeline → sendSet → classifier.attempt) で「ゲートが見た pending = 実送信」「taught 欄のメタデータはゲートにも LLM にも届かない」を観測する。core 4 件 (send-set / pending-split / classify-once / egress-plan) は純粋境界 pin として無変更で残留。`run-env.test.ts:107` (premade first-class pin) も無変更で緑。分類 port (`makeClassifier`) を StartRunDeps に追加したのは attempt 観測点を注入するため (既定は `new BackgroundClassifier()`、run-env の deps と同じ optional port + 既定パターン)。
+
+### fill-types.ts の home 判断
+
+**現状維持 (core/types.ts への昇格見送り)**。スパイクの判定どおり、`SessionEnv` / `SessionPanel` は `FillReport` (dom/fill-plan) と DOM 要素ハンドル (getHost: Element) を参照する DOM 隣接契約で、core の純度を壊す。また本ラウンドで SessionInput は buildRunEnv 経由のまま形が変わっておらず、第 2 ラウンド (deps 縮小で SessionInput が startRun の内部成果物になり得る) で再判定するのが正しい順序。
+
+### 検証
+
+- `make check` exit 0 (typecheck + oxlint + tests 202 files / 3449 passed + 1 expected fail + 両ブラウザ build + manifest 検査 + web-ext lint)
+- `make eval` 3 passed (挙動不変)
+- `make e2e-chrome` 28 passed (既存 pin 維持)。`make e2e-firefox` は未実施 (要人的確認)。
+- focused: tests/content/start-run.test.ts + run-env + fill-flow 2 件 + content-run + content-sync-prefilter + core parity 4 件 = 96 passed
+
+### ロールバック手順
+
+本 PBI の commit 1 本に移設と content.ts 痩身化を同梱しているため、revert 1 コミットで base commit 0450283 の run() inline 実装に戻る。挙動不変の移設のため、`make eval` か e2e pin が red になった時点で revert し、上記 location.href 表と読み取り時点を再確認する。
+
+### 第 2 ラウンドへの引き継ぎ
+
+- RunEnvDeps 縮小 (副作用口のみ注入・約 10) + run-env.test.ts 6 builder の改修 + getSelection の内部化 + 旧 parity テストの退手的集約。
+- 起動段分岐の単体テスト (AI 無効・プロバイダ切替・guest 有無・SPA 遷移を deps モックで 8-12 件) は本ラウンド未実施 (PBI テスト戦略の単体部分)。SPA 遷移は run-env.test.ts:216-264 の env レベル pin が現状カバー。

@@ -14,3 +14,4 @@ JushoAI のドメイン用語集。最新仕様のスナップショットであ
 - **プレビュー** (preview): 注入前に計画を提示して承認を取る段階。注入は必ずプレビュー経由。
 - **除外** (exclusion): 拡張機能を起動しない URL や欄の登録。クイック登録の undo は登録値の exact 削除。
 - **egress ゲート**: LLM へ送信する欄の集合を決める門。「ゲートが見るもの = 送るもの」の不変条件を持つ。
+- **run 起動段** (startRun): ボタン押下から分類セッション生成までの一段。state 一括読み、AI status と download、classifier 選定、egress ゲート、guest 解決、buildRunEnv、session 生成を `src/content/start-run.ts` が単一所有し、content.ts は呼び出し 1 行と preview 配線だけを知る。URL は `getHref` port 経由の遅延読みで、SPA 遷移でも呼出時点の値を使う (起動時に固定しない)。
