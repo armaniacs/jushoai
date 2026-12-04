@@ -138,9 +138,9 @@ export async function startRun(
   // the classify pipeline (runClassifyPipeline) and the fill flow — no
   // reporting wrapper and no `let failureReason` closure escape remain
   // here.
-  // The pending split (ACCEPT_THRESHOLD) is owned by splitPending
-  //, so only sub-threshold fields reach the LLM and the audit
-  // keeps one record per attempt.
+  // The pending split (ACCEPT_THRESHOLD) is owned by splitPending,
+  // so only sub-threshold fields reach the LLM and the audit keeps one
+  // record per attempt.
 
   const fields = scan(container);
   const byId = new Map(fields.map((f) => [f.meta.id, f]));
@@ -161,7 +161,7 @@ export async function startRun(
       activeMappings.filter((e) => e.domain === hostOf(getHref())).map((e) => e.fieldKey),
     ),
   });
-  // prepare 一本化 — the gate plan is a thin EgressPlan view of
+  // one prepare pass — the gate plan is a thin EgressPlan view of
   // the same bundle the send path receives (no second classify pass, no
   // hand-built plan literal).
   const plan: EgressPlan = prepared;
@@ -225,10 +225,11 @@ export async function startRun(
     pageHref: getHref(),
     provider: info.provider,
     version: getVersion(),
-    // 旧実装は feedbackCtx / recordApproval / recordAssignment /
-    // classify の host を呼出時に location.href から読んでいた。preview
-    // 表示中の SPA 遷移でも呼出時点の URL が使われるよう遅延読みを渡す
-    // (port 経由なので読み取り自体は注入可能)。
+    // the old implementation had the feedbackCtx / recordApproval /
+    // recordAssignment / classify hosts read location.href at call time.
+    // Late-bound getters keep that behavior: the URL is read at call time
+    // even across SPA navigations while a preview is open (reads go
+    // through the port, so the read itself is injectable).
     getPageHref: () => getHref(),
     getHost: () => hostOf(getHref()),
     getSelection: () => ({ profileId: session.selectedProfileId, addressId: session.selectedAddressId }),
