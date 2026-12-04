@@ -79,14 +79,14 @@ grep -n -A 3 "isEmailByName" src/core/classify-vocab-name.ts
 5. make check + make eval
 
 ### 落とし穴
-- 3 ゲートは過去の誤分類修正の積み重ね (PBI-224/225/229) で、一見同じでも placeholder 条件の有無など差分がある可能性が高い — 差分表を作らずに一本化しない
+- 3 ゲートは過去の誤分類修正の積み重ね (PBI-224/225/229) で、一見同じでも placeholder 条件の有無など差分がある可能性が高い ― 差分表を作らずに一本化しない
 - dispatch-kit に置くと kit の依存に types が増える程度で済むが、語彙 module が持つ方が自然なら misc に置いて name/office から import する選択肢もある (import 方向の層規約は守る: vocab → vocab は可)
-- eval pin が red になったら挙動が変わっている — 共有化で挙動は変えないこと
+- eval pin が red になったら挙動が変わっている ― 共有化で挙動は変えないこと
 
 ## Definition of Done
 - [x] 全 BDD シナリオが自動テストとして実装されパスする (パラメトリック pin + 述語単体)
 - [x] テストカバレッジが基準を満たす (述語境界 + 既存 3 テストファイル)
-- [ ] コードレビュー完了（GitHub PR での approve を必須とする）
+- [ ] コードレビュー完了（GitHub PR での approve を必須とする。SDD タスクレビュー Approved ― 3 ゲートとの論理完全等価・WHY の単一所有を確認。PR 作成と approve はユーザー作業）
 - [x] リファクタリング完了（グリーン後・旧 inline 条件の除去まで）
 - [x] ロールバック手段の検討（挙動不変。eval pin が red になったら共有化を一旦止め差分表を再確認する手順を実装記録に明記。PR は本フローでは作らないため記録先を実装記録に変更）
 - [x] ドキュメント更新済み（本 PBI の実装記録に差分表と判断を記録）

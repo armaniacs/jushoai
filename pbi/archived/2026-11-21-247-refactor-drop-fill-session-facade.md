@@ -36,7 +36,7 @@ Scenario: 分類補助も正しい seam に住む
 ```
 
 ## 受け入れ基準
-- [x] SessionPanel / SessionClassifyResult の型定義が src/content/fill-types.ts (新設) に移設されている (深掘り 2026-11-21 で確定: 型定義は content-session.ts:86 に住み、preview-bind・run-env・tests 4 ファイルが参照 — これが facade 削除の実質的な本体)
+- [x] SessionPanel / SessionClassifyResult の型定義が src/content/fill-types.ts (新設) に移設されている (深掘り 2026-11-21 で確定: 型定義は content-session.ts:86 に住み、preview-bind・run-env・tests 4 ファイルが参照 ― これが facade 削除の実質的な本体)
 - [x] src/content-session.ts が削除されている (createFillSession / Session* 系 export を含む)
 - [x] 実行時 caller (src/entrypoints/content.ts:378 の createFillSession 呼び出し 1 箇所) が src/content/fill-flow.ts の createFillFlow 直呼びに移行している (深掘りで実行時 caller は 1 箇所と確認済み)
 - [x] classifyWithReason は classify-pipeline 側に移設され、fill-flow からは消えている (現消費者: src/content/run-env.ts:7)
@@ -83,18 +83,18 @@ grep -n "facade" src/content-session.ts
 4. src/content-session.ts を削除し、make check
 
 ### 落とし穴
-- PBI-178 の経緯 (triple-arg apply 形状を保持した理由) を plans/ 実装記録で読むこと — 保持理由が今も有効なら剥がしは保留し、その判断を本 PBI に記録する
-- facade が隠していた apply 形状の複雑さが caller に露出する — 新しい pass-through を作らず、caller 側の呼び出し箇所を最小化する方向で整理する
-- fill-types.ts は 252 (run 脊髄) で run-env を再編する際に所属を再確認する中間着 — 型を core/types.ts に昇格するかは 252 のスパイクで判断する
+- PBI-178 の経緯 (triple-arg apply 形状を保持した理由) を plans/ 実装記録で読むこと ― 保持理由が今も有効なら剥がしは保留し、その判断を本 PBI に記録する
+- facade が隠していた apply 形状の複雑さが caller に露出する ― 新しい pass-through を作らず、caller 側の呼び出し箇所を最小化する方向で整理する
+- fill-types.ts は 252 (run 脊髄) で run-env を再編する際に所属を再確認する中間着 ― 型を core/types.ts に昇格するかは 252 のスパイクで判断する
 - tests/ に Session* 系の helper がある場合、flow 直呼びに置き換える (helper の改名だけで済ませない)
 
 ## Definition of Done
 - [x] 全 BDD シナリオが自動テストとして実装されパスする (import 解決 + 既存 pin 維持)
 - [x] テストカバレッジが基準を満たす (既存網維持)
-- [ ] コードレビュー完了（GitHub PR での approve を必須とする）
+- [ ] コードレビュー完了（GitHub PR での approve を必須とする。SDD タスクレビュー Approved ― facade 剥がしの逸脱 2 件 (classifyWithReason 解散・SessionStart 削除) はコントローラ裁定で正当。PR 作成と approve はユーザー作業）
 - [x] リファクタリング完了（グリーン後・content-session.ts 削除まで）
 - [x] ロールバック手段の検討（revert で完結する純粋な呼び出し経路変更。挙動不変であることを PR 説明に明記）
-- [x] ドキュメント更新済み（CONTEXT.md は facade / content-session / fill-flow の用語を元々載けておらず反映箇所なし — 実装記録に確認済みの旨を記録）
+- [x] ドキュメント更新済み（CONTEXT.md は facade / content-session / fill-flow の用語を元々載けておらず反映箇所なし ― 実装記録に確認済みの旨を記録）
 
 ## 実装記録
 
@@ -128,5 +128,5 @@ PBI-178 (4b2bc30) が facade を残した理由は、当該コミット時点の
 
 ### ビジネス価値の測定値
 
-- Session* 系の **facade シンボル** (createFillSession / FillSession) の src 内参照は 0 件。AC 1 どおり型名自体 (SessionPanel / SessionClassifyResult) は fill-types.ts に存続するため、「Session* 系シンボル参照 0 件」は型名まで消す意味ではなく caller が学ぶ第 2 の interface の消滅として達成判定した (caller が触るのは createFillFlow / FillFlow / FillBundle / ApplyDecisions のみ。run-env の consent gate 型だけが SessionPanel を参照する — これは AC 1 が fill-types への移設先として明示した型)。
+- Session* 系の **facade シンボル** (createFillSession / FillSession) の src 内参照は 0 件。AC 1 どおり型名自体 (SessionPanel / SessionClassifyResult) は fill-types.ts に存続するため、「Session* 系シンボル参照 0 件」は型名まで消す意味ではなく caller が学ぶ第 2 の interface の消滅として達成判定した (caller が触るのは createFillFlow / FillFlow / FillBundle / ApplyDecisions のみ。run-env の consent gate 型だけが SessionPanel を参照する ― これは AC 1 が fill-types への移設先として明示した型)。
 - apply 形状に触る変更の diff から content-session.ts が消えた (本 PBI 以降の適用形状変更は fill-flow と preview-bind のみで完結)。

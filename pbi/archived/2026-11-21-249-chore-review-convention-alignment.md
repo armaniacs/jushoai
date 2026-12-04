@@ -59,7 +59,7 @@ Scenario: コメントからタスク ID が検出されない
 
 ## 技術的考慮事項
 - 依存関係: なし (着手順自由)
-- テスタビリティ: 検証は grep ベース (BDD 自動テスト化は 1 行コメント変更のため断念し、検証手順でパスする — 過去の docs-only PBI 205/206 と同じ扱い)
+- テスタビリティ: 検証は grep ベース (BDD 自動テスト化は 1 行コメント変更のため断念し、検証手順でパスする ― 過去の docs-only PBI 205/206 と同じ扱い)
 - 非機能要件: CP932 禁止文字の持ち込みなし (pbi-sweep の慣行)
 
 ## 実装者向け注記
@@ -81,24 +81,24 @@ awk 'length > 78 {print FILENAME":"FNR}' src/core/classify-vocab-*.ts
 5. make check + grep 検証
 
 ### 落とし穴
-- vitest の `-t` 選択子運用 (AGENTS.md のテスト実行手順) がある — describe 名は行動の語句を保ち、ID だけ落とすこと
-- タスク ID 除去は pbi-sweep (e1c43f3) や PBI-245 でも実施済みの領域がある — 「今回の行だけ」に限定せず src/ 全体を grep で掃く (ただし git blame で古い慣行を追う必要はない。現状 0 件が目標)
+- vitest の `-t` 選択子運用 (AGENTS.md のテスト実行手順) がある ― describe 名は行動の語句を保ち、ID だけ落とすこと
+- タスク ID 除去は pbi-sweep (e1c43f3) や PBI-245 でも実施済みの領域がある ― 「今回の行だけ」に限定せず src/ 全体を grep で掃く (ただし git blame で古い慣行を追う必要はない。現状 0 件が目標)
 - cp932 混入に注意 (絵文字・拡張漢字を持ち込まない)
 
 ## Definition of Done
 - [x] BDD シナリオの検証手順 (grep 突合) がパスする
 - [x] テストカバレッジが基準を満たす (既存網・無変更)
-- [ ] コードレビュー完了（GitHub PR での approve を必須とする）
-- [x] リファクタリング完了（該当なし — 文書・コメントのみ）
-- [x] ロールバック手段の検討（該当なし — revert で完結）
+- [ ] コードレビュー完了（GitHub PR での approve を必須とする。SDD タスクレビュー Approved ― 機械検証でコード混入なし・src/ のタスク ID 残存 0 を確認。fix 波 (af684f4) で折返し残りを修繕。PR 作成と approve はユーザー作業）
+- [x] リファクタリング完了（該当なし ― 文書・コメントのみ）
+- [x] ロールバック手段の検討（該当なし ― revert で完結）
 - [x] ドキュメント更新済み（本 PBI の更新がそのままドキュメント更新）
 
 ## 実装記録
 
 - 着手時の現状再確認 (2026-12-05): `grep -rn "PBI-" src/ --include="*.ts"` は 435 行 (作成時の見積もり 28 件から pbi-sweep 以降の追加分で増えていた)。describe 名は行番号を付け直して tests/core/classify-rules.test.ts:858, 925 で確認。
-- スイープ結果: src/ の PBI- トークン 435 行 → **0 行** (全てコメント内。文字列リテラルの実値にタスク ID を持つ箇所は存在しなかった — 唯一の文字列内は button.ts の CSS テンプレート内 `/* ... */` コメントで、CSS 宣言は無変更)。付随して `T3:` 4 件 (types.ts / profile.ts / planner.ts)、`task-218-report.md` 参照 1 件 (planner.ts)、`review #5` 1 件 (classifier-failures.ts) も除去。
-- 書き換え方針: ID トークンと経緯参照を落とし理由文を再構成 (例: 「PBI-185: renamed from `pending` — …the shared name hid the gap」→「…a name shared with the send set would hide the gap」)。接頭辞落とし後の文頭大文字化は行わない (camelCase 識別子始まり (run(), wire 等) を壊すため。既存にも小文字始まりコメントは存在する)。
+- スイープ結果: src/ の PBI- トークン 435 行 → **0 行** (全てコメント内。文字列リテラルの実値にタスク ID を持つ箇所は存在しなかった ― 唯一の文字列内は button.ts の CSS テンプレート内 `/* ... */` コメントで、CSS 宣言は無変更)。付随して `T3:` 4 件 (types.ts / profile.ts / planner.ts)、`task-218-report.md` 参照 1 件 (planner.ts)、`review #5` 1 件 (classifier-failures.ts) も除去。
+- 書き換え方針: ID トークンと経緯参照を落とし理由文を再構成 (例: 「PBI-185: renamed from `pending` ― …the shared name hid the gap」→「…a name shared with the send set would hide the gap」)。接頭辞落とし後の文頭大文字化は行わない (camelCase 識別子始まり (run(), wire 等) を壊すため。既存にも小文字始まりコメントは存在する)。
 - テストスコープ判定 (コントローラ決議): describe/it 名内のタスク ID トークンは tests/ 全体で **204 件** (> 20) だったため、受け入れ基準の 2 行 (classify-rules.test.ts:858, 925) に限定し、残りは後続タスクの findings として報告。
-- CONTEXT.md: dispatch キット項に `Matcher` を追加 (export 順: DispatchCtx / Matcher / MatcherEntry / matchAs / ownLegend — dispatch-kit.ts の export と 1 対 1)。横断 import 例は実コード確認済み (classify-vocab-office.ts が `BIRTH_CTX` を classify-vocab-birth から import し officeKanaEligible の companyKana ゲートに使用) に合わせて差し替え。
+- CONTEXT.md: dispatch キット項に `Matcher` を追加 (export 順: DispatchCtx / Matcher / MatcherEntry / matchAs / ownLegend ― dispatch-kit.ts の export と 1 対 1)。横断 import 例は実コード確認済み (classify-vocab-office.ts が `BIRTH_CTX` を classify-vocab-birth から import し officeKanaEligible の companyKana ゲートに使用) に合わせて差し替え。
 - コメント桁: classify-vocab-* 6 ファイル全体を走査し、78 桁 (文字数) 超のコメント行 29 本を意味境界で折り返し → 0 本。**注意**: 作成時の検証コマンド `awk 'length > 78'` は macOS awk がバイト数を数えるため日本語行を過剰検出する (実態は文字数基準・リポジトリ全体で最大約 80 桁が慣行)。以後の確認は文字数ベースで行うこと。
 - 検証: `make check` exit 0 (typecheck + lint + test 199 ファイル 3428 passed + 両ブラウザ build + manifest + web-ext lint errors 0)、`make eval` 3 passed、`npx vitest run tests/core/classify-rules.test.ts` 335 passed。graphify update 実行済み。

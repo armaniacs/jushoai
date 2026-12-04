@@ -31,7 +31,7 @@ Scenario: 既存の失敗処理と矛盾しない
 
 ## 受け入れ基準
 - [x] **方式選択を実装記録に残す**: (a) 型付き保存失敗を導入する (kv-store の KvStoreSaveError に準拠した形、または AI 固有の error class) / (b) 「なぜ KvSpec に適合しないか (複合構造・鍵ライフサイクル・origin チェック)」を WHY コメントで settings-store.ts に固定する → **(b) を選択** (実装記録参照)
-- [ ] (a) の場合: settings-store の set 経路が typed error を上げ、settings-save.ts の catch が二重変換にならない (既存の文言化は維持) — **不適用** ((b) を選択したため前提が成立しない。実装記録参照)
+- [ ] (a) の場合: settings-store の set 経路が typed error を上げ、settings-save.ts の catch が二重変換にならない (既存の文言化は維持) ― **不適用** ((b) を選択したため前提が成立しない。実装記録参照)
 - [x] 挙動不変 (鍵ライフサイクル: undefined 保持 / '' 削除 / origin チェックでの key 削除は無変更。src/ への変更はコメント 8 行の追加のみで、既存 settings-store pin 17 件を含む focused 101 件が無変更で緑)
 - [x] `make check` 緑 + focused (tests/ai 配下の settings 系) 緑 (make check exit 0・204 ファイル 3496 passed + 1 expected fail・web-ext errors 0。focused: settings-store / settings-save / settings の 3 ファイル 101 passed。make eval 3 passed)
 
@@ -78,14 +78,14 @@ grep -n "catch" src/ai/settings-save.ts | sed -n '1,6p'
 5. focused + make check
 
 ### 落とし穴
-- 鍵のライフサイクル (undefined 保持・'' 削除・origin チェックでの key 削除) は VULN-001 系の意図 — エラー導入の際もこの経路を絶対に変えない
+- 鍵のライフサイクル (undefined 保持・'' 削除・origin チェックでの key 削除) は VULN-001 系の意図 ― エラー導入の際もこの経路を絶対に変えない
 - settings-save.ts の permission rollback (settings-save.ts:142 の console.warn) との相互作用を壊さない
 - (a) で error class を作るとき、KvStoreSaveError を import して使い回さない (意味が違う: AI 設定 vs 学習状態。同じ形でも別 class)
 
 ## Definition of Done
-- [x] BDD シナリオが自動テスト (または判断記録) として検証される（シナリオ 1 は判断記録で解決 — Given の型付きエラー導入が意図的に見送られたため。シナリオ 2 は失敗処理の無変更により成立。実装記録参照）
+- [x] BDD シナリオが自動テスト (または判断記録) として検証される（シナリオ 1 は判断記録で解決 ― Given の型付きエラー導入が意図的に見送られたため。シナリオ 2 は失敗処理の無変更により成立。実装記録参照）
 - [x] テストカバレッジが基準を満たす ((a) は追加 pin / (b) は既存網)
-- [ ] コードレビュー完了（GitHub PR での approve を必須とする）
+- [ ] コードレビュー完了（GitHub PR での approve を必須とする。SDD タスクレビュー Approved ― (b) 判断が呼び出し側 catch の検証済みエビデンスに基づくことを確認。fix 波 (997563e) で行参照を更新。PR 作成と approve はユーザー作業）
 - [x] リファクタリング完了（(a) は導入まで / (b) は記録まで）
 - [x] ロールバック手段の検討（(a) は error 型追加のみで revert で完結 / (b) は該当なし）
 - [x] ドキュメント更新済み（本 PBI の実装記録に方式選択の根拠を残す）
@@ -100,4 +100,4 @@ grep -n "catch" src/ai/settings-save.ts | sed -n '1,6p'
 - **実装**: `src/ai/settings-store.ts` の `readStored` 冒頭 (readStored/saveAiSettings の共通の入口) に非適合理由の WHY コメント (英語・理由のみ・タスク ID なし・8 行) を追加しただけ。コード・テストの無変更、新規テスト追加なし ((b) のテスト戦略どおり)。`git diff` 上 src/ への変更はコメント行の追加分のみで、鍵ライフサイクル (undefined 保持 / '' 削除 / origin チェックでの key 削除) の経路はバイト単位で無変更。
 - **BDD シナリオの扱い**: シナリオ 1 (typed error で上がる) は Given が意図的に成立しないため判断記録で解決 (DoD の「または判断記録」)。シナリオ 2 (既存の失敗処理と矛盾しない) は settings-save.ts 無変更により成立。
 - **検証**: focused (`tests/ai/settings-store.test.ts` / `settings-save.test.ts` / `settings.test.ts`) 3 ファイル 101 passed。`make check` exit 0 (204 ファイル 3496 passed + 1 expected fail、web-ext errors 0。warnings 2 件は既存の Firefox min-version 通知で本件と無関係)。`make eval` 3 passed。
-- **受容**: store 群の型付きエラー規律 (kv-store.ts) から settings-store だけ意図的に外れている状態が続く。将来 `settings-save.ts` が原因別処理 (例: 容量不足と認証失敗で文言を分ける) を持つようになった時点で (a) の導入を再検討する — そのときは AI 固有の error class として新設し、`KvStoreSaveError` の import 転用はしない (意味が違う: AI 設定 vs 学習状態)。
+- **受容**: store 群の型付きエラー規律 (kv-store.ts) から settings-store だけ意図的に外れている状態が続く。将来 `settings-save.ts` が原因別処理 (例: 容量不足と認証失敗で文言を分ける) を持つようになった時点で (a) の導入を再検討する ― そのときは AI 固有の error class として新設し、`KvStoreSaveError` の import 転用はしない (意味が違う: AI 設定 vs 学習状態)。

@@ -76,15 +76,15 @@ ls src/.oxlintrc* .oxlintrc* 2>/dev/null; grep -n "lint" Makefile
 4. 違反 fixture で RED を確認 → 現行ツリーで緑 → make check 全体
 
 ### 落とし穴
-- 設定ファイル導入が oxlint の既定ルール集合に影響しないようにする (defaults からの逸脱は本 PBI の意図外 — PR 説明に確認結果を明記)
-- dispatch-kit.ts は「kit ← 語彙」の葉として規約上特別 (kit が import するのは ./types だけ) — 禁止辺の対象に kit を含めるかは検査対象一覧で明示する
+- 設定ファイル導入が oxlint の既定ルール集合に影響しないようにする (defaults からの逸脱は本 PBI の意図外 ― PR 説明に確認結果を明記)
+- dispatch-kit.ts は「kit ← 語彙」の葉として規約上特別 (kit が import するのは ./types だけ) ― 禁止辺の対象に kit を含めるかは検査対象一覧で明示する
 - 検査を classify-pipeline 層にも広げたくなるが、本 PBI は語彙層に限定 (他層は別 PBI で判断)
 - oxlint --deny-warnings 運用があるため、warning ではなく error として設定する
 
 ## Definition of Done
 - [x] 全 BDD シナリオが自動テストとして実装されパスする (違反検出 + 正常緑)
 - [x] テストカバレッジが基準を満たす (検査関数の単体)
-- [ ] コードレビュー完了（GitHub PR での approve を必須とする）
+- [ ] コードレビュー完了（GitHub PR での approve を必須とする。SDD タスクレビュー Approved ― 実 oxlint バイナリによる fixture 検証と実ツリー緑を確認。fix 波 (3766582) でガードを堅牢化。PR 作成と approve はユーザー作業）
 - [x] リファクタリング完了（検査の make lint 組込みまで）
 - [x] ロールバック手段の検討（検査追加のみ。誤検出時は設定 1 行で緩和できることを PR 説明に明記）
 - [x] ドキュメント更新済み（CONTEXT.md の「優先順」項か実装計画 Global Constraints に検査の所在を 1 行追記）

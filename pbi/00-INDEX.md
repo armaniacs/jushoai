@@ -16,6 +16,18 @@
 
 - `archived/2026-12-04-292-sec-feedback-intranet-host-disclosure.md`（RICE 540（参考値）。公開フィードバック Issue から内部ホスト名の開示を除去（監査 VULN-001 / CWE-328）。無塩 FNV-1a の hashedHost を削除し、非公開ホストクラス（IP リテラル・単一ラベル・予約 suffix・末尾ドット連続・空ラベル）をタイトルと本文の両方で定数ラベル intranet に統一。実装コミット fc147d6（ブランチ 1203a 上・main 取込前）。feature-dev の 3 視点レビューで末尾ドット連続の漏洩を発見・修正、テスト 42 本と make check が緑、監査エクスプロイトの再実行は逆引き不成立（exit 1）。diff 確認のうえユーザーがコミット承認。CHANGELOG は未記載（次回リリース時に記入）。serial 292 はアーカイブ済み 292-feat-site-redesign と重複したため、次回の採番は 293 から）
 
+## 進行中からアーカイブ済み（2026-12-05・Bラウンド一括実装。pbi-cleanup の B 分類のうち実装可能 9 件を RICE 順に SDD で実装（ブランチ 1203a 上・main 取込前）。全タスクのタスクレビュー Approved・全体最終レビューは With fixes（コード欠陥なし・ドキュメント修正のみ）→ 修正済み (ceee113)。`make check` 緑・`make eval` 3 passed（分類 pin 不変）。PR でのコードレビュー承認はユーザー作業）
+
+- `archived/2026-11-21-247-refactor-drop-fill-session-facade.md`（順位 2。RICE 80。content-session facade 剥がし。実装 1b0e58e（14 ファイル。型は新設 src/content/fill-types.ts へ、src/content-session.ts 削除）。逸脱 2 件 (classifyWithReason 解散・SessionStart 削除) は正当と判定）
+- `archived/2026-11-21-248-chore-messaging-open-options-hygiene.md`（順位 3。RICE 75。open-options の builder 経由化・decode 1 回化・deprecated alias 撤去。実装 74dbf97 + fix 1117eca（audit-clear も builder 経由に）。message-roundtrip テスト 4 件新設）
+- `archived/2026-11-21-249-chore-review-convention-alignment.md`（順位 4。RICE 70。タスク ID・CONTEXT.md・コメント桁の規約整合。実装 1fcc86f + fix af684f4（src/ のタスク ID コメントを全掃除して残存 0・dispatch-kit 列挙との突合・折返し修繕）。テスト名のタスク ID 約 204 件はしきい値超過のためフォローアップ候補として記録）
+- `archived/2026-11-21-250-chore-vocab-import-cycle-guard.md`（順位 5。RICE 55。語彙 module から classify-rules への import を .oxlintrc.json (error) で禁止（dispatch-kit を含める・語彙横断 import は許可）。実装 7ca79b9 + fix 3766582（実モジュール違反ケースと理由断言を追加））
+- `archived/2026-11-21-251-refactor-bare-name-gate-unify.md`（順位 6。RICE 45。素名ゲート 3 件の空欄解釈を dispatch-kit の bareNameField に統一（tag/type 集合は各ゲートに残す判断）。実装 0450283）
+- `archived/2026-11-21-252-refactor-run-spine-startrun.md`（順位 7。RICE 40。run() 起動段を src/content/start-run.ts に移設（遅延 URL 読みの意味論保持・gate→send 不変条件の統合テスト新設）。実装 495ad55 + fix c9e4615。スパイクで split 経路を裁定したため RunEnvDeps 縮小 (33→約10) と起動段分岐の単体テストは第 2 ラウンドへ引き継ぎ（PBI 台帳に記録）。make e2e-firefox は人間作業）
+- `archived/2026-11-22-269-feat-person-child-guardian.md`（順位 4。RICE 40。人物分離。「旧 profiles は本人として移る」は Profile が role 鍵を保持しないため移行実装は不要と調査で判定し pin のみで閉鎖。実装 ec9dcd1（直前の fix 波で落ちていた型検査をテストのみで修復）+ 6bede62（storage→plan の pin 2 件））
+- `archived/2026-11-22-270-feat-cascade-select-fill.md`（順位 5。RICE 30。親子 select の連動注入（有界待ち 10 秒・特殊コード除外・undo 復元・adachi 統合 pin）。実装 156d716 + fix 16b5d80。CHANGELOG と README は ceee113 で記載済み。実ブラウザ JSF 連動の E2E は人間作業）
+- `archived/2026-11-21-261-chore-settings-store-typed-error.md`（順位 3。RICE 14。settings-store の型付きエラーモード。呼び出し側が素 catch（原因分岐なし）で型付きエラーの読み手が存在しないため (b) 判断記録を採用し、KvSpec 非適合理由を WHY コメントで固定。実装 0dbf5d1 + fix 997563e）
+
 ## 進行中からアーカイブ済み（2026-12-03・サイトリデザイン。台帳登録漏れのまま設計・実装・リリースまで完遂したため、インデックス登録とアーカイブを同時に実施（ドリフト解消））
 
 - `archived/2026-12-02-292-feat-site-redesign.md`（RICE 32。ドキュメントサイトを「帳票の紙 × 朱印」でリデザイン（eyebrow 廃止・製品ステージ新設・罫線構成化・CSS 全面書き直し）。実装コミット 9bad28b / 39e83ff / 55d081e / 5bba998 / 3995409 / ff4dc7f / 7865e79、PR #53 で main 取込。タスク単位レビュー ×5 と最終ブランチレビュー（Ready to merge）で承認。CHANGELOG は 0.2.3 節。リリースは PR #54（0ca5ce0）+ タグ v0.2.3、GitHub Release 公開とストア 3 社への提出は run 46764795532 で完了（2026-12-02））
@@ -50,19 +62,11 @@
 - `2026-11-22-266-chore-adachi-min-fixture.md`（順位 1。RICE 600。足立の最小fixture）
 - `2026-11-22-267-fix-sei-mei-boundary.md`（順位 2。RICE 320。氏名id境界）
 - `2026-11-22-268-feat-birth-tri-select.md`（順位 3。RICE 280。生年月日3欄）
-- `2026-11-22-269-feat-person-child-guardian.md`（順位 4。RICE 40。人物分離）
-- `2026-11-22-270-feat-cascade-select-fill.md`（順位 5。RICE 30。親子select）
 - `2026-11-22-271-feat-juku-field.md`（順位 6。RICE 20。塾対応）
 
 ## 進行中（2026-11-21・checking-team + アーキテクチャ発見の PBI 化。ラウンド台帳にインベントリ・RICE・受容判断を記録。1.0 後。2026-11-24 ユーザー決定）
 
 - `2026-11-21-00-backlog-checking-arch-round.md`（ラウンド台帳。checking-team 2026-11-21 (95/100・Medium 5 件は同ラウンドで修正済み) とアーキテクチャレビュー 2026-11-20 の発見 13 件を個別 PBI 化 (246-258)。受容判断 2 件は台帳のみに記録）
-- `2026-11-21-247-refactor-drop-fill-session-facade.md`（順位 2。RICE 80。content-session facade 剥がし。アーキ候補 5）
-- `2026-11-21-248-chore-messaging-open-options-hygiene.md`（順位 3。RICE 75。open-options codec 経由化 + decode 1 回化 + alias 撤去。アーキ候補 6）
-- `2026-11-21-249-chore-review-convention-alignment.md`（順位 4。RICE 70。タスク ID・CONTEXT.md・コメント桁の規約整合）
-- `2026-11-21-250-chore-vocab-import-cycle-guard.md`（順位 5。RICE 55。語彙 module の import 方向を機械検査に載せる）
-- `2026-11-21-251-refactor-bare-name-gate-unify.md`（順位 6。RICE 45。bare-name ゲート 3 件の共有述語統合）
-- `2026-11-21-252-refactor-run-spine-startrun.md`（順位 7。RICE 40。run() 脊髄の startRun 深化。アーキ候補 2・Strong）
 - `2026-11-21-253-refactor-dismiss-flow-extract.md`（順位 8。RICE 35。除外クイック登録配線の dismiss-flow 抽出。アーキ候補 3）
 - `2026-11-21-254-chore-office-boundary-comment-single.md`（順位 9。RICE 25。緩和境界 WHY コメントの office 単一所有化）
 - `2026-11-21-255-refactor-matcher-module-level-regex.md`（順位 10。RICE 22。matcher 本体 inline 正規表現の module-level 化監査）
@@ -73,7 +77,6 @@
 ## 進行中（2026-11-21・DRY/KISS 調査ラウンド。ラウンド台帳にインベントリ・受容判断を記録。1.0 後。2026-11-24 ユーザー決定）
 
 - `2026-11-21-01-backlog-drykiss-round.md`（ラウンド台帳。コード全体の DRY/KISS 調査 (2026-11-21) の発見 6 件を個別 PBI 化。K3 (mountButton) は既存候補棚継続、K4 (classifyField) は受容判断、K5 (buildPlan) は条件未到来として台帳に記録）
-- `2026-11-21-261-chore-settings-store-typed-error.md`（順位 3。RICE 14。settings-store の型付きエラーモード (導入 or 判断記録)）
 - `2026-11-21-262-refactor-dismiss-dialog-decompose.md`（順位 4。RICE 14・着手条件発火型。showDismissDialog の 4 責務分解 ― 253 発火時に同時着手）
 - `2026-11-21-263-refactor-show-preview-decompose.md`（順位 5。RICE 14。showPreview の配線分解）
 - `2026-11-21-264-backlog-bad-response-named-constant.md`（順位 6。RICE 9。'bad-response' の fold 先既定を名前付き定数化）

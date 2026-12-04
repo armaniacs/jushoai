@@ -83,9 +83,9 @@ grep -n "parity" tests/core/send-set.test.ts tests/core/*.test.ts 2>/dev/null | 
 6. make check + make eval + (可能なら) make check-all
 
 ### 落とし穴
-- PBI-221 が run() 骨格の可読性を意図的に作った (4 行で読める) — 骨格は startRun 呼び出し 1 行に置き換わる形で維持し、骨格を潰さない
-- 遅延 URL 読み (getPageHref / getHost / getSelection) は SPA 遷移時に意味が変わる — 起動時に値を固定化しない (遅延 getter のまま)
-- fill-flow 側の不変条件 (注入は必ずプレビュー経由・入力済み上書きしない) は本 PBI の対象外 — 触らない
+- PBI-221 が run() 骨格の可読性を意図的に作った (4 行で読める) ― 骨格は startRun 呼び出し 1 行に置き換わる形で維持し、骨格を潰さない
+- 遅延 URL 読み (getPageHref / getHost / getSelection) は SPA 遷移時に意味が変わる ― 起動時に値を固定化しない (遅延 getter のまま)
+- fill-flow 側の不変条件 (注入は必ずプレビュー経由・入力済み上書きしない) は本 PBI の対象外 ― 触らない
 - スパイクで deps 縮小が実現不能と判明したら gate 集約のみに縮小する (割り切り案をスパイク成果物として本 PBI に記録)
 - スパイク時点で fill-types.ts (247 の産物) の SessionPanel 系所属を最終判断する (fill-types のままか core/types.ts 昇格か)
 - 0.4 人週は本ラウンド最大。スパイクの成果で 1 スプリントに収まらないと判断したらスパイク分離して再見積もり
@@ -93,9 +93,9 @@ grep -n "parity" tests/core/send-set.test.ts tests/core/*.test.ts 2>/dev/null | 
 ## Definition of Done
 - [ ] 全 BDD シナリオが自動テストとして実装されパスする (gate→send 統合 + 起動段分岐)
 - [ ] テストカバレッジが基準を満たす (統合 1 + 単体 8-12 + 既存網)
-- [ ] コードレビュー完了（GitHub PR での approve を必須とする）
+- [ ] コードレビュー完了（GitHub PR での approve を必須とする。SDD タスクレビュー Approved ― 起動段の順序保持移設と遅延 URL 読みの保護を確認。fix 波 (c9e4615) でコメント英訳。split 経路のため RunEnvDeps 縮小と起動段分岐の単体テストは第 2 ラウンドへ引き継ぎ（実装記録参照）。make e2e-firefox も人間作業。PR 作成と approve はユーザー作業）
 - [ ] リファクタリング完了（グリーン後・RunEnvDeps 縮小と旧 parity テスト集約まで）（→ 実装記録: 第 2 ラウンドに分離）
-- [x] ロールバック手段の検討（挙動不変の移動だが面が広い — startRun 未使用を段階的にリリースするのではなく、revert 1 コミットで戻せるよう移動と痩身化を同 PR に含める。問題発覚時の切り戻し手順を PR 説明に明記）（→ 実装記録に切り戻し手順を記載）
+- [x] ロールバック手段の検討（挙動不変の移動だが面が広い ― startRun 未使用を段階的にリリースするのではなく、revert 1 コミットで戻せるよう移動と痩身化を同 PR に含める。問題発覚時の切り戻し手順を PR 説明に明記）（→ 実装記録に切り戻し手順を記載）
 - [x] ドキュメント更新済み（CONTEXT.md に startRun 相当の用語 (run 起動段) を追加・AGENTS.md のアーキテクチャ節を現状に整合）
 
 ## 実装記録 (2026-12-05・第 1 ラウンド: 起動段移設)
