@@ -30,11 +30,11 @@ Scenario: 正しい層構造では緑である
 ```
 
 ## 受け入れ基準
-- [ ] 語彙 module (dispatch-kit.ts + classify-vocab-*.ts) から src/core/classify-rules.ts への import を検出する機械検査が存在する
-- [ ] 検査が `make lint` または `make check` の流れに組み込まれている
-- [ ] 現行コードで検査が緑 (横断 import の office→birth / school→office は許可)
-- [ ] 検査の意図 (なぜこの辺が禁止か) が検査定義のコメントか CONTEXT.md に 1 行ある
-- [ ] `make check` 緑 + `make eval` 3 passed
+- [x] 語彙 module (dispatch-kit.ts + classify-vocab-*.ts) から src/core/classify-rules.ts への import を検出する機械検査が存在する
+- [x] 検査が `make lint` または `make check` の流れに組み込まれている
+- [x] 現行コードで検査が緑 (横断 import の office→birth / school→office は許可)
+- [x] 検査の意図 (なぜこの辺が禁止か) が検査定義のコメントか CONTEXT.md に 1 行ある
+- [x] `make check` 緑 + `make eval` 3 passed
 
 ## テスト戦略（t_wadaスタイル）
 
@@ -82,9 +82,24 @@ ls src/.oxlintrc* .oxlintrc* 2>/dev/null; grep -n "lint" Makefile
 - oxlint --deny-warnings 運用があるため、warning ではなく error として設定する
 
 ## Definition of Done
-- [ ] 全 BDD シナリオが自動テストとして実装されパスする (違反検出 + 正常緑)
-- [ ] テストカバレッジが基準を満たす (検査関数の単体)
+- [x] 全 BDD シナリオが自動テストとして実装されパスする (違反検出 + 正常緑)
+- [x] テストカバレッジが基準を満たす (検査関数の単体)
 - [ ] コードレビュー完了（GitHub PR での approve を必須とする）
-- [ ] リファクタリング完了（検査の make lint 組込みまで）
-- [ ] ロールバック手段の検討（検査追加のみ。誤検出時は設定 1 行で緩和できることを PR 説明に明記）
-- [ ] ドキュメント更新済み（CONTEXT.md の「優先順」項か実装計画 Global Constraints に検査の所在を 1 行追記）
+- [x] リファクタリング完了（検査の make lint 組込みまで）
+- [x] ロールバック手段の検討（検査追加のみ。誤検出時は設定 1 行で緩和できることを PR 説明に明記）
+- [x] ドキュメント更新済み（CONTEXT.md の「優先順」項か実装計画 Global Constraints に検査の所在を 1 行追記）
+
+## 実装記録
+
+- **経路決定: oxlint 設定を採用 (自作スクリプトのフォールバックは不使用)。** インストール済み oxlint 1.96.0 が `no-restricted-imports` をサポートすることを `npx oxlint --rules` で確認し、設定 schema の `overrides[].files` グロブ (oxlint ドキュメント「Apply configuration by file pattern」) で語彙 module への限定が表現できることを fixture ツリーで実証した。schema で表現できたため `scripts/check-core-layers.mjs` は作らない。
+- **RED → GREEN**: 語彙 module が `./classify-rules` を import する fixture を用意し、設定なしの oxlint defaults では exit 0 で見逃されることを確認 (RED) → `.oxlintrc.json` 適用で exit 1 になり、違反ファイル名・rule 名・理由 message が報告されることを確認 (GREEN)。fixture はテスト内の tmp dir で再現し、repo ツリーは汚さない。
+- **lint 結果の前後比較** (設定導入が defaults を崩さないことの確認):
+  - before (設定なし): exit 0 / 0 warnings / 0 errors / 417 files / 96 rules
+  - after (`.oxlintrc.json` あり): exit 0 / 0 warnings / 0 errors / 417 files / 97 rules
+  - rules +1 は明示有効化した no-restricted-imports の分で、警告・エラー数・走査ファイル数に変化なし。
+- **dispatch-kit.ts は禁止辺の対象に含めた。** kit が classify-rules を import すると rules → vocab → kit → rules と循環が閉じるため。対象は `.oxlintrc.json` の `overrides[].files` に明示 (`src/core/classify-vocab-*.ts` と `src/core/dispatch-kit.ts`)。語彙横断 import (office→birth, school→office) と非語彙 module からの rules import (`fill-one.ts` 等) は許可のまま (テストで固定)。
+- **テスト**: `tests/integration/vocab-import-guard.test.ts` (node env、4 件)。repo の `.oxlintrc.json` を tmp fixture にコピーして oxlint を spawn する統合テスト: 語彙違反の検出 (ファイル名 + rule 名を報告) / dispatch-kit 違反の検出 / 横断 import・非語彙 import の許可 / 現行ツリー緑。検査実体が oxlint CLI になったため「検査関数の単体」はこの統合テストに置き換えた (純粋関数を書く経路を採らなかった)。
+- **検査の所在**: `make lint` の `npx oxlint --deny-warnings` が cwd の `.oxlintrc.json` を自動読込するため、Makefile と CI workflow の変更なしで make check に乗る。
+- **ロールバック**: 誤検出時は `.oxlintrc.json` の overrides 1 ブロック削除 (または該当ファイルを files から外す 1 行編集) で緩和できる。defaults のルール集合には影響しない (上記前後比較)。
+- **検証**: `make check` exit 0 (テスト 3432 passed + 1 expected fail は従来どおり)、`make eval` 3 passed。
+- CONTEXT.md の「優先順」項に検査の所在と禁止理由を 1 行追記 (CP932 round-trip 確認済み)。コードコメントにタスク ID は書いていない。

@@ -1,0 +1,25 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  // Vocabulary layer guard: dispatch-kit and classify-vocab-* modules own the
+  // leaf of the DAG dispatch-kit <- vocabulary <- classify-rules. An import of
+  // classify-rules from either side would close the cycle, so both are listed
+  // explicitly. Cross-vocabulary imports (e.g. office -> birth) stay allowed.
+  "overrides": [
+    {
+      "files": ["src/core/classify-vocab-*.ts", "src/core/dispatch-kit.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/classify-rules", "**/classify-rules/**"],
+                "message": "vocabulary layer must not import classify-rules (dispatch-kit <- vocabulary <- classify-rules; this edge would close the cycle)"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
