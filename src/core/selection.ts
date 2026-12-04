@@ -2,7 +2,7 @@ import type { Address } from './types';
 
 // Session selection resolvers shared by storage-backed callers and the
 // fill session. This module must stay pure: no DOM, no LLM, no chrome API.
-// (Moved verbatim from src/storage.ts by PBI-90 so that content-session can
+// (Moved verbatim from src/storage.ts by PBI-90 so that the fill path can
 // depend on selection logic without importing the chrome.storage module.)
 
 // Returns the stored id when it still exists, otherwise undefined (caller falls back).

@@ -17,7 +17,7 @@ export interface ClassifySchedule {
 // seam instead of escaping into caller closures.
 //
 // PBI-48: the throwing contract belongs to classify() only. Adapters built on
-// attempt() (e.g. classifyWithReason's seam in content-session.ts) return the
+// attempt() (e.g. the run seam in classify-pipeline/pipeline.ts) return the
 // partial map WITHOUT rethrowing outcome.error: a failed chunk's partial
 // results still reach analyze, which keeps rule results for the missing fields.
 // Do not swap such a seam for a raw classifier without preserving this.

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Address, FieldMeta, Item, Profile } from '../../src/core/types';
 import { EMPTY_ADDRESS, EMPTY_PROFILE } from '../../src/core/types';
 import type { PlanItem } from '../../src/core/planner';
-import type { SessionClassifyResult, SessionPanel } from '../../src/content-session';
+import type { SessionClassifyResult, SessionPanel } from '../../src/content/fill-types';
 import type { FillReport, FillSummary, UndoEntry } from '../../src/dom/fill-plan';
 import type { PreviewRow } from '../../src/ui/preview';
 import type { FillBundle, FillFlowEnv } from '../../src/content/fill-flow';

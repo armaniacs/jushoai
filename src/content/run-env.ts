@@ -4,7 +4,8 @@ import type { CarryEntry } from '../core/carryover';
 import type { GuestValues } from '../core/guest';
 import type { Address, FieldMeta, Profile, RunContext } from '../core/types';
 import type { FieldClassifier } from '../core/classifier';
-import { classifyWithReason, type SessionPanel } from '../content-session';
+import { runClassifyPipeline } from '../classify-pipeline/pipeline';
+import type { SessionPanel } from './fill-types';
 import { applyIfConsented, defaultConsentCheckDeps } from './consent-check';
 import { fillField } from '../dom/fill';
 import { fillPlan, targetsFromControls } from '../dom/fill-plan';
@@ -130,14 +131,15 @@ export function buildRunEnv(deps: RunEnvDeps): FillBundle {
       // rule, and an excluded page never gets here (the session returns
       // excluded before opening any panel).
       classify: (ms, opts) =>
-        classifyWithReason(deps.effectiveClassifier, ms, {
+        runClassifyPipeline(deps.effectiveClassifier, ms, {
           ...opts,
           llmSkip: deps.llmSkip,
-          // PBI-181: pass through the shared bundle received first-class on
-          // opts.run (attached from input.run by the session). No
+          // PBI-181: the run's shared pass. The flow calls classify without
+          // the pass, so the env attaches the run's own one here; an explicit
+          // opts.run (first-class hand-over, pinned in tests) still wins. No
           // metas-identity check: a copied/filtered metas array resolves to
           // the same pass.
-          premade: opts.run,
+          premade: opts.run ?? deps.run,
         }).then((res) => ({
           ...res,
           items: applyMapping(res.items, deps.activeMappings, readHost()),

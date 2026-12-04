@@ -4,7 +4,7 @@ import type { Address, FieldMeta, Profile, RunContext } from '../../src/core/typ
 import { EMPTY_ADDRESS, EMPTY_PROFILE } from '../../src/core/types';
 import { buildRunEnv } from '../../src/content/run-env';
 import { createFillFlow } from '../../src/content/fill-flow';
-import type { SessionPanel } from '../../src/content-session';
+import type { SessionPanel } from '../../src/content/fill-types';
 import { makeMeta } from '../helpers';
 
 // PBI-221: run() 内で組み立てていた bundle.env の等価テスト。fixture 要件

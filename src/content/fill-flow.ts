@@ -14,9 +14,7 @@ import { shouldWarn, undoFill, type FillReport, type FillSummary, type UndoEntry
 import { fieldKeyFor } from '../core/domain-mapping';
 import type { PreviewRow } from '../ui/preview';
 import type { BannerNotice } from '../ui/button';
-// NOTE: type-only — erased at compile time, so the runtime re-export in the
-// other direction (content-session → this module) forms no import cycle.
-import type { SessionEnv, SessionInput, SessionPanel } from '../content-session';
+import type { SessionEnv, SessionInput, SessionPanel } from './fill-types';
 
 // FillFlow: the single typed owner of the apply pipeline (PBI-178).
 // consent→inject→persist→carryover→feedback→banner＋承認/割当/guest後処理 used

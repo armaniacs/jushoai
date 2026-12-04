@@ -36,12 +36,12 @@ Scenario: 分類補助も正しい seam に住む
 ```
 
 ## 受け入れ基準
-- [ ] SessionPanel / SessionClassifyResult の型定義が src/content/fill-types.ts (新設) に移設されている (深掘り 2026-11-21 で確定: 型定義は content-session.ts:86 に住み、preview-bind・run-env・tests 4 ファイルが参照 — これが facade 削除の実質的な本体)
-- [ ] src/content-session.ts が削除されている (createFillSession / Session* 系 export を含む)
-- [ ] 実行時 caller (src/entrypoints/content.ts:378 の createFillSession 呼び出し 1 箇所) が src/content/fill-flow.ts の createFillFlow 直呼びに移行している (深掘りで実行時 caller は 1 箇所と確認済み)
-- [ ] classifyWithReason は classify-pipeline 側に移設され、fill-flow からは消えている (現消費者: src/content/run-env.ts:7)
-- [ ] 挙動不変 (既存 pin: tests/content 系・tests/integration が緑、`make eval` 3 passed)
-- [ ] `make check` 緑
+- [x] SessionPanel / SessionClassifyResult の型定義が src/content/fill-types.ts (新設) に移設されている (深掘り 2026-11-21 で確定: 型定義は content-session.ts:86 に住み、preview-bind・run-env・tests 4 ファイルが参照 — これが facade 削除の実質的な本体)
+- [x] src/content-session.ts が削除されている (createFillSession / Session* 系 export を含む)
+- [x] 実行時 caller (src/entrypoints/content.ts:378 の createFillSession 呼び出し 1 箇所) が src/content/fill-flow.ts の createFillFlow 直呼びに移行している (深掘りで実行時 caller は 1 箇所と確認済み)
+- [x] classifyWithReason は classify-pipeline 側に移設され、fill-flow からは消えている (現消費者: src/content/run-env.ts:7)
+- [x] 挙動不変 (既存 pin: tests/content 系・tests/integration が緑、`make eval` 3 passed)
+- [x] `make check` 緑
 
 ## テスト戦略（t_wadaスタイル）
 
@@ -89,9 +89,44 @@ grep -n "facade" src/content-session.ts
 - tests/ に Session* 系の helper がある場合、flow 直呼びに置き換える (helper の改名だけで済ませない)
 
 ## Definition of Done
-- [ ] 全 BDD シナリオが自動テストとして実装されパスする (import 解決 + 既存 pin 維持)
-- [ ] テストカバレッジが基準を満たす (既存網維持)
+- [x] 全 BDD シナリオが自動テストとして実装されパスする (import 解決 + 既存 pin 維持)
+- [x] テストカバレッジが基準を満たす (既存網維持)
 - [ ] コードレビュー完了（GitHub PR での approve を必須とする）
-- [ ] リファクタリング完了（グリーン後・content-session.ts 削除まで）
-- [ ] ロールバック手段の検討（revert で完結する純粋な呼び出し経路変更。挙動不変であることを PR 説明に明記）
-- [ ] ドキュメント更新済み（CONTEXT.md の用語に fill-flow / facade 廃止の現状を反映）
+- [x] リファクタリング完了（グリーン後・content-session.ts 削除まで）
+- [x] ロールバック手段の検討（revert で完結する純粋な呼び出し経路変更。挙動不変であることを PR 説明に明記）
+- [x] ドキュメント更新済み（CONTEXT.md は facade / content-session / fill-flow の用語を元々載けておらず反映箇所なし — 実装記録に確認済みの旨を記録）
+
+## 実装記録
+
+実装日: 2026-12-05。base b163805、ブランチ 1203a。挙動不変の呼び出し経路削減のみ（revert で完結）。
+
+### PBI-178 の triple-arg apply 理由の判定（着手前必須確認の結果）
+
+PBI-178 (4b2bc30) が facade を残した理由は、当該コミット時点のコメントに「historical triple-arg apply shape so existing callers (preview-bind) and tests keep working」とあるとおり、**移行期の in-repo caller とテストのコンパイル維持**であった。今日の実コードで判定した結果、この理由はもはや成立しない:
+
+- 実行時 caller は preview-bind.ts の 1 箇所のみで、外部消費者は存在しない（拡張機能でありライブラリではない）。caller とテストは本 PBI の変更内で張り替えるため、保持理由が指す対象が消える。
+- triple-arg 形状には不変条件が乗っていない。apply の順序 (consent→inject→persist→carryover→feedback→banner＋後処理) は fill-flow.ts の runApplyTransaction が所有し、tests/content/fill-flow.test.ts の fake-env 表で pin 済み。引数形状はこの保証と無関係。
+- facade の apply が結果から undoCount を落としていた唯一の実質差異も、preview-bind は flow が同じく公開する undoCount getter から読んでおり、消費者への影響がない。
+- facade のもう一つの役割 (PBI-181: input.run を全 classify 呼び出しに添付) は 1 行の適応であり、run-env.ts の env.classify へ自然に移設した (`premade: opts.run ?? deps.run`)。
+
+よって剥がしを実施した（保留判断とはしない）。
+
+### 実施内容
+
+1. `src/content/fill-types.ts` を新設し、SessionInput / SessionClassifyResult / SessionEnv / SessionPanel を content-session.ts から移設。参照先 (preview-bind・run-env・tests) を張り替え。SessionStart は誰からも参照されておらず fill-flow の FillStart と同型の重複だったため移設せず削除。型は core/types.ts へは昇格せず中間着のまま（run 脊髄の再編時に所属を再確認）。
+2. `src/entrypoints/content.ts` の createFillSession 呼び出し (旧 :378) を `createFillFlow(bundle)` 直呼びに置換。型は FillSession → FillFlow。
+3. classifyWithReason は runClassifyPipeline への純粋委譲 (1 行) でしかなく、それ自体が deletion test 不合格の包みだったため、transplant ではなく解消した。消費者 run-env.ts は classify-pipeline 側の提供物 (runClassifyPipeline) を直接使う。seam binding の pin 7 件は tests/classify-pipeline/pipeline.test.ts に移し、assertion は無変更のまま runClassifyPipeline 経由に張り替えた。新 facade は作っていない。
+4. `src/content-session.ts` を削除 (180 行)。createFillSession / FillSession / SessionEnv 旧住所は全消滅 (src 内のシンボル参照 0 件を grep で確認)。
+5. テスト: tests/content-session.test.ts を flow 直呼びに置き換えて tests/content/fill-flow-session.test.ts へ移動 (select/apply/承認/undo の pin 維持、apply 呼び出しのみ decisions オブジェクト化)。tests/entrypoints/preview-bind.test.ts の fake の apply 署名を decisions オブジェクトに対応させ、flow の適用結果に乗る undoCount を mock に追加（facade が削っていた差分の顕現）。
+6. コメントの所在地参照を現実に合わせ更新 (src/core/classifier.ts、src/core/selection.ts、content.ts 内の run() 骨格説明)。
+
+### 検証
+
+- `make check` exit 0（typecheck・lint・198 ファイル 3425 passed + 期待失敗 1・サイト検査・両ブラウザ build・manifest 検査・web-ext lint 誤り 0）
+- `make eval` 3 passed
+- focused: tests/content/fill-flow-session.test.ts + tests/classify-pipeline/pipeline.test.ts + tests/content/fill-flow.test.ts + tests/content/run-env.test.ts + tests/entrypoints/preview-bind.test.ts = 58 passed
+
+### ビジネス価値の測定値
+
+- Session* 系の **facade シンボル** (createFillSession / FillSession) の src 内参照は 0 件。AC 1 どおり型名自体 (SessionPanel / SessionClassifyResult) は fill-types.ts に存続するため、「Session* 系シンボル参照 0 件」は型名まで消す意味ではなく caller が学ぶ第 2 の interface の消滅として達成判定した (caller が触るのは createFillFlow / FillFlow / FillBundle / ApplyDecisions のみ。run-env の consent gate 型だけが SessionPanel を参照する — これは AC 1 が fill-types への移設先として明示した型)。
+- apply 形状に触る変更の diff から content-session.ts が消えた (本 PBI 以降の適用形状変更は fill-flow と preview-bind のみで完結)。

@@ -4,7 +4,7 @@ import { isEnglishPageText } from '../core/page-language';
 import { fillOneReasonLabel } from '../core/fill-one';
 import { fillOneEntry } from '../content/fill-one-entry';
 import { loadFillOneState, loadRunState } from '../content/flow-state';
-import { createFillSession, type FillSession } from '../content-session';
+import { createFillFlow, type FillFlow } from '../content/fill-flow';
 import { buildRunEnv } from '../content/run-env';
 import { bindPreview } from '../content/preview-bind';
 import { KvStoreReadError } from '../kv-store';
@@ -243,7 +243,7 @@ export default defineContentScript({
     // only these coarse guidance lines do.
     async function run(container: Element, button: ButtonHandle) {
       // PBI-221: run() の骨格は loadRunState → prepare → buildRunEnv →
-      // createFillSession の4行で読む。その前後の status・egress gate・
+      // createFillFlow の4行で読む。その前後の status・egress gate・
       // preview 配線は動かさない。
       // PBI-159: the run flow's whole state bundle comes from the one loader
       // (../content/flow-state) behind a single batched read — the profile
@@ -274,8 +274,9 @@ export default defineContentScript({
       // PBI-45: run() passes intent only — which classifier to use. The reason
       // binding (attempt seam {map, failureReason} → return value) and the
       // apply ordering (consent→inject→persist→feedback→display) are owned by
-      // the session module via classifyWithReason; no reporting wrapper and no
-      // `let failureReason` closure escape remain here (PBI-42引継ぎの解消).
+      // the classify pipeline (runClassifyPipeline) and the fill flow — no
+      // reporting wrapper and no `let failureReason` closure escape remain
+      // here (PBI-42引継ぎの解消).
       // The pending split (ACCEPT_THRESHOLD) is owned by splitPending
       // (PBI-154), so only sub-threshold fields reach the LLM and the audit
       // keeps one record per attempt.
@@ -291,7 +292,7 @@ export default defineContentScript({
       // PBI-179: one classify pass shared by the gate and the send path. The
       // bundle below holds the pass's staged artifacts; the gate reads its
       // plan views and the send path receives it as premade, so the gate
-      // shows exactly what classifyWithReason will send and a taught field's
+      // shows exactly what runClassifyPipeline will send and a taught field's
       // metadata never reaches the LLM.
       let llmSkip: ReadonlySet<string> | undefined;
       const prepared = prepare(metas, {
@@ -339,11 +340,11 @@ export default defineContentScript({
       // PBI-221: the whole apply transaction (consent→inject→persist→
       // carryover→feedback→banner＋承認/割当/guest後処理) is assembled by
       // buildRunEnv. The backbone reads as four calls in order:
-      // loadRunState → prepare → buildRunEnv → createFillSession.
+      // loadRunState → prepare → buildRunEnv → createFillFlow.
       // bindPreview below only digests the apply result. recordApproval
       // reads the session selection at apply time, but the session only
       // exists after the bundle — hence the late-bound getter.
-      let session: FillSession;
+      let session: FillFlow;
       const bundle = buildRunEnv({
         profiles: sessionProfiles,
         addresses: sessionAddresses,
@@ -375,7 +376,7 @@ export default defineContentScript({
         mergeCarryover: (entries) => { tabMemory.mergeCarryover(entries); },
         consumeGuest: (snapshot) => { tabMemory.consumeGuest(snapshot); },
       });
-      session = createFillSession(bundle.input, bundle.env);
+      session = createFillFlow(bundle);
       const started = await session.start();
       if (started.failureReason) {
         button.showError({ kind: 'transient', text: hintForButton(started.failureReason) });

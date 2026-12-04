@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { bindPreview } from '../../src/content/preview-bind';
-import type { FillSession } from '../../src/content/preview-bind';
-import type { SessionPanel } from '../../src/content-session';
+import type { ApplyDecisions, FillFlow } from '../../src/content/fill-flow';
+import type { SessionPanel } from '../../src/content/fill-types';
 import type { ButtonHandle } from '../../src/ui/button';
 import type { FillResult, FillSummary } from '../../src/dom/fill-plan';
 import type { Profile } from '../../src/core/types';
@@ -14,10 +14,10 @@ import type { PreviewRow } from '../../src/ui/preview';
 
 // Wiring test for the preview binding extracted from run() (PBI-64): the real
 // preview mounts in jsdom (same pattern as tests/ui/preview.test.ts) and a
-// fake session / button pins the contract bindPreview owes each side — the
+// fake flow / button pins the contract bindPreview owes each side — the
 // reanalyzable gate, the teardown paths, and the partial-apply result mode.
-type ReanalyzeResult = Awaited<ReturnType<FillSession['reanalyze']>>;
-type ApplyResult = ReturnType<FillSession['apply']>;
+type ReanalyzeResult = Awaited<ReturnType<FillFlow['reanalyze']>>;
+type ApplyResult = ReturnType<FillFlow['apply']>;
 
 const summary = (filled: number, total: number): FillSummary => ({
   filled, unapplied: total - filled, total,
@@ -28,7 +28,7 @@ const summary = (filled: number, total: number): FillSummary => ({
   } satisfies Record<FillResult, number>,
 });
 
-const fakeSession = (overrides: Partial<FillSession> = {}): FillSession => ({
+const fakeSession = (overrides: Partial<FillFlow> = {}): FillFlow => ({
   selectedProfileId: 'p1',
   selectedAddressId: 'a1',
   selectedRoleProfileIds: {},
@@ -45,7 +45,7 @@ const fakeSession = (overrides: Partial<FillSession> = {}): FillSession => ({
   ...overrides,
 });
 
-function bind(session: FillSession, reanalyzable = true, profiles: Profile[] = []) {
+function bind(session: FillFlow, reanalyzable = true, profiles: Profile[] = []) {
   const sh = attachOpenShadow();
   const buttonHandle: ButtonHandle = {
     setStatus: vi.fn(), showError: vi.fn(), reposition: vi.fn(), destroy: vi.fn(),
@@ -127,9 +127,9 @@ describe('bindPreview (PBI-64 wiring)', () => {
   it('hands the preview handle to apply and closes on a clean apply', () => {
     let receivedPanel: SessionPanel | null = null;
     const session = fakeSession({
-      apply: vi.fn((_sendFeedback: boolean, panel: SessionPanel): ApplyResult => {
-        receivedPanel = panel;
-        return { applied: true, summary: summary(2, 2), display: { banner: null } };
+      apply: vi.fn((decisions: ApplyDecisions): ApplyResult => {
+        receivedPanel = decisions.panel;
+        return { applied: true, summary: summary(2, 2), display: { banner: null }, undoCount: 0 };
       }),
     });
     const { root, input } = bind(session, false);
@@ -142,7 +142,7 @@ describe('bindPreview (PBI-64 wiring)', () => {
 
   it('keeps a partial apply in result mode and reports on demand', () => {
     const session = fakeSession({
-      apply: vi.fn((): ApplyResult => ({ applied: true, summary: summary(1, 2), display: { banner: null } })),
+      apply: vi.fn((): ApplyResult => ({ applied: true, summary: summary(1, 2), display: { banner: null }, undoCount: 0 })),
     });
     const { root, input } = bind(session, false);
     buttonIn(root, '入力する')!.click();

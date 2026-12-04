@@ -1,4 +1,3 @@
-import type { createFillSession } from '../content-session';
 import { buildPartialIssueUrl, FEEDBACK_REPO } from '../feedback/issue-url';
 import { hintForButton } from '../ai/failure-text';
 import { changedRows } from '../core/site-approval';
@@ -7,11 +6,10 @@ import type { Address, PersonRole, Profile } from '../core/types';
 import type { ClassifyFailure } from '../core/classifier-failures';
 import type { ButtonHandle } from '../ui/button';
 import { hasRoleSelect, showPreview, type PreviewHandle, type PreviewRow } from '../ui/preview';
-
-export type FillSession = ReturnType<typeof createFillSession>;
+import type { FillFlow } from './fill-flow';
 
 export interface PreviewBindInput {
-  session: FillSession;
+  session: FillFlow;
   button: ButtonHandle;
   rows: PreviewRow[];
   addresses: Address[];
@@ -133,7 +131,7 @@ export function bindPreview(input: PreviewBindInput): PreviewHandle {
       // digests the result — abort reason, banner, then result/teardown.
       // The abbreviation approvals (PBI-122) ride the same call: only rows
       // the user explicitly checked in the preview promote into the fill plan.
-      const result = session.apply(sendFeedback, preview, approvedAbbrevs);
+      const result = session.apply({ sendFeedback, panel: preview, approvedAbbrevs });
       if (!result.applied) {
         button.showError({ kind: 'transient', text: result.reason });
         return;
