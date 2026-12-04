@@ -39,7 +39,7 @@ Scenario: 子が無い時は止まる
 ## Definition of Done
 - [x] 全BDDシナリオが自動テストとして実装されパスする（E2E の JSF 連動は上記のとおり残作業）
 - [ ] コードレビュー完了
-- [ ] ドキュメント更新済み
+- [x] ドキュメント更新済み（CHANGELOG [Unreleased] に Added を追記・README の主な便利機能に親子連動セレクトの項を追記。最終レビュー指摘の CHANGELOG 空節解消）
 
 ## 実装記録 (2026-12-05)
 
