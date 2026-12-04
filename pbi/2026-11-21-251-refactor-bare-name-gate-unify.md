@@ -31,11 +31,11 @@ Scenario: placeholder 付き欄は素名ゲートに入らない
 ```
 
 ## 受け入れ基準
-- [ ] dispatch-kit (または同等の共有位置) に空欄解釈の共有述語が追加され、placeholder 非含有の WHY が 1 箇所に書かれている
-- [ ] 3 ゲートが共有述語経由に置換され、ゲート固有の部分 (語彙判定) だけが各 module に残っている
-- [ ] 既存 pin (tests/core/search-box-exclusion.test.ts, tests/core/name-company.test.ts, tests/core/name-email.test.ts) が無変更で緑
-- [ ] 挙動不変 (`make eval` 3 passed)
-- [ ] `make check` 緑
+- [x] dispatch-kit (または同等の共有位置) に空欄解釈の共有述語が追加され、placeholder 非含有の WHY が 1 箇所に書かれている
+- [x] 3 ゲートが共有述語経由に置換され、ゲート固有の部分 (語彙判定) だけが各 module に残っている
+- [x] 既存 pin (tests/core/search-box-exclusion.test.ts, tests/core/name-company.test.ts, tests/core/name-email.test.ts) が無変更で緑
+- [x] 挙動不変 (`make eval` 3 passed)
+- [x] `make check` 緑
 
 ## テスト戦略（t_wadaスタイル）
 
@@ -84,9 +84,43 @@ grep -n -A 3 "isEmailByName" src/core/classify-vocab-name.ts
 - eval pin が red になったら挙動が変わっている — 共有化で挙動は変えないこと
 
 ## Definition of Done
-- [ ] 全 BDD シナリオが自動テストとして実装されパスする (パラメトリック pin + 述語単体)
-- [ ] テストカバレッジが基準を満たす (述語境界 + 既存 3 テストファイル)
+- [x] 全 BDD シナリオが自動テストとして実装されパスする (パラメトリック pin + 述語単体)
+- [x] テストカバレッジが基準を満たす (述語境界 + 既存 3 テストファイル)
 - [ ] コードレビュー完了（GitHub PR での approve を必須とする）
-- [ ] リファクタリング完了（グリーン後・旧 inline 条件の除去まで）
-- [ ] ロールバック手段の検討（挙動不変。eval pin が red になったら共有化を一旦止め差分表を再確認する手順を PR 説明に明記）
-- [ ] ドキュメント更新済み（本 PBI の実装記録に差分表と判断を記録）
+- [x] リファクタリング完了（グリーン後・旧 inline 条件の除去まで）
+- [x] ロールバック手段の検討（挙動不変。eval pin が red になったら共有化を一旦止め差分表を再確認する手順を実装記録に明記。PR は本フローでは作らないため記録先を実装記録に変更）
+- [x] ドキュメント更新済み（本 PBI の実装記録に差分表と判断を記録）
+
+## 実装記録 (2026-12-05)
+
+### 3 ゲートの差分表 (着手時に再確認。行番号は base commit 3766582 時点)
+
+| 条件 | `isSearchBox` (misc:27) | `isEmailByName` (name:40) | `isCompanyByName` (office:118) |
+|---|---|---|---|
+| `tag === 'input'` | 明示なし (type text/search が実質 input を限定) | あり | あり |
+| `type` | text / search | text / tel / email | text |
+| `label.trim() === ''` | あり | あり | あり |
+| `nearby.trim() === ''` | あり | あり | あり |
+| placeholder を空条件に含めるか | 含めない | 含めない | 含めない |
+| name 語彙判定 | `SEARCH_BOX_NAME` 完全一致 (norm 折り畳み) | 部分一致 `includes('mail')` − denylist 4 語 (norm + 区切り折り畳み) | `COMPANY_NAME_KEY` 完全一致 (norm + 区切り除去) |
+
+### 判断
+
+- **空欄解釈 (label/nearby 空 + placeholder 非含有) は 3 ゲート完全一致。** 一方、tag/type 集合と name 語彙判定はゲート固有で異なる (type=search × name=mail を email ゲートが開かないことは name-email.test.ts が pin)。よって **共通部分だけを括り出し、全ゲートの一本化はしない** (PBI 実装手順 3 の経路)。
+- **共有述語は `bareNameField(m: FieldMeta): boolean`** (label/nearby の trim 空判定のみ)。placeholder 非含有の WHY (例示・ヒント文はゲートが読まない信号で、有無がゲートを開けない・閉めないこと、検索窓は placeholder に信号を持つこと) は dispatch-kit.ts の述語コメントに 1 箇所だけ書いた。name.ts / misc.ts / classify-rules.ts にあった重複記述は除去または共有述語への参照に置換。
+- **配置は dispatch-kit.ts。** 述語が語彙定数を必要としない純粋な FieldMeta 形状判定であるため (ディスパッチャーの指示どおり)。dispatch-kit は既に `./types` から FieldMeta を import しており、3 語彙 module も既に dispatch-kit から import しているため、新規 import edge はゼロ。misc 置き (語彙 → 語彙 import 経路) だと語彙でない概念が語彙テーブルに入り、name/office への vocab→vocab edge が新たに増えるため不採用。
+- ゲート呼び出し順序・戻り値は変更なし (classify-rules.ts の call site は触っていない)。
+
+### テスト
+
+- `tests/core/bare-name-field.test.ts` を新設。述語境界 6 件 (両方空 / label のみ非空 / nearby のみ非空 / 両方非空 / placeholder 無視 / trim 空折り畳み) + パラメトリック pin 3 件 (placeholder 有無でゲート判定が動かないこと、label/nearby 非空で 3 ゲートすべて閉じること、whitespace のみは空扱い)。pin は 3 ゲートの実体 (isSearchBox / isCompanyByName / isEmailByName) を駆動し、各ゲートの語彙 hit/miss 両方で検証する。
+- 既存 3 pin ファイルは無変更のまま緑 (focused 実行 100 passed)。
+
+### 検証
+
+- `make check` exit 0
+- `make eval` 3 passed (挙動不変を確認)
+
+### ロールバック手順
+
+挙動不変のリファクタリングのため、eval pin が red になった時点で共有化を一旦止め、上記差分表と各ゲートの type 集合を再確認する。revert 単位は本 PBI の commit 1 本 (述語追加・3 ゲート置換・コメント整理・テストが同じ commit に入る) で、revert すれば base commit 3766582 の inline 条件に戻る。

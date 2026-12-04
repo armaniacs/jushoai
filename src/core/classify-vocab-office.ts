@@ -1,4 +1,4 @@
-import { matchAs, ownLegend } from './dispatch-kit';
+import { bareNameField, matchAs, ownLegend } from './dispatch-kit';
 import type { MatcherEntry } from './dispatch-kit';
 import { BIRTH_CTX } from './classify-vocab-birth';
 import { norm } from './literals';
@@ -117,7 +117,7 @@ const COMPANY_NAME_KEY: ReadonlySet<string> = new Set(['company', 'companyname']
 const companyNameKey = (s: string): string => norm(s.trim()).replace(/[\s_-]+/g, '');
 export const isCompanyByName = (m: FieldMeta): boolean =>
   m.tag === 'input' && m.type === 'text'
-  && m.label.trim() === '' && m.nearby.trim() === ''
+  && bareNameField(m)
   && COMPANY_NAME_KEY.has(companyNameKey(m.name));
 
 // Entry order inside this array is match priority; the DISPATCH

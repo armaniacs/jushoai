@@ -213,8 +213,7 @@ export function classifyField(m: FieldMeta): Classification | null {
   // company-name / companyName）のみ通し、派生名（companyEmail /
   // companyDepartment / company-address / company_kana 等）や接頭辞付き
   // （your-company / form_company 等）は通さない。部分一致にしない。
-  // placeholder は検索窓と同様に空条件に含めない（例）株式会社… が付く
-  // ため）。テキスト欄だけが対象（radio グループ名 company は開かない）。
+  // テキスト欄だけが対象（radio グループ名 company は開かない）。
   if (isCompanyByName(m)) return make('company', 0.7);
 
   // label空 × text/tel/email型 × name に mail/email を含む欄は
