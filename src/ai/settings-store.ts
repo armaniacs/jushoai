@@ -15,6 +15,14 @@ type Keyed = (typeof KEYED)[number];
 // undefined keeps the stored key, an empty string deletes it, anything else replaces it.
 export type KeyUpdate = Partial<Record<Keyed, string>>;
 
+// This module stays outside the kv-store discipline (KvSpec + typed save
+// error) on purpose: the record is a composite nested structure (settings +
+// per-provider encrypted key envelopes) rebuilt by a read-merge-write whose
+// key lifecycle (undefined keeps / '' deletes / else replaces) and kept-key
+// origin check have no KvSpec hook. Failures surface as raw rejections
+// because the sole save caller (settings-save.ts) answers every cause with
+// one catch-all message plus permission rollback, so a typed error would
+// have no reader.
 async function readStored(isFirefox: boolean = IS_FIREFOX): Promise<{ settings: AiSettings; keys: Partial<Record<Keyed, Envelope>>; builtInDisabled: boolean }> {
   const result = await chrome.storage.local.get(AI_SETTINGS_KEY);
   const raw = result[AI_SETTINGS_KEY] as unknown;
