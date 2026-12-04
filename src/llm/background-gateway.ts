@@ -2,27 +2,14 @@ import type { Category, FieldMeta } from '../core/types';
 import type { AiStatusInfo } from '../ai/types';
 import type { ClassifyFailure } from '../core/classifier-failures';
 import { aiDownloadRequest, aiStatusRequest, aiTestRequest, parseAuditClearResponse, parseStatusResponse, parseTestResponse, type TestResponse } from '../messages';
-import { TRANSFER_CHUNK_TIMEOUT_MS, TRANSFER_STATUS_TIMEOUT_MS, TRANSFER_TOTAL_CAP, TRANSFER_TOTAL_TIMEOUT_MS } from './transfer-contract';
+import { TRANSFER_CHUNK_TIMEOUT_MS, TRANSFER_STATUS_TIMEOUT_MS, TRANSFER_TOTAL_TIMEOUT_MS } from './transfer-contract';
 import { send } from './classify-transport';
 import { sendWithTimeout } from './timed-call';
 import type { CappedAttempt, CappedClassifier, ClassifySchedule } from '../core/classifier';
 
-// PBI-43: cap・timeout は転送契約モジュールが所有する。ここでは既存の名前を
-// 契約値への別名として残し、外部 import (テスト含む) の振る舞いを変えない。
+// PBI-43: cap・timeout は転送契約モジュールが所有する。ステータス既定は
+// 正準値への内部別名のまま残す。
 const STATUS_TIMEOUT_MS = TRANSFER_STATUS_TIMEOUT_MS;
-// PBI-175: 下の3別名は後方互換のための deprecated 再export。転送の実体は
-// classify-transport（send）が所有し、この gateway は数値を自前利用しない。
-// 新規コードは transfer-contract の正準名を import すること。
-export const CLASSIFY_TIMEOUT_MS = TRANSFER_CHUNK_TIMEOUT_MS;
-// PBI-33/240: chunk sequential run total budget (60s). Each chunk send clamps
-// its round-trip to the budget remaining since the run start (runClassifyPipeline
-// hands opts.startedAt through the seam), so a split run's wall clock stays
-// within this bound instead of re-earning a full budget per send.
-export const CLASSIFY_TOTAL_TIMEOUT_MS = TRANSFER_TOTAL_TIMEOUT_MS;
-// PBI-174: cap・chunk 幅の数値は転送契約ではなくチャンク計画
-// (classify-pipeline/chunks) が所有する。ここでは既存の名前を別名として
-// 残し、外部 import (テスト含む) の振る舞いを変えない。
-export const MAX_CLASSIFY_TOTAL = TRANSFER_TOTAL_CAP;
 const DOWNLOAD_TIMEOUT_MS = 120_000;
 const TEST_TIMEOUT_MS = 30_000;
 const CLEAR_TIMEOUT_MS = 10_000;
@@ -61,8 +48,8 @@ export async function clearAuditViaBackground(timeoutMs = CLEAR_TIMEOUT_MS): Pro
 
 export class BackgroundClassifier implements CappedClassifier {
   constructor(
-    private readonly timeoutMs = CLASSIFY_TIMEOUT_MS,
-    private readonly totalTimeoutMs = CLASSIFY_TOTAL_TIMEOUT_MS,
+    private readonly timeoutMs = TRANSFER_CHUNK_TIMEOUT_MS,
+    private readonly totalTimeoutMs = TRANSFER_TOTAL_TIMEOUT_MS,
   ) {}
 
   // PBI-175/193: transfer-only thin adapter. The chunk run (cap clamp →

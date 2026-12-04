@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { CLASSIFY_TIMEOUT_MS, MAX_CLASSIFY_TOTAL, getAiStatusViaBackground, requestDownloadViaBackground, testAiViaBackground, BackgroundClassifier } from '../../src/llm/background-gateway';
+import { getAiStatusViaBackground, requestDownloadViaBackground, testAiViaBackground, BackgroundClassifier } from '../../src/llm/background-gateway';
+import { TRANSFER_CHUNK_TIMEOUT_MS, TRANSFER_TOTAL_CAP } from '../../src/llm/transfer-contract';
 import { runClassifyPipeline } from '../../src/classify-pipeline/pipeline';
 import { HTTP_TIMEOUT_MS } from '../../src/ai/http-classifiers';
 import { makeMeta } from '../helpers';
@@ -89,16 +90,16 @@ describe('BackgroundClassifier', () => {
   it('caps the fields sent per run', async () => {
     send.mockImplementation(echo);
     const result = await runClassifyPipeline(new BackgroundClassifier(), pending(100), {});
-    expect(MAX_CLASSIFY_TOTAL).toBe(60);
+    expect(TRANSFER_TOTAL_CAP).toBe(60);
     expect(send).toHaveBeenCalledTimes(3);
     expect(llmItems(result)).toHaveLength(60);
     expect(result.failureReason).toBe('truncated');
   });
 
   it('keeps the gateway timeout above two HTTP attempts', () => {
-    expect(CLASSIFY_TIMEOUT_MS).toBeGreaterThan(2 * HTTP_TIMEOUT_MS);
-    expect(CLASSIFY_TIMEOUT_MS).toBe(45_000);
-    expect(CLASSIFY_TIMEOUT_MS).toBeGreaterThan(HTTP_TIMEOUT_MS);
+    expect(TRANSFER_CHUNK_TIMEOUT_MS).toBeGreaterThan(2 * HTTP_TIMEOUT_MS);
+    expect(TRANSFER_CHUNK_TIMEOUT_MS).toBe(45_000);
+    expect(TRANSFER_CHUNK_TIMEOUT_MS).toBeGreaterThan(HTTP_TIMEOUT_MS);
     expect(HTTP_TIMEOUT_MS).toBe(20_000);
   });
 

@@ -71,6 +71,8 @@ function makeDeps(o: {
     registry,
     loadSettings: async () => ({ ...o.settings, hasKey: o.hasKey ?? { openai: true, gemini: false } }),
     loadSecrets: async () => o.secrets ?? { openai: 'sk-test' },
+    openOptionsPage: () => {},
+    clearAudit: async () => {},
   };
 }
 

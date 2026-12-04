@@ -1,8 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { decodeRequest, encodeRequest, parseClassifyResponse, parseStatusResponse, parseTestResponse, parseAuditClearResponse, encodeFieldMeta, decodeFieldMeta, AI_REQUEST_VERSION, aiStatusRequest, aiClassifyRequest, aiDownloadRequest, aiTestRequest, openOptionsRequest, auditClearRequest } from '../src/messages';
 import { isAnalyzeReason, ANALYZE_REASONS } from '../src/analyze-contract';
-import { MAX_CLASSIFY_TOTAL } from '../src/llm/background-gateway';
-import { TRANSFER_BACKSTOP_CAP } from '../src/llm/transfer-contract';
+import { TRANSFER_BACKSTOP_CAP, TRANSFER_TOTAL_CAP } from '../src/llm/transfer-contract';
 import { makeMeta, WIRE_META_KEYS } from './helpers';
 
 const field = (id: string, extra: Record<string, unknown> = {}) => ({ id, name: 'n', ...extra });
@@ -38,7 +37,7 @@ describe('decodeRequest', () => {
     if (ok?.type !== 'ai-classify') return;
     expect(ok.chunk).toEqual({ index: 2, count: 3 });
     for (const chunk of ['x', {}, { index: 0, count: 3 }, { index: 4, count: 3 }, { index: 1.5, count: 3 },
-      { index: 2, count: 'x' }, { index: 2, count: MAX_CLASSIFY_TOTAL + 1 }]) {
+      { index: 2, count: 'x' }, { index: 2, count: TRANSFER_TOTAL_CAP + 1 }]) {
       expect(decodeRequest({ type: 'ai-classify', fields, chunk })).toBeNull();
     }
   });

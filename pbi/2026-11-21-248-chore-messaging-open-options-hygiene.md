@@ -31,11 +31,11 @@ Scenario: メッセージは 1 回だけ decode される
 ```
 
 ## 受け入れ基準
-- [ ] content.ts の raw 送信 3 箇所 (193 / 257 / 494 付近) が openOptionsRequest() 経由に置換されている
-- [ ] decodeRequest が handleMessage の 1 箇所のみで走る (open-options / audit-clear の処理は deps 注入で handleMessage 側に寄せ、background の到達不能 case を削除)
-- [ ] src/llm/background-gateway.ts の deprecated alias 3 個が撤去されている (消費者なしを grep で確認のうえ)
-- [ ] wire 形式・sender 検証 (background での sender.id 確認位置) は不変
-- [ ] `make check` 緑 + `make eval` 3 passed
+- [x] content.ts の raw 送信 3 箇所 (193 / 257 / 494 付近) が openOptionsRequest() 経由に置換されている
+- [x] decodeRequest が handleMessage の 1 箇所のみで走る (open-options / audit-clear の処理は deps 注入で handleMessage 側に寄せ、background の到達不能 case を削除)
+- [x] src/llm/background-gateway.ts の deprecated alias 3 個が撤去されている (消費者なしを grep で確認のうえ)
+- [x] wire 形式・sender 検証 (background での sender.id 確認位置) は不変
+- [x] `make check` 緑 + `make eval` 3 passed
 
 ## テスト戦略（t_wadaスタイル）
 
@@ -82,13 +82,25 @@ grep -rn "deprecated" src/llm/background-gateway.ts
 
 ### 落とし穴
 - sender 検証の位置を動かさないこと (background で sender.id を見る規律は 2026-10-11 egress 系 PBI の意図)
-- audit-clear は単一 AuditStore キューの規律がある (並行 clear の race) — deps 注入で処理を移す際、キュー規律を壊さない
-- legacy 許容 (version なし受容) は wire codec の意図的な緩和 — 本 PBI では送信側だけ正規化し、受容側の広さは変更しない (2026-10-18-34 の wire versioning 経緯を読む)
+- audit-clear は単一 AuditStore キューの規律がある (並行 clear の race) ― deps 注入で処理を移す際、キュー規律を壊さない
+- legacy 許容 (version なし受容) は wire codec の意図的な緩和 ― 本 PBI では送信側だけ正規化し、受容側の広さは変更しない (2026-10-18-34 の wire versioning 経緯を読む)
 
 ## Definition of Done
-- [ ] 全 BDD シナリオが自動テストとして実装されパスする (builder 経由 pin + decode 1 回 spy)
-- [ ] テストカバレッジが基準を満たす (既存網 + 追加 2 件)
+- [x] 全 BDD シナリオが自動テストとして実装されパスする (builder 経由 pin + decode 1 回 spy)
+- [x] テストカバレッジが基準を満たす (既存網 + 追加 2 件)
 - [ ] コードレビュー完了（GitHub PR での approve を必須とする）
-- [ ] リファクタリング完了（グリーン後・到達不能 case と alias の撤去まで）
-- [ ] ロールバック手段の検討（wire 不変の配線変更。revert で完結することを PR 説明に明記）
-- [ ] ドキュメント更新済み（AGENTS.md のアーキテクチャ節のメッセージング記述が現状と一致するか確認・必要なら 1 行修正）
+- [x] リファクタリング完了（グリーン後・到達不能 case と alias の撤去まで）
+- [x] ロールバック手段の検討（wire 不変の配線変更。revert で完結することを PR 説明に明記）
+- [x] ドキュメント更新済み（AGENTS.md のアーキテクチャ節のメッセージング記述が現状と一致するか確認・必要なら 1 行修正）
+
+## 実装記録
+
+- 実装日: 2026-12-05。ブランチ `1203a`、ベース `1b0e58e` (PBI-247 の reshape 後に行番号を再確認)。概要の生送信は 193 / 257 / 495、decodeRequest は background.ts:61 と handle-message.ts:52、deprecated alias は background-gateway.ts の `CLASSIFY_TIMEOUT_MS` / `CLASSIFY_TOTAL_TIMEOUT_MS` / `MAX_CLASSIFY_TOTAL` が現存を確認済み。
+- 手順 1: content.ts の 3 箇所を `openOptionsRequest()` 経由に置換 (`src/entrypoints/content.ts` 194 / 258 / 496 行目)。wire は `{ type: 'open-options', v: 1 }` になり、受容側の legacy 許容 (version なし受容) は変更していない。
+- 手順 2-4: `src/llm/handle-message.ts` の `HandlerDeps` に `openOptionsPage()` と `clearAudit()` を追加し、decode 直後に open-options / audit-clear を早期 return で処理 (`await deps.loadSettings()` の前。設定読みをこれら 2 型に課さないため)。旧来の到達不能 case (`case 'open-options': case 'audit-clear': return undefined;`) は削除し、switch の default 網羅性ガードは AI 4 型に対して残る。`src/entrypoints/background.ts` は sender.id 検証のみに縮小し、decodeRequest の import も削除。audit-clear は `clearAudit: () => audit.clear()` と registry と同じ AuditStore インスタンスに束ねているため、単一キュー規律 (audit-log.ts の clear() 内部の直列化) は構造的に保存される。clear 失敗時は handleMessage 内で catch して `{ ok: false }` を返す (旧 background の応答と同一)。
+- 手順 5: alias 3 個は grep の結果、src 側の消費者はなくテスト 3 ファイル (background-gateway.test.ts / transfer-contract.test.ts / messages.test.ts) だけが消費していたため、正準名 (transfer-contract) への移行のうえ撤去。BackgroundClassifier の既定引数も正準名 `TRANSFER_CHUNK_TIMEOUT_MS` / `TRANSFER_TOTAL_TIMEOUT_MS` に置き換え。transfer-contract.test.ts の「sender が契約値を参照」describe は alias 消滅で比較対象を失うため削除 (正準値の pin は同ファイル先頭の describe が継続)。
+- テスト: 追加は `tests/integration/message-roundtrip.test.ts` (builder → background listener → handleMessage の往復で decode 呼び出し 1 回/メッセージを spy pin、open-options と audit-clear の往復、他拡張 sender で decode に到達しないこと)。openOptionsRequest の wire 形状 pin は既存の `tests/messages.test.ts` (「stamps v:1 on every variant via the builders」) が担っていたため新規追加なし。既存の `tests/entrypoints/background.test.ts` (生 `{ type: 'audit-clear' }` による往復 3 件) は無修正で通過し、handler 移動の回帰網として機能。
+- 検証: `make check` exit 0 (199 ファイル / 3428 passed + 1 expected fail)、`make eval` 3 passed。
+- ドキュメント: AGENTS.md のアーキテクチャ節 (69-71 行目) を確認。handleMessage の役割記述は現状と一致しており、修正不要だった。
+- ロールバック: wire codec (`src/messages.ts`) と受容側は不変の配線変更のみのため、`git revert` 1 回で完結する。PR 説明にその旨を明記すること。
+- 範囲外として残したもの: `src/llm/background-gateway.ts` の `clearAuditViaBackground` が送る `{ type: 'audit-clear' }` は生送信 (version なし) のままである。概要の「本番 3 箇所」は content.ts の open-options を指すため本 PBI のスコープ外だが、「version なし送信 0 件」の観点では残存 1 件。既存 builder `auditClearRequest()` への 1 行置換で解消するため後続タスクを推奨。

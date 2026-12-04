@@ -30,6 +30,7 @@ import { mergeLlmSkip, shouldDisableClassifier, type EgressPlan } from '../core/
 import { prepare } from '../core/classify-once';
 import { confirmFillOne, showFillOneBlocked } from '../ui/fill-one-panel';
 import { FILL_ONE_MESSAGE } from '../context-menu';
+import { openOptionsRequest } from '../messages';
 import { BackgroundClassifier, getAiStatusViaBackground, requestDownloadViaBackground } from '../llm/background-gateway';
 import { hintForButton } from '../ai/failure-text';
 import { isReady } from '../storage';
@@ -190,7 +191,7 @@ export default defineContentScript({
         ready: isReady,
         carryover: () => tabMemory.carryover(),
         domain: () => hostOf(location.href),
-        onNoData: () => { void chrome.runtime.sendMessage({ type: 'open-options' }); },
+        onNoData: () => { void chrome.runtime.sendMessage(openOptionsRequest()); },
         showBlocked: (label, reason) => showFillOneBlocked(label, fillOneReasonLabel(reason)),
         confirm: (label, display) => confirmFillOne(label, display),
         fill: (el, value) => fillField(el, value),
@@ -254,7 +255,7 @@ export default defineContentScript({
       // no saved profile, and the guest values overlay the (empty) stored
       // copies below. No guest and nothing saved stays the settings guidance.
       if (!isReady(data) && !tabMemory.guest()) {
-        void chrome.runtime.sendMessage({ type: 'open-options' });
+        void chrome.runtime.sendMessage(openOptionsRequest());
         return;
       }
       // PBI-128/141/138: the taught correction layer also gates the LLM pending
@@ -492,7 +493,7 @@ export default defineContentScript({
               () => {
                 openGuide = null;
               },
-              () => void chrome.runtime.sendMessage({ type: 'open-options' }),
+              () => void chrome.runtime.sendMessage(openOptionsRequest()),
             );
           },
           () => {
