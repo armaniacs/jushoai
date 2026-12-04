@@ -23,6 +23,7 @@ export type KeyUpdate = Partial<Record<Keyed, string>>;
 // because the sole save caller (settings-save.ts) answers every cause with
 // one catch-all message plus permission rollback, so a typed error would
 // have no reader.
+// Revisit if a caller ever needs cause-specific handling.
 async function readStored(isFirefox: boolean = IS_FIREFOX): Promise<{ settings: AiSettings; keys: Partial<Record<Keyed, Envelope>>; builtInDisabled: boolean }> {
   const result = await chrome.storage.local.get(AI_SETTINGS_KEY);
   const raw = result[AI_SETTINGS_KEY] as unknown;

@@ -95,7 +95,7 @@ grep -n "catch" src/ai/settings-save.ts | sed -n '1,6p'
 - **方式判断: (b)（WHY コメントで固定・実装ゼロ）を採用。** 実装手順 2 の基準（呼び出し側の catch が原因別処理をしているか）で判断した:
   - `saveAiSettings` の製造コード呼び出し元は 1 箇所のみ (`src/ai/settings-save.ts:160`、`completeSave` 内。options 画面は `saveSettings` → `completeSave` 経由で到達。options 系テストは `vi.mock` 経由)。`loadPublicAiSettings` / `loadAiSecrets` の読み取り系呼び出し元 (background / options) も例外の原因を見ていない。
   - その catch (`settings-save.ts:161-163`) は bare `catch {` でエラーを束縛せず・`instanceof` も原因参照もない。全原因を 1 つの文言「保存に失敗しました。もう一度お試しください。」+ permission rollback に畳んでおり、原因が識別できても挙動が変わる読み手が存在しない。型付きエラーは消費者のない YAGNI になる。
-  - 付随する事実: `saveAiSettings` の失敗面は set 経路だけではない (`readStored` の get `settings-store.ts:19`、`encryptSecret` `:58`、set `:66`)。set だけ wrap すると get・encrypt が生 rejection のまま残り、失敗の表面はむしろ不揃いになる。全部を wrap するのは消費者のない大きな変更になる。
+  - 付随する事実: `saveAiSettings` の失敗面は set 経路だけではない (`readStored` の get `settings-store.ts:27`、`encryptSecret` `:66`、set `:74`)。set だけ wrap すると get・encrypt が生 rejection のまま残り、失敗の表面はむしろ不揃いになる。全部を wrap するのは消費者のない大きな変更になる。
   - 構造面でも KvSpec に機械的適合しない: 記録が複合入れ子 (settings + プロバイダ別の暗号化 envelope)、書き込みが同一キーの read-merge-write で、鍵ライフサイクル (undefined 保持 / '' 削除 / else 置換) と kept-key origin チェックが read と write の間に挟まる。kv-store の `writeKv` (key + payload + 任意 cap) にはこれらのフックがない。
 - **実装**: `src/ai/settings-store.ts` の `readStored` 冒頭 (readStored/saveAiSettings の共通の入口) に非適合理由の WHY コメント (英語・理由のみ・タスク ID なし・8 行) を追加しただけ。コード・テストの無変更、新規テスト追加なし ((b) のテスト戦略どおり)。`git diff` 上 src/ への変更はコメント行の追加分のみで、鍵ライフサイクル (undefined 保持 / '' 削除 / origin チェックでの key 削除) の経路はバイト単位で無変更。
 - **BDD シナリオの扱い**: シナリオ 1 (typed error で上がる) は Given が意図的に成立しないため判断記録で解決 (DoD の「または判断記録」)。シナリオ 2 (既存の失敗処理と矛盾しない) は settings-save.ts 無変更により成立。
