@@ -25,7 +25,7 @@ Scenario: 値を別々に計画する
 ## 受け入れ基準
 - [x] `Item` に役割が乗り同一役割内でのみ分割と絞り込みが働く
 - [x] 衝突時は確信度で決め根拠が残る
-- [ ] 旧 profiles は本人として移る
+- [x] 旧 profiles は本人として移る
 - [x] プレビューで児童と保護者を別々に選べる
 - [x] `make check` が緑
 
@@ -38,9 +38,9 @@ Scenario: 値を別々に計画する
 1.5人週（要チームでの見積もり）
 
 ## Definition of Done
-- [ ] 全BDDシナリオが自動テストとして実装されパスする
+- [x] 全BDDシナリオが自動テストとして実装されパスする
 - [ ] コードレビュー完了
-- [ ] ドキュメント更新済み
+- [x] ドキュメント更新済み
 ```
 
 ## 出どころ
@@ -51,3 +51,6 @@ Scenario: 値を別々に計画する
 - プレビューに児童用・保護者用の2つの選択欄と用途表示を追加。表示条件は児童と保護者の両方の行がありプロファイルが2件以上のとき(src/ui/preview.ts の hasRoleSelect)で、単一プロファイルや役割が1種のフォームは従来どおり1つの選択欄
 - 既定の割当ては児童と本人=1件目、保護者=2件目。選択欄を変えるとその役割の行だけ再計画し、住所は従来どおり共通の1つ。選択欄を出さないフォームでは既定割当てを空に戻して既定経路を変えない
 - 選択欄の現在値は行に載っている実際に使われたプロファイル id から取るため、解決できない id が残っていても表示は行に合わせる
+- 旧 profiles の本人移行は移行処理の追加なしに成立していることを調査で確認。Profile 型に役割の保存域はなく、役割は欄の文言から実行時に判定され(src/core/person-role.ts)、役割→プロファイルの割当てはセッションのメモリだけに載る(src/content/fill-flow.ts)。読み込み境界 (migrateData) は旧形状を EMPTY_PROFILE テンプレートへ矯正するため、役割に関わる値が旧エントリで加減算される道がなく、未設定の役割は roleOf・planner の `role ?? 'self'`・空役割マップ・プレビューの選択欄ゲート(プロファイル2件以上)の全経路で本人に倒れる
+- この成立を tests/storage.test.ts に pin として追加。旧単一 profile 形と lists 時代の profiles 形を migrateData に通し、読み込み結果がテンプレートと完全一致(役割のキーが存在しない・値が欠落しない)であることと、読み込んだプロファイルで buildPlan すると役割出自のない本人経路の行で値が引けることを確かめる。BDD 2シナリオは既存テストで埋まっていた(役割が分かれる= tests/core/person-role.test.ts、値を別々に計画する= tests/core/planner.test.ts の role profiles と tests/content/fill-flow.test.ts・tests/entrypoints/preview-bind.test.ts)
+- `make check` を通すため、先行コミットで壊れた型検査(tests/content/start-run.test.ts の FillStart 判別ユニオンで rows へのアクセスが絞り込みなしになっていた)を、tests/content/fill-flow-session.test.ts と同じ絞り込みガードの形で修復
