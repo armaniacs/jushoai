@@ -63,10 +63,11 @@ export interface RunEnvDeps {
   getSelection: () => { profileId: string; addressId: string };
   // 副作用口。既定は元の run() と同一 (未指定 = 実モジュール)。
   fillField?: (el: Control, value: string) => void;
-  // 親子 select の待ち seam。既定は有界ポーリング。jsdom のテストは
-  // ajax が起せないため、option を書き換えて即解決する fake を注入する。
+  // The wait seam for parent-child selects. Bounded polling by default;
+  // jsdom tests cannot fire ajax, so they inject a fake that rewrites
+  // the options and resolves immediately.
   cascadeWait?: CascadeWait;
-  // 待ちの上限ミリ秒。既定は fill-plan 側の既定値。
+  // The wait's ceiling in milliseconds. Defaults to fill-plan's default.
   cascadeTimeoutMs?: number;
   isExcluded: () => boolean;
   openUrl?: (url: string) => void;

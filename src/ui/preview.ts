@@ -97,7 +97,8 @@ const STATUS_NOTE: Record<PlanStatus, string> = {
   'warn-pattern': '欄のパターンと合わないため入力しません',
   'warn-no-option': '一致する選択肢がないため入力しません',
   'warn-no-value': 'プロファイルに値がないため入力しません',
-  // 親子 select の待ち行。失敗行ではないので muted 表示になる。
+  // The wait row of a parent-child select. Not a failure row, so it
+  // renders muted.
   'cascade-wait': '親の選択後に選択肢が生成され次第、選択します',
 };
 

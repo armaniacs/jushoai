@@ -122,7 +122,8 @@ describe('fillPlanCascade', () => {
 
   it('continues the chain when the user already chose the parent (already-filled)', async () => {
     const wait = vi.fn(async () => true);
-    (document.getElementById('head') as HTMLSelectElement).value = '東京都';    document.getElementById('child')!.innerHTML =
+    (document.getElementById('head') as HTMLSelectElement).value = '東京都';
+    document.getElementById('child')!.innerHTML =
       '<option value="">選んでください</option><option value="千代田区">千代田区</option>';
     const plan = [ok('head', 'prefecture', '東京都'), step('child', 'city', '千代田区', 'head')];
     const report = await fillPlanCascade(plan, targets(), { wait });

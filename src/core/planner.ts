@@ -37,10 +37,12 @@ export interface PlanItem {
   // 作ったプロファイルの id で、プレビューが行の用途を示すのに使う。
   role?: PersonRole;
   profileId?: string;
-  // 親子 select（カスケード）の待ち行。cascade-wait 状態の行だけに載る:
-  // group は同じ連鎖の共有 id、cascadeOf は直前の親欄の field id。値 (value)
-  // は注入値ではなく照合用の生値で、注入時点で子の option が現れた後に
-  // live の option 一覧へ再照合される（fill 側 fillPlanCascade）。
+  // The wait rows of parent-child selects (cascades). Present only on
+  // 'cascade-wait' rows: group is the shared id of one chain, cascadeOf
+  // is the field id of the immediate parent. The value is not the fill
+  // value but the raw value for matching — once the child's options
+  // appear at fill time, it is re-matched against the live option list
+  // (fillPlanCascade on the fill side).
   cascadeGroup?: number;
   cascadeOf?: string;
 }
