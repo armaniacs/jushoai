@@ -48,6 +48,7 @@ describe('vocab layer import guard', () => {
     expect(res.status, output(res)).toBe(1);
     expect(output(res)).toContain('classify-vocab-bad.ts');
     expect(output(res)).toContain('no-restricted-imports');
+    expect(output(res)).toContain('must not import classify-rules');
   });
 
   it('fails dispatch-kit too (the kit sits on the same leaf of the DAG)', async () => {
@@ -55,6 +56,19 @@ describe('vocab layer import guard', () => {
     const res = lint(root);
     expect(res.status, output(res)).toBe(1);
     expect(output(res)).toContain('dispatch-kit.ts');
+  });
+
+  it('fails a real vocab module copied from the repo once a rules import is appended', async () => {
+    // Pins the override glob to a real filename: if a vocab module is renamed
+    // out of src/core/classify-vocab-*.ts, the glob silently stops matching
+    // it, so the shipped module is copied verbatim and the forbidden import is
+    // appended to keep the rename failing loudly here.
+    const source = await readFile(join(REPO_ROOT, 'src', 'core', 'classify-vocab-office.ts'), 'utf8');
+    const root = await makeTree({ 'classify-vocab-office.ts': source + RULES_IMPORT });
+    const res = lint(root);
+    expect(res.status, output(res)).toBe(1);
+    expect(output(res)).toContain('classify-vocab-office.ts');
+    expect(output(res)).toContain('no-restricted-imports');
   });
 
   it('keeps cross-vocabulary imports and non-vocab rules imports allowed', async () => {

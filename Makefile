@@ -1,5 +1,5 @@
 # Verification layers: layer | config | include | make target | real browser | network | in check.
-# lint  | (oxlint defaults)      | **/*.{js,ts}              | lint                  | no  | no  | yes (check)
+# lint  | oxlint defaults + .oxlintrc.json | **/*.{js,ts}    | lint                  | no  | no  | yes (check)
 # test  | vitest.config.ts       | tests/**/*.test.ts       | test                  | no  | no  | yes (check)
 # build | vitest.build.config.ts | tests/build/**/*.build.ts | test-build           | no  | no  | yes (check, needs dist/*-mv3)
 # e2e   | vitest.e2e.config.ts   | tests/e2e/**/*.e2e.ts    | e2e-firefox/e2e-chrome | yes | no* | via check-all only (serial: fileParallelism is false)
