@@ -35,8 +35,8 @@ export interface EvalMetrics {
 export function evalMetricsFor(metas: FieldMeta[]): EvalMetrics {
   // The canonical composition with its trace (classify → resolveKana →
   // refine), the same one classifyRulePipeline runs: the metrics read the
-  // trace's intermediate values instead of hand-rolling the composition
-  //. initialUnconfident is the initial classification's
+  // trace's intermediate values instead of hand-rolling the composition.
+  // initialUnconfident is the initial classification's
   // non-confident fields, before refine and before any skip filter, as before
   // (pre-skip/pre-refine/non-force). This detour is legitimate — run does not
   // return a trace, so metrics read

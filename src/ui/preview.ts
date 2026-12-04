@@ -72,8 +72,8 @@ export interface PreviewHandle {
   setAddressId(id: string): void;
   // Post-apply result mode: replaces the panel content with the
   // countable breakdown and a one-click report button. Used instead of
-  // close() when the apply was partial or when the undo history exists
-  //; the undo option renders the 元に戻す button.
+  // close() when the apply was partial or when the undo history exists;
+  // the undo option renders the 元に戻す button.
   showResult(summary: FillSummary, onReport: () => void, undo?: { count: number; onUndo(): void }): void;
   // Post-undo confirmation: replaces the result content with the
   // restored/skipped counts and the close button only.
@@ -489,8 +489,8 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
   // Result mode. Keeps the same mounted panel (focus trap and Escape
   // handling stay intact); only the content is swapped. Breakdown rows reuse
   // the .label/.value grid; the report button carries the one-click issue
-  // action supplied by the caller. Labels come from the fill-plan-owned table
-  //, shared with the issue-report body.
+  // action supplied by the caller. Labels come from the fill-plan-owned table,
+  // shared with the issue-report body.
   const showResult = (summary: FillSummary, onReport: () => void, undo?: { count: number; onUndo(): void }): void => {
     const breakdown = document.createElement('ul');
     breakdown.replaceChildren(

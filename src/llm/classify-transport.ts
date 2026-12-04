@@ -71,8 +71,8 @@ export async function send(fields: FieldMeta[], opts: ClassifySendOptions = {}):
   const timeoutMs = opts.timeoutMs ?? TRANSFER_CHUNK_TIMEOUT_MS;
   const totalTimeoutMs = opts.totalTimeoutMs ?? TRANSFER_TOTAL_TIMEOUT_MS;
   const out = new Map<string, Category>();
-  // One send never drops fields: the cap/split lives in the pipeline's plan
-  //, so the count is 0 for every outcome below.
+  // One send never drops fields: the cap/split lives in the pipeline's plan,
+  // so the count is 0 for every outcome below.
   const truncatedCount = 0;
   if (fields.length === 0) {
     return { map: out, failureReason: null, truncatedCount };
