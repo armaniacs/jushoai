@@ -106,7 +106,9 @@ describe('startRun: gate→send 不変条件 (実連鎖)', () => {
     expect(run!.llmSkip).not.toContain('b');
     // 実連鎖の成果物: セッションが開始し、承認記録が起動段で解決済み。
     expect(run!.started.excluded).toBe(false);
-    expect(run!.started.rows.length).toBeGreaterThan(0);
+    // The union's excluded arm has no rows: assert on the started arm only
+    // through the narrowing guard (same pattern as fill-flow-session).
+    if (!run!.started.excluded) expect(run!.started.rows.length).toBeGreaterThan(0);
     expect(run!.priorApproval).toBe(approval);
     expect(run!.effectiveClassifier).not.toBeNull();
     expect(button.setStatus).toHaveBeenCalled();
