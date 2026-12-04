@@ -264,7 +264,10 @@ export default defineContentScript({
         // (run() 側に同一値の二重定義を残さない)。
         feedbackContext: startedRun.bundle.env.feedbackContext,
         openFeedbackUrl: startedRun.bundle.env.openUrl,
-        onClosed: () => { openPreview = null; },
+        // The handle drop is guarded: while an apply transaction is pending
+        // this panel refuses external closes and closes later (its own
+        // teardown), by which time a newer preview may own openPreview.
+        onClosed: () => { if (openPreview === preview) openPreview = null; },
         onFailure: (reason) => { tabMemory.setLastFailure(reason); },
         // the 分類を直す flow. The correction runs through the session
         // (rule-only re-plan) and the learned pair persists only when the user

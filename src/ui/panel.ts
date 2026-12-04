@@ -23,6 +23,12 @@ export interface PanelPresence {
   // The default stays dumb on purpose: future panels get predictable focus
   // unless they opt into the primary convention explicitly at the call site.
   focus?: 'primary' | 'first';
+  // Consulted on every close attempt (Escape and programmatic closes alike):
+  // a false return keeps the panel open and onClose does not run. Callers use
+  // it for transient states where dismissal would strand an in-flight
+  // transaction — e.g. a pending apply whose undo entry is only reachable
+  // through this panel.
+  canClose?: () => boolean;
 }
 
 export function mountPanel(
@@ -46,6 +52,11 @@ export function mountPanel(
     root,
     close: () => {
       if (closed) return;
+      // A vetoed close is a no-op on purpose: the caller (Escape listener,
+      // external teardown) asked for dismissal, but the owner of the transient
+      // state decides. The panel stays mounted with its listeners intact, so
+      // a later close attempt goes through normally.
+      if (presence.canClose && !presence.canClose()) return;
       closed = true;
       detachEscape();
       detachTrap();

@@ -61,8 +61,8 @@ function bind(session: FillFlow, reanalyzable = true, profiles: Profile[] = []) 
     openFeedbackUrl: vi.fn(),
     onClosed: vi.fn(),
   };
-  bindPreview(input);
-  return { root: sh.root, buttonHandle, input };
+  const preview = bindPreview(input);
+  return { root: sh.root, buttonHandle, input, preview };
 }
 
 afterEach(() => { vi.restoreAllMocks(); document.body.innerHTML = ''; });
@@ -173,6 +173,82 @@ describe('bindPreview (PBI-64 wiring)', () => {
     // once"; the stable observable is the detached host below.
     expect(input.onClosed).toHaveBeenCalled();
     expect(root.host.isConnected).toBe(false);
+  });
+});
+
+describe('bindPreview applying lock', () => {
+  it('locks the panel for a pending transaction and resolves into the open panel', async () => {
+    let resolveApply!: (r: ApplyResult) => void;
+    const session = fakeSession({
+      apply: vi.fn(() => new Promise<ApplyResult>((r) => { resolveApply = r; })),
+    });
+    const { root, input, preview } = bind(session, false);
+    buttonIn(root, '入力する')!.click();
+    // The transaction is pending: the apply button shows the wait and the
+    // live region announces it.
+    await vi.waitFor(() => expect(buttonIn(root, '入力中…')).toBeTruthy());
+    expect(buttonIn(root, '入力中…')!.disabled).toBe(true);
+    expect(root.querySelector('[role="status"]')!.textContent).toBe('入力中…');
+    // Every dismissal path is inert during the wait — cancel button, Escape,
+    // and the caller-side external close (closeOpenPanels) alike — so the
+    // undo history the transaction records stays reachable through this panel.
+    buttonIn(root, 'キャンセル')!.click();
+    expect(input.onClosed).not.toHaveBeenCalled();
+    expect(root.host.isConnected).toBe(true);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(root.host.isConnected).toBe(true);
+    expect(input.onClosed).not.toHaveBeenCalled();
+    preview.close();
+    expect(root.host.isConnected).toBe(true);
+    expect(input.onClosed).not.toHaveBeenCalled();
+    // A second 適用 click runs no second transaction; the disabled button
+    // surfaces the wait instead of leaving the re-click silently swallowed.
+    buttonIn(root, '入力中…')!.click();
+    expect(session.apply).toHaveBeenCalledOnce();
+    // The wait resolves into the normal clean-apply close.
+    resolveApply({ applied: true, summary: summary(2, 2), display: { banner: null }, undoCount: 0 });
+    await vi.waitFor(() => expect(root.host.isConnected).toBe(false));
+    expect(input.onClosed).toHaveBeenCalled();
+  });
+
+  it('keeps the undo reachable through result mode after the wait', async () => {
+    let resolveApply!: (r: ApplyResult) => void;
+    const session = fakeSession({
+      apply: vi.fn(() => new Promise<ApplyResult>((r) => { resolveApply = r; })),
+      undoCount: 1,
+      undoLast: () => ({ restored: ['f1'], skipped: [] }),
+    });
+    const { root, input } = bind(session, false);
+    buttonIn(root, '入力する')!.click();
+    await vi.waitFor(() => expect(buttonIn(root, '入力中…')).toBeTruthy());
+    // A mid-wait cancel must not close the panel out from under the pending
+    // transaction.
+    buttonIn(root, 'キャンセル')!.click();
+    expect(input.onClosed).not.toHaveBeenCalled();
+    // Partial apply with undo history: result mode with 元に戻す renders.
+    resolveApply({ applied: true, summary: summary(1, 2), display: { banner: null }, undoCount: 1 });
+    await vi.waitFor(() => expect(buttonIn(root, '元に戻す')).toBeTruthy());
+    buttonIn(root, '元に戻す')!.click();
+    await vi.waitFor(() => expect(buttonIn(root, '閉じる')).toBeTruthy());
+    // Dismissal works again immediately after the resolution.
+    buttonIn(root, '閉じる')!.click();
+    expect(root.host.isConnected).toBe(false);
+    expect(input.onClosed).toHaveBeenCalled();
+  });
+
+  it('releases the lock when the transaction rejects and keeps the panel closable', async () => {
+    const session = fakeSession({
+      apply: vi.fn(() => Promise.reject(new Error('boom'))),
+    });
+    const { root, input } = bind(session, false);
+    buttonIn(root, '入力する')!.click();
+    // The failed transaction restores the button label; the panel stays open
+    // for retry and dismissal works (the error only reaches the console).
+    await vi.waitFor(() => expect(buttonIn(root, '入力する')).toBeTruthy());
+    expect(buttonIn(root, '入力する')!.disabled).toBe(false);
+    buttonIn(root, 'キャンセル')!.click();
+    expect(root.host.isConnected).toBe(false);
+    expect(input.onClosed).toHaveBeenCalled();
   });
 });
 

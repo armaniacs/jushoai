@@ -126,6 +126,44 @@ describe('showPreview', () => {
   });
 });
 
+describe('showPreview applying lock', () => {
+  it('locks the panel and announces the wait while the apply transaction is pending', () => {
+    const { handle, root } = open({ rows: [makeRow('ok')], onReanalyze: () => {} });
+    const status = root.querySelector('[role="status"]') as HTMLElement;
+    handle.setApplying(true);
+    // The apply button swaps to the waiting label and locks; the other
+    // actions lock with it (same discipline as the reanalysis busy state).
+    const apply = buttonIn(root, '入力中…')!;
+    expect(apply.disabled).toBe(true);
+    expect(buttonIn(root, 'キャンセル')!.disabled).toBe(true);
+    expect(buttonIn(root, 'AI で分析')!.disabled).toBe(true);
+    expect(status.textContent).toBe('入力中…');
+    // Every close attempt is inert during the wait: Escape and programmatic
+    // close alike — the pending transaction resolves into this panel.
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(root.host.isConnected).toBe(true);
+    handle.close();
+    expect(root.host.isConnected).toBe(true);
+    // Row re-renders during the wait must not re-announce or unlock.
+    handle.setRows([makeRow('ok')]);
+    expect(status.textContent).toBe('入力中…');
+    expect(buttonIn(root, '入力中…')!.disabled).toBe(true);
+  });
+
+  it('restores the panel and allows dismissal once the wait ends', () => {
+    const { handle, root } = open({ rows: [makeRow('ok')] });
+    const status = root.querySelector('[role="status"]') as HTMLElement;
+    handle.setApplying(true);
+    handle.setApplying(false);
+    expect(buttonIn(root, '入力する')!.disabled).toBe(false);
+    expect(buttonIn(root, 'キャンセル')!.disabled).toBe(false);
+    expect(status.textContent).toBe('');
+    // Dismissal works again immediately, through both paths.
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(root.host.isConnected).toBe(false);
+  });
+});
+
 describe('showPreview coverage summary (PBI-143)', () => {
   it('shows the compatibility rate next to the per-field reasons', () => {
     const sh = open({ rows: [makeRow('ok'), makeRow('ok'), makeRow('warn-no-value', '')] });

@@ -92,6 +92,12 @@ export function bindPreview(input: PreviewBindInput): PreviewHandle {
   // is still waiting would run a second fill against the same fields.
   let applying = false;
   const teardown = (): void => {
+    // A pending apply must resolve into the open panel: its undo history is
+    // only reachable through the panel it was approved in, so every dismissal
+    // (cancel button, Escape, external close) stays inert during the wait.
+    // The panel view refuses closes at the same time (setApplying below);
+    // this guard keeps the bookkeeping (closed/onClosed) consistent with it.
+    if (applying) return;
     closed = true;
     preview.close();
     input.onClosed();
@@ -137,70 +143,85 @@ export function bindPreview(input: PreviewBindInput): PreviewHandle {
       // The abbreviation approvals ride the same call: only rows
       // the user explicitly checked in the preview promote into the fill plan.
       // The transaction is async (a cascade plan waits for the child's
-      // options), so re-entry is blocked while one runs and a mid-apply
-      // cancel skips the display instead of rendering into a closed panel.
+      // options), so re-entry is blocked while one runs and the panel locks
+      // itself for the wait: dismissal is inert and the apply button shows
+      // 入力中…, so the transaction always resolves into the open panel and
+      // its undo entry stays reachable.
       // The main-loop fills happen synchronously inside apply, before the
       // first await, so the consent check's timing is unchanged.
       if (applying) return;
       applying = true;
-      void session.apply({ sendFeedback, panel: preview, approvedAbbrevs })
-        .then((result) => {
-          applying = false;
-          if (closed) return;
-          if (!result.applied) {
-            button.showError({ kind: 'transient', text: result.reason });
-            return;
-          }
-          // The banner arrives with its kind; this side only displays it.
-          if (result.display.banner) button.showError(result.display.banner);
-          // a partial apply (not everything filled) keeps the preview
-          // open in result mode with a one-click breakdown report; a
-          // clean apply with undo history also keeps it open so 元に戻す is
-          // reachable right after the injection. The banner above still fires
-          // for true runtime failures independently of this view.
-          const undoCount = session.undoCount;
-          if (result.summary.filled < result.summary.total || undoCount > 0) {
-            const ctx = input.feedbackContext();
-            const onReport = () => {
-              input.openFeedbackUrl(buildPartialIssueUrl(
-                FEEDBACK_REPO,
-                {
-                  pageHref: ctx.pageHref,
-                  provider: ctx.provider,
-                  version: ctx.version,
-                  filled: result.summary.filled,
-                  unapplied: result.summary.unapplied,
-                  total: result.summary.total,
-                  byResult: result.summary.byResult,
-                },
-              ));
-              teardown();
-            };
-            preview.showResult(
-              result.summary,
-              onReport,
-              undoCount > 0
-                ? {
-                    count: undoCount,
-                    onUndo: () => {
-                      // One-shot: the session consumes the entries. The view
-                      // swaps to the undo confirmation from here.
-                      const r = session.undoLast();
-                      preview.showUndoResult(r?.restored.length ?? 0, r?.skipped.length ?? 0);
-                    },
-                  }
-                : undefined,
-            );
-            return;
-          }
-          teardown();
-        })
-        .catch((e) => {
-          // Same surface as the sync path's throw reaching the click handler:
-          // the console keeps it, the panel stays open for retry.
-          applying = false;
-          console.debug('[JushoAI] apply failed', e);
-        });
+      preview.setApplying(true);
+      try {
+        void session.apply({ sendFeedback, panel: preview, approvedAbbrevs })
+          .then((result) => {
+            applying = false;
+            preview.setApplying(false);
+            // Defense only: dismissal is inert while applying, so `closed`
+            // cannot be set between the click and this resolution.
+            if (closed) return;
+            if (!result.applied) {
+              button.showError({ kind: 'transient', text: result.reason });
+              return;
+            }
+            // The banner arrives with its kind; this side only displays it.
+            if (result.display.banner) button.showError(result.display.banner);
+            // a partial apply (not everything filled) keeps the preview
+            // open in result mode with a one-click breakdown report; a
+            // clean apply with undo history also keeps it open so 元に戻す is
+            // reachable right after the injection. The banner above still fires
+            // for true runtime failures independently of this view.
+            const undoCount = session.undoCount;
+            if (result.summary.filled < result.summary.total || undoCount > 0) {
+              const ctx = input.feedbackContext();
+              const onReport = () => {
+                input.openFeedbackUrl(buildPartialIssueUrl(
+                  FEEDBACK_REPO,
+                  {
+                    pageHref: ctx.pageHref,
+                    provider: ctx.provider,
+                    version: ctx.version,
+                    filled: result.summary.filled,
+                    unapplied: result.summary.unapplied,
+                    total: result.summary.total,
+                    byResult: result.summary.byResult,
+                  },
+                ));
+                teardown();
+              };
+              preview.showResult(
+                result.summary,
+                onReport,
+                undoCount > 0
+                  ? {
+                      count: undoCount,
+                      onUndo: () => {
+                        // One-shot: the session consumes the entries. The view
+                        // swaps to the undo confirmation from here.
+                        const r = session.undoLast();
+                        preview.showUndoResult(r?.restored.length ?? 0, r?.skipped.length ?? 0);
+                      },
+                    }
+                  : undefined,
+              );
+              return;
+            }
+            teardown();
+          })
+          .catch((e) => {
+            // Same surface as the sync path's throw reaching the click handler:
+            // the console keeps it, the panel stays open for retry.
+            applying = false;
+            preview.setApplying(false);
+            console.debug('[JushoAI] apply failed', e);
+          });
+      } catch (e) {
+        // A synchronous failure of session.apply itself must not leave the
+        // lock engaged: the view would veto every close forever.
+        applying = false;
+        preview.setApplying(false);
+        throw e;
+      }
     },
     // Re-entrant by design: preview.close() fires the panel onClose, which
     // is this onCancel, which calls preview.close() again. The chain always

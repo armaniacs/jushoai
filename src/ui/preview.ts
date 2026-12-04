@@ -78,6 +78,11 @@ export interface PreviewHandle {
   // Post-undo confirmation: replaces the result content with the
   // restored/skipped counts and the close button only.
   showUndoResult(restored: number, skipped: number): void;
+  // While the apply transaction is pending the panel must stay open — the
+  // result (and the undo history it exposes) can only render here. The view
+  // locks its buttons, announces the wait through the live region, and vetoes
+  // every close attempt (Escape and programmatic) until the wait ends.
+  setApplying(v: boolean): void;
   close(): void;
   // Center of the apply button in viewport coordinates, or null when it has
   // no box (hidden). The consent gate reads this through the handle because
@@ -341,6 +346,12 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
   let busy = false;
   let reanalyzed = false;
   let announcedBusy = false;
+  // The apply transaction lock. Same discipline as the reanalysis busy
+  // state: buttons lock, the live region announces once per transition,
+  // and the panel refuses to close until the transaction resolves — its
+  // undo entry is only reachable through this panel.
+  let applying = false;
+  let announcedApplying = false;
   const feedback = document.createElement('label');
   feedback.className = 'feedback';
   feedback.hidden = true;
@@ -352,13 +363,14 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
   feedback.append(feedbackBox, feedbackText);
   const syncButtons = () => {
     if (reanalyze) {
-      reanalyze.disabled = busy;
+      reanalyze.disabled = busy || applying;
       reanalyze.textContent = busy ? '分析中…' : 'AI で分析';
     }
-    if (expand) expand.disabled = busy;
-    cancel.disabled = busy;
-    apply.disabled = busy || !hasOk;
-    feedbackBox.disabled = busy;
+    if (expand) expand.disabled = busy || applying;
+    cancel.disabled = busy || applying;
+    apply.disabled = busy || applying || !hasOk;
+    apply.textContent = applying ? '入力中…' : '入力する';
+    feedbackBox.disabled = busy || applying;
     feedback.hidden = !(reanalyze && reanalyzed);
     list.setAttribute('aria-busy', busy ? 'true' : 'false');
     // Announce only on busy transitions: setRows() also calls syncButtons,
@@ -366,6 +378,13 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
     if (busy !== announcedBusy) {
       announcedBusy = busy;
       status.textContent = busy ? '分析中…' : '';
+    }
+    // The applying wait rides the same live region with its own transition
+    // guard: reanalysis (busy) cannot start while applying, and setRows
+    // during the wait must not re-announce either.
+    if (applying !== announcedApplying) {
+      announcedApplying = applying;
+      status.textContent = applying ? '入力中…' : '';
     }
   };
   const actions = document.createElement('div');
@@ -429,6 +448,13 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
     busy = v;
     syncButtons();
   };
+  // The apply-wait lock. The close veto rides the same flag: mountPanel
+  // consults it on every close attempt, so Escape and external closes stay
+  // inert until the transaction resolves into the panel.
+  const setApplying = (v: boolean) => {
+    applying = v;
+    syncButtons();
+  };
   if (onReanalyze) {
     reanalyze!.addEventListener('click', () => {
       if (busy) return;
@@ -460,7 +486,11 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
   mounted = mountPanel(
     (_host, root) => { root.append(style, panel); },
     () => opts.onCancel(),
-    { accessibleName: '入力内容の確認', focus: 'primary' },
+    // While the apply transaction is pending, dismissal must not orphan it:
+    // the wait resolves into this panel (result display or undo), so close
+    // attempts are refused until setApplying(false). `applying` is declared
+    // above and only read on user interaction — never during construction.
+    { accessibleName: '入力内容の確認', focus: 'primary', canClose: () => !applying },
   );
   const setAddressId = (id: string): void => {
     if (addressSelect) addressSelect.value = id;
@@ -566,5 +596,5 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
     done.focus();
   };
 
-  return { setRows, setAddressId, showResult, showUndoResult, close: () => mounted.close(), getApplyPoint, getHost: () => mounted.host };
+  return { setRows, setAddressId, showResult, showUndoResult, setApplying, close: () => mounted.close(), getApplyPoint, getHost: () => mounted.host };
 }
