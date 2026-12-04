@@ -1,7 +1,7 @@
 import type { Category, FieldMeta } from '../core/types';
 import type { AiStatusInfo } from '../ai/types';
 import type { ClassifyFailure } from '../core/classifier-failures';
-import { aiDownloadRequest, aiStatusRequest, aiTestRequest, parseAuditClearResponse, parseStatusResponse, parseTestResponse, type TestResponse } from '../messages';
+import { aiDownloadRequest, aiStatusRequest, aiTestRequest, auditClearRequest, parseAuditClearResponse, parseStatusResponse, parseTestResponse, type TestResponse } from '../messages';
 import { TRANSFER_CHUNK_TIMEOUT_MS, TRANSFER_STATUS_TIMEOUT_MS, TRANSFER_TOTAL_TIMEOUT_MS } from './transfer-contract';
 import { send } from './classify-transport';
 import { sendWithTimeout } from './timed-call';
@@ -43,7 +43,7 @@ export async function requestDownloadViaBackground(timeoutMs = DOWNLOAD_TIMEOUT_
 // Delegates the settings-page delete to the background AuditStore so record and
 // clear share one write queue; ok:false and a stalled reply both report failure.
 export async function clearAuditViaBackground(timeoutMs = CLEAR_TIMEOUT_MS): Promise<boolean> {
-  return (await callBackground({ type: 'audit-clear' }, timeoutMs, parseAuditClearResponse))?.ok === true;
+  return (await callBackground(auditClearRequest(), timeoutMs, parseAuditClearResponse))?.ok === true;
 }
 
 export class BackgroundClassifier implements CappedClassifier {

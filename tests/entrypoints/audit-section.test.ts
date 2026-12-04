@@ -164,7 +164,7 @@ describe('audit section: default deps', () => {
     expect(root.textContent).toContain('ログは 1 件あります。');
     [...root.querySelectorAll('button')][1]!.click();
     await flush();
-    expect(send).toHaveBeenCalledWith({ type: 'audit-clear' });
+    expect(send).toHaveBeenCalledWith({ type: 'audit-clear', v: 1 });
     expect(AUDIT_KEY in store).toBe(false);
     expect(root.textContent).toContain('ログはありません。');
   });
@@ -182,6 +182,6 @@ describe('audit section: default deps', () => {
     await flush();
     expect(root.textContent).toContain('ログを削除できませんでした。');
     expect(root.querySelectorAll('.audit-list > details')).toHaveLength(1);
-    expect(send).toHaveBeenCalledWith({ type: 'audit-clear' });
+    expect(send).toHaveBeenCalledWith({ type: 'audit-clear', v: 1 });
   });
 });

@@ -104,3 +104,4 @@ grep -rn "deprecated" src/llm/background-gateway.ts
 - ドキュメント: AGENTS.md のアーキテクチャ節 (69-71 行目) を確認。handleMessage の役割記述は現状と一致しており、修正不要だった。
 - ロールバック: wire codec (`src/messages.ts`) と受容側は不変の配線変更のみのため、`git revert` 1 回で完結する。PR 説明にその旨を明記すること。
 - 範囲外として残したもの: `src/llm/background-gateway.ts` の `clearAuditViaBackground` が送る `{ type: 'audit-clear' }` は生送信 (version なし) のままである。概要の「本番 3 箇所」は content.ts の open-options を指すため本 PBI のスコープ外だが、「version なし送信 0 件」の観点では残存 1 件。既存 builder `auditClearRequest()` への 1 行置換で解消するため後続タスクを推奨。
+- レビュー裁定により、上記の監査クリア送信は本 PBI に折り込み済み (`clearAuditViaBackground` を既存 builder `auditClearRequest()` 経由に統一、wire pin 2 件も `{ type: 'audit-clear', v: 1 }` に更新、受容側の legacy 許容は不変)。

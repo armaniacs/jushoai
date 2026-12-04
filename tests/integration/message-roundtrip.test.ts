@@ -56,6 +56,9 @@ const setup = async () => {
     },
   });
   vi.stubGlobal('defineBackground', (fn: () => void) => fn());
+  // The background listener is imported once against the first chrome stub, but
+  // its deps resolve the chrome global at call time, so later tests' fresh
+  // stubs are the ones actually exercised.
   if (!loaded) {
     await import('../../src/entrypoints/background');
     loaded = true;
