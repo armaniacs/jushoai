@@ -20,8 +20,9 @@ export const WEBSITE = /website|web.?site|(^|[^a-z])url([^a-z]|$)/;
 // Site search box exclusion names (exact-match list). Only fields with
 // empty label and nearby and type text/search are targeted. Derived names
 // (companyEmail etc.) never match. placeholder is not in the empty condition
-// because search boxes carry it too (Search, Keyword input, etc.). The
-// comparison goes through norm, so uppercase and fullwidth Q are also caught.
+// because search boxes carry it too (Search, Keyword input, etc.).
+// The comparison goes through norm, so uppercase and fullwidth Q are
+// also caught.
 const SEARCH_BOX_NAME: ReadonlySet<string> = new Set(['q', 'query', 'keyword', 'kw', 's']);
 export const isSearchBox = (m: FieldMeta): boolean =>
   (m.type === 'text' || m.type === 'search')

@@ -16,8 +16,8 @@ export const EXCLUDE = /company|corp|organi[sz]ation|会社|法人|部署|役職
 // and keep the plain EXCLUDE behavior. Other office words (役職/店舗/
 // 法人種別) are not relaxed either.
 // 複合ラベルは分解しない (誤注入より不注入): a 会社名・部署名 joint reads
-// as either, so the joint stays out instead of decomposing. The
-// officeField gate and the DISPATCH extra gates share this one
+// as either, so the joint stays out instead of decomposing.
+// The officeField gate and the DISPATCH extra gates share this one
 // condition. 応募/申込団体名
 // (応募団体名・申込団体名) is the applicant-side organization, not a company
 // profile fill target, so it is excluded via the negative lookbehinds
@@ -72,9 +72,8 @@ export const hasOwnDeptName = (own: string): boolean =>
 // legend-only 役職 shape (tokyu-tenant job) stays unknown.
 const JOB_OFFICE = /役職/;
 // The company-word half reads COMPANY_WORD itself (single vocabulary
-// owner), so
-// the next company-word addition keeps this job-title joint guard in sync;
-// 部署 is the department-word half kept alongside it.
+// owner), so the next company-word addition keeps this job-title
+// joint guard in sync; 部署 is the department-word half kept alongside it.
 const hasCompoundJobJoint = (own: string): boolean =>
   /役職/.test(own) && (COMPANY_WORD.test(own) || /部署/.test(own));
 export const jobOfficeEligible = (own: string): boolean =>
@@ -125,9 +124,8 @@ export const isCompanyByName = (m: FieldMeta): boolean =>
 // composition in classify-rules.ts owns the overall order.
 export const officeEntries: readonly MatcherEntry[] = [
   // 会社名・会社部署 follow the same standalone-field pattern as
-  // school/department (the field's own 0.7 beats a shared heading's
-  // 0.65). The
-  // own-side relaxation boundary lives in one place, officeEligible; the
+  // school/department (the field's own 0.7 beats a shared heading's 0.65).
+  // The own-side relaxation boundary lives in one place, officeEligible; the
   // legend-side in officeLegendEligible (no own office-word requirement, and
   // fields with own words never flow to the legend side).
   // 会社名フリガナ is a terminal category (returned directly by

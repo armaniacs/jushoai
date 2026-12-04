@@ -27,8 +27,8 @@ const ADDRESS_BLANK_KEYS = OPTIONS_ADDRESS_FIELDS.filter((f) => f.key !== 'label
 // out because a card with only its default label still counts as blank.
 export { PROFILE_BLANK_KEYS, ADDRESS_BLANK_KEYS };
 
-// Whether prefecture counts toward blankness is a required caller choice
-//, not a default: the import path passes
+// Whether prefecture counts toward blankness is a required caller choice,
+// not a default: the import path passes
 // { includePrefecture: false } (selectImportTargets below) and the trial fill
 // passes { includePrefecture: true } (applyTrialSampleToAddress in
 // options/main.ts). Unifying the two is out of scope pending a separate

@@ -61,3 +61,23 @@ describe/it 名内のタスク ID トークンを tests/ 全体で数えた結�
 - `src/` 105 ファイル (コメントのみ)
 - `tests/core/classify-rules.test.ts` (describe 名 2 行)
 - `pbi/2026-11-21-249-chore-review-convention-alignment.md` (受け入れ基準・DoD 更新、実装記録追加)
+
+## Fix wave 2 (折り返し残りの仕上げ)
+
+1 波で見落とした孤立フラグメント 5 件を修正した (意味境界での再折り返し・理由の保持・英文の自然化・80 字以内)。対象:
+
+1. `src/core/import-targets.ts:31` — トークン剥がし由来の `//,` (コメント開始直後のカンマ) を文の構造に戻した (`required caller choice,` / `not a default:` で 2 行に自然な折り返し)
+2. `src/core/classify-vocab-office.ts:75` — `(single vocabulary / owner), so` を縦に割っていた孤立行 `// owner), so` を解消し、3 行に再配置
+3. `src/core/classify-vocab-office.ts:129` — 文末尾と冠詞だけの孤立行 `// 0.65). The` を解消 (`0.65).` を前行に寄せ、`The own-side ...` で新行開始)
+4. `src/core/classify-vocab-office.ts:19` — 行末の吊り冠詞 `…decomposing. The` を `The officeField gate ...` の行頭移動で解消
+5. `src/core/classify-vocab-misc.ts:23` — 行末の吊り冠詞 `…etc.). The` を `The comparison ...` の行頭移動で解消
+
+### 検証
+
+| コマンド | 結果 |
+|---|---|
+| `npx oxlint --deny-warnings` | **exit 0** (エラー・警告 0) |
+| `npx vitest run tests/core/classify-rules.test.ts tests/core/classify-once.test.ts tests/core/classify-dispatch-parity.test.ts tests/core/import-targets.test.ts` | **4 ファイル 376 passed** (661ms) |
+
+- 対象モジュール (`classify-vocab-office.ts` / `classify-vocab-misc.ts`) を直接 import するテストは存在せず、最近接のカバーは `classify-rules.ts` 経由の上記 3 ファイル + `import-targets.test.ts` とした
+- 差分行は全てコメント行であることを diff で確認済み (3 ファイル / +11 −12 行、コード無変更)
