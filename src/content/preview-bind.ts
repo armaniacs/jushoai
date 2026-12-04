@@ -1,4 +1,3 @@
-import type { createFillSession } from '../content-session';
 import { buildPartialIssueUrl, FEEDBACK_REPO } from '../feedback/issue-url';
 import { hintForButton } from '../ai/failure-text';
 import { changedRows } from '../core/site-approval';
@@ -7,11 +6,10 @@ import type { Address, PersonRole, Profile } from '../core/types';
 import type { ClassifyFailure } from '../core/classifier-failures';
 import type { ButtonHandle } from '../ui/button';
 import { hasRoleSelect, showPreview, type PreviewHandle, type PreviewRow } from '../ui/preview';
-
-export type FillSession = ReturnType<typeof createFillSession>;
+import type { FillFlow } from './fill-flow';
 
 export interface PreviewBindInput {
-  session: FillSession;
+  session: FillFlow;
   button: ButtonHandle;
   rows: PreviewRow[];
   addresses: Address[];
@@ -25,18 +23,18 @@ export interface PreviewBindInput {
   // Called with the reanalysis failure reason (if any) so the caller can
   // keep the badge guide failure-aware; the button hint is still shown here.
   onFailure?(reason: ClassifyFailure | null): void;
-  // PBI-138: the preview's 分類を直す flow. The handler opens the chooser, runs
+  // the preview's 分類を直す flow. The handler opens the chooser, runs
   // the correction through the session and decides whether the site learns it.
   onFix?(fieldId: string, label: string, preview: PreviewHandle): void | Promise<void>;
-  // PBI-128: a matching per-site approval record shortens the preview to the
+  // a matching per-site approval record shortens the preview to the
   // changed rows; the record save runs after a successful apply.
   approval?: ApprovalRecord | null;
   // Post-apply writes (recordApproval/recordAssignment/onApplied) ride the
-  // FillFlow transaction (PBI-178); this view only shortens rows via approval.
+  // FillFlow transaction; this view only shortens rows via approval.
 }
 
-// Preview wiring extracted from the entrypoint run() (PBI-64): reanalysis,
-// profile/address switching, apply (with the PBI-55 result mode), and cancel.
+// Preview wiring extracted from the entrypoint run(): reanalysis,
+// profile/address switching, apply (with the result mode), and cancel.
 // run() keeps classification, the panel-open decision, and the exclusion
 // guard; everything after showPreview lives here. Behavior is unchanged —
 // this is a move, verified by the existing E2E suite.
@@ -65,7 +63,7 @@ export function bindPreview(input: PreviewBindInput): PreviewHandle {
     return input.rows;
   };
   const rows = rowsWithRoleDefaults();
-  // PBI-128: a matching approval collapses the unchanged rows into one muted
+  // a matching approval collapses the unchanged rows into one muted
   // line. The plan itself is untouched — the apply still injects the full
   // plan; only the view shortens.
   const shortRows = (): PreviewRow[] => {
@@ -89,7 +87,18 @@ export function bindPreview(input: PreviewBindInput): PreviewHandle {
   // teardown reads the `preview` declared below, which stays in the temporal
   // dead zone until showPreview returns. Safe only because every callback
   // fires on user interaction, never synchronously during construction.
+  let closed = false;
+  // One apply transaction at a time: a second 適用 click while a cascade plan
+  // is still waiting would run a second fill against the same fields.
+  let applying = false;
   const teardown = (): void => {
+    // A pending apply must resolve into the open panel: its undo history is
+    // only reachable through the panel it was approved in, so every dismissal
+    // (cancel button, Escape, external close) stays inert during the wait.
+    // The panel view refuses closes at the same time (setApplying below);
+    // this guard keeps the bookkeeping (closed/onClosed) consistent with it.
+    if (applying) return;
+    closed = true;
     preview.close();
     input.onClosed();
   };
@@ -128,59 +137,91 @@ export function bindPreview(input: PreviewBindInput): PreviewHandle {
       : undefined,
     onExpandAll: input.approval ? () => preview.setRows(rows) : undefined,
     onApply: (sendFeedback, approvedAbbrevs) => {
-      // Dumb view (PBI-178): the FillFlow transaction owns the whole apply
+      // Dumb view: the FillFlow transaction owns the whole apply
       // order (consent→…→banner＋承認/割当/guest後処理). This side only
       // digests the result — abort reason, banner, then result/teardown.
-      // The abbreviation approvals (PBI-122) ride the same call: only rows
+      // The abbreviation approvals ride the same call: only rows
       // the user explicitly checked in the preview promote into the fill plan.
-      const result = session.apply(sendFeedback, preview, approvedAbbrevs);
-      if (!result.applied) {
-        button.showError({ kind: 'transient', text: result.reason });
-        return;
+      // The transaction is async (a cascade plan waits for the child's
+      // options), so re-entry is blocked while one runs and the panel locks
+      // itself for the wait: dismissal is inert and the apply button shows
+      // 入力中…, so the transaction always resolves into the open panel and
+      // its undo entry stays reachable.
+      // The main-loop fills happen synchronously inside apply, before the
+      // first await, so the consent check's timing is unchanged.
+      if (applying) return;
+      applying = true;
+      preview.setApplying(true);
+      try {
+        void session.apply({ sendFeedback, panel: preview, approvedAbbrevs })
+          .then((result) => {
+            applying = false;
+            preview.setApplying(false);
+            // Defense only: dismissal is inert while applying, so `closed`
+            // cannot be set between the click and this resolution.
+            if (closed) return;
+            if (!result.applied) {
+              button.showError({ kind: 'transient', text: result.reason });
+              return;
+            }
+            // The banner arrives with its kind; this side only displays it.
+            if (result.display.banner) button.showError(result.display.banner);
+            // a partial apply (not everything filled) keeps the preview
+            // open in result mode with a one-click breakdown report; a
+            // clean apply with undo history also keeps it open so 元に戻す is
+            // reachable right after the injection. The banner above still fires
+            // for true runtime failures independently of this view.
+            const undoCount = session.undoCount;
+            if (result.summary.filled < result.summary.total || undoCount > 0) {
+              const ctx = input.feedbackContext();
+              const onReport = () => {
+                input.openFeedbackUrl(buildPartialIssueUrl(
+                  FEEDBACK_REPO,
+                  {
+                    pageHref: ctx.pageHref,
+                    provider: ctx.provider,
+                    version: ctx.version,
+                    filled: result.summary.filled,
+                    unapplied: result.summary.unapplied,
+                    total: result.summary.total,
+                    byResult: result.summary.byResult,
+                  },
+                ));
+                teardown();
+              };
+              preview.showResult(
+                result.summary,
+                onReport,
+                undoCount > 0
+                  ? {
+                      count: undoCount,
+                      onUndo: () => {
+                        // One-shot: the session consumes the entries. The view
+                        // swaps to the undo confirmation from here.
+                        const r = session.undoLast();
+                        preview.showUndoResult(r?.restored.length ?? 0, r?.skipped.length ?? 0);
+                      },
+                    }
+                  : undefined,
+              );
+              return;
+            }
+            teardown();
+          })
+          .catch((e) => {
+            // Same surface as the sync path's throw reaching the click handler:
+            // the console keeps it, the panel stays open for retry.
+            applying = false;
+            preview.setApplying(false);
+            console.debug('[JushoAI] apply failed', e);
+          });
+      } catch (e) {
+        // A synchronous failure of session.apply itself must not leave the
+        // lock engaged: the view would veto every close forever.
+        applying = false;
+        preview.setApplying(false);
+        throw e;
       }
-      // The banner arrives with its kind; this side only displays it.
-      if (result.display.banner) button.showError(result.display.banner);
-      // PBI-55: a partial apply (not everything filled) keeps the preview
-      // open in result mode with a one-click breakdown report; PBI-132: a
-      // clean apply with undo history also keeps it open so 元に戻す is
-      // reachable right after the injection. The banner above still fires
-      // for true runtime failures independently of this view.
-      const undoCount = session.undoCount;
-      if (result.summary.filled < result.summary.total || undoCount > 0) {
-        const ctx = input.feedbackContext();
-        const onReport = () => {
-          input.openFeedbackUrl(buildPartialIssueUrl(
-            FEEDBACK_REPO,
-            {
-              pageHref: ctx.pageHref,
-              provider: ctx.provider,
-              version: ctx.version,
-              filled: result.summary.filled,
-              unapplied: result.summary.unapplied,
-              total: result.summary.total,
-              byResult: result.summary.byResult,
-            },
-          ));
-          teardown();
-        };
-        preview.showResult(
-          result.summary,
-          onReport,
-          undoCount > 0
-            ? {
-                count: undoCount,
-                onUndo: () => {
-                  // One-shot: the session consumes the entries. The view
-                  // swaps to the undo confirmation from here.
-                  const r = session.undoLast();
-                  preview.showUndoResult(r?.restored.length ?? 0, r?.skipped.length ?? 0);
-                },
-              }
-            : undefined,
-        );
-        return;
-      }
-      teardown();
     },
     // Re-entrant by design: preview.close() fires the panel onClose, which
     // is this onCancel, which calls preview.close() again. The chain always

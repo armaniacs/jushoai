@@ -1,4 +1,4 @@
-// Re-export shim over NoticeCenter (PBI-189): floating-notice behavior
+// Re-export shim over NoticeCenter: floating-notice behavior
 // (slots, lifetime table, replacement token, timers, guide visibility) all
 // lives in notice-center.ts. This module stays only so older import paths
 // keep resolving; new code imports from './notice-center' directly. DOM

@@ -12,9 +12,9 @@ export interface FormCandidate {
 const MIN_CONTROLS = 3;
 const MIN_CLASSIFIED = 2;
 // Anchor preference is deliberately narrower than the scan set (scan-fields
-// TEXT_TYPES, which includes date since PBI-118): a date picker is not where
+// TEXT_TYPES, which includes date): a date picker is not where
 // a person starts filling in, so date fields do not win the anchor. They are
-// still scanned, still filled, and still blockers (PBI-161).
+// still scanned, still filled, and still blockers.
 const ANCHOR_TEXT_TYPES = new Set(['text', 'email', 'tel', 'search']);
 
 // classifyField is pure over the meta snapshot (it never reads meta.value),

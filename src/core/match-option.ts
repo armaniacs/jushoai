@@ -1,16 +1,17 @@
 import { matchDecadeOption, matchEraOption, matchNumberOption } from './eras';
 import { matchGenderOption } from './genders';
-import { clean } from './literals';
+import { optionText } from './literals';
 import { matchPrefectureOption } from './prefectures';
 import type { Category, SelectOption } from './types';
 
-// School names, grades, and juku names carry no canonical code table, so only
-// an exact option resolves (text first, then value). Near-miss notations stay
-// warn-no-option rather than filling a wrong target.
+// School names, grades, juku names, and cities carry no canonical code table,
+// so only an exact option resolves (folded text first, then value). The fold
+// (optionText: NFKC, whitespace collapse, case) keeps near-miss notations on
+// warn-no-option while absorbing width/spacing/case drift (表記ゆれ).
 function matchExactOption(options: SelectOption[], raw: string): SelectOption | null {
-  const t = clean(raw);
+  const t = optionText(raw);
   if (!t) return null;
-  return options.find((o) => clean(o.text) === t) ?? options.find((o) => clean(o.value) === t) ?? null;
+  return options.find((o) => optionText(o.text) === t) ?? options.find((o) => optionText(o.value) === t) ?? null;
 }
 
 // Single owner of "resolve a stored value to a select/radio option". Callers
@@ -21,6 +22,7 @@ function matchExactOption(options: SelectOption[], raw: string): SelectOption | 
 export function matchOption(category: Category, options: SelectOption[], raw: string): SelectOption | null {
   switch (category) {
     case 'prefecture': return matchPrefectureOption(options, raw);
+    case 'city': return matchExactOption(options, raw);
     case 'birthEra': return matchEraOption(options, raw);
     case 'gender': return matchGenderOption(options, raw);
     case 'ageDecade': return matchDecadeOption(options, raw);

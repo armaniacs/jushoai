@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { StorageReadError, StorageSaveError, isQuotaExceededError, isReady, loadBackupMeta, loadData, loadLastUsed, migrateData, parseBackupMeta, resolveAddressId, resolveLastId, saveBackupMeta, saveData, saveImported, saveLastUsed } from '../src/storage';
 import { exportTransferFile, importTransferFile } from '../src/transfer';
-import { EMPTY_ADDRESS, EMPTY_PROFILE, type StoredData } from '../src/core/types';
+import { buildPlan } from '../src/core/planner';
+import { EMPTY_ADDRESS, EMPTY_PROFILE, type Item, type StoredData } from '../src/core/types';
+import { makeMeta } from './helpers';
 
 let store: Record<string, unknown>;
 let uuid = 0;
@@ -160,6 +162,53 @@ describe('migrateData', () => {
       expect(out.addresses[1]?.id).toBe('a2');
       expect(out.addresses[1]?.profileId).toBe('');
     });
+  });
+});
+
+// Old profiles must land as 本人 (self): the role feature keeps no role state
+// on Profile (role is judged per-run from field text), so a pre-role store
+// needs no role migration. The exact-shape loads below pin that nothing
+// role-related is added or dropped at the load boundary, and the plan legs
+// pin that the loaded profiles still drive the self default path with the
+// same row shape the pre-role builds produced (no role provenance).
+describe('pre-role profiles ride the self path', () => {
+  const legacyItem = (category: Item['cls']['category'], id: string): Item => ({
+    meta: makeMeta({ id }),
+    cls: { category, confidence: 0.8, source: 'rule' },
+  });
+
+  it('loads a pre-lists single profile as a self-riding profile', () => {
+    const out = migrateData({ profile: { lastName: '山田' }, addresses: [] });
+    expect(out.profiles[0]).toEqual({
+      ...EMPTY_PROFILE, id: out.profiles[0]!.id, label: 'メイン', lastName: '山田',
+    });
+    const plan = buildPlan([legacyItem('lastName', 'f1')], { profile: out.profiles[0]!, address: null });
+    expect(plan.map((p) => p.value)).toEqual(['山田']);
+    for (const p of plan) {
+      expect('role' in p).toBe(false);
+      expect('profileId' in p).toBe(false);
+    }
+  });
+
+  it('loads a lists-era profile with values intact and plans it as 本人', () => {
+    const out = migrateData({
+      profiles: [{ id: 'p1', label: '本人', lastName: '山田', firstName: '太郎' }],
+      addresses: [],
+    });
+    // Exact template equality: no role-shaped key exists on the loaded
+    // profile and every persisted value survives the load boundary.
+    expect(out.profiles[0]).toEqual({
+      ...EMPTY_PROFILE, id: 'p1', label: '本人', lastName: '山田', firstName: '太郎',
+    });
+    const plan = buildPlan(
+      [legacyItem('lastName', 'f1'), legacyItem('fullName', 'f2')],
+      { profile: out.profiles[0]!, address: null },
+    );
+    expect(plan.map((p) => p.value)).toEqual(['山田', '山田 太郎']);
+    for (const p of plan) {
+      expect('role' in p).toBe(false);
+      expect('profileId' in p).toBe(false);
+    }
   });
 });
 

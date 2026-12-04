@@ -1,4 +1,4 @@
-// Field catalog (PBI-158): the single vocabulary table for the Profile and
+// Field catalog: the single vocabulary table for the Profile and
 // Address inputs that the options cards and the guest panel both render.
 // key → label → placeholder → input type used to be copied into both UIs and
 // the kana label difference could not be told apart from a one-sided update

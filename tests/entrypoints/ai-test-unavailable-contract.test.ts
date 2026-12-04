@@ -25,6 +25,8 @@ function depsFor(lm: LanguageModelStatic | null): HandlerDeps {
     registry,
     loadSettings: async () => ({ ...DEFAULT_AI_SETTINGS, provider: 'built-in' as const, hasKey: { openai: false, gemini: false } }),
     loadSecrets: async () => ({}),
+    openOptionsPage: () => {},
+    clearAudit: async () => {},
   };
 }
 

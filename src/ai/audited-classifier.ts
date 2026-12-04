@@ -21,7 +21,7 @@ export interface AttemptTrace {
 export interface ClassifyAttempt extends AttemptOutcome {
   map: Map<string, Category>;
   // Same reason the seam carries, so trace-carrying adapters stay behind the
-  // unified attempt seam (PBI-42): callers read failureReason without unwrapping
+  // unified attempt seam: callers read failureReason without unwrapping
   // the trace, and classify() still rethrows error to preserve its contract.
   failureReason: string | null;
   trace: AttemptTrace;

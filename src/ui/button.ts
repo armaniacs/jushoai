@@ -4,9 +4,9 @@ import { createShadowHost } from './host';
 import { computePlacement, MARGIN, type Rect } from './position';
 import { badgeLabel } from './status-label';
 
-// Banner kinds (PBI-152): the timer behavior rides the kind, never the
-// wording. 'partial' banners persist until the next setStatus (PBI-08:
-// 部分適用は畳まず残す), 'transient' ones restore the last status after 4s.
+// Banner kinds: the timer behavior rides the kind, never the
+// wording. 'partial' banners persist until the next setStatus
+// (部分適用は畳まず残す), 'transient' ones restore the last status after 4s.
 // The text is free wording — no caller may sniff it.
 export type BannerKind = 'partial' | 'transient';
 
@@ -20,7 +20,7 @@ export interface ButtonHandle {
   showError(notice: BannerNotice): void;
   /**
    * Recompute the position. The blocker rects in document coordinates
-   * (PBI-161) may be passed with the call; they are kept for the follow-up
+   * may be passed with the call; they are kept for the follow-up
    * repositions that viewport tracking triggers. Passing them here keeps the
    * avoid update and the recompute on one call, so no caller can update one
    * and forget the other.
@@ -31,7 +31,7 @@ export interface ButtonHandle {
 
 const INITIAL: AiStatusInfo = { status: 'unavailable', provider: 'none' };
 
-// PBI-163: a pointer gesture below this distance is a click, not a drag —
+// a pointer gesture below this distance is a click, not a drag —
 // tiny jitter must not swallow the button press.
 const DRAG_THRESHOLD = 4;
 const KEY_STEP = 16;
@@ -43,9 +43,9 @@ const BANNER_FALLBACK = { width: 220, height: 32 };
 
 const CSS = `
   :host {
-    /* PBI-209: banner tokens. The banner has its own shadow root (no
+    /* banner tokens. The banner has its own shadow root (no
        OVERLAY_CSS), so the tokens and the dark override live here. Light
-       defaults keep the PBI-162 colors; the dark resting background
+       defaults keep the original colors; the dark resting background
        rgba(28, 45, 100, 0.9) blends over a white page (the worst case for
        white text) to rgb(51, 66, 116) - 9.7:1 against the white text, WCAG
        AA (4.5:1) - and over black to 13.9:1. The active state #1e3a8a
@@ -66,16 +66,16 @@ const CSS = `
   }
   .wrap { all: initial; display: inline-flex; gap: 8px; align-items: center; position: relative;
     font: 600 13px/1 system-ui, sans-serif; color: var(--jushoai-banner-fg);
-    /* PBI-162: the banner background stays translucent so a field it still
-       covers remains readable (the placement, PBI-161, cannot always find a
+    /* the banner background stays translucent so a field it still
+       covers remains readable (the placement cannot always find a
        collision-free spot). 0.9 keeps the page visible through the banner
        while the blended background over a white form measures 5.0:1 against
        the white text - WCAG AA (4.5:1). Text and badge keep full opacity;
        hover, focus and active restore the opaque banner for reading and
-       clicking. The color rides --jushoai-banner-bg (PBI-209). */
+       clicking. The color rides --jushoai-banner-bg. */
     background: var(--jushoai-banner-bg);
     padding: 8px 12px; border-radius: 6px; box-shadow: 0 2px 6px rgba(0,0,0,.25);
-    /* PBI-163: the banner is draggable — the grab cursor and touch-action
+    /* the banner is draggable — the grab cursor and touch-action
        keep the gesture from scrolling the page or reading as a dead zone. */
     touch-action: none; cursor: grab; }
   .wrap:hover, .wrap:focus-within, .wrap:active { background: var(--jushoai-banner-bg-active); }
@@ -137,7 +137,7 @@ export function mountButton(
   const badge = document.createElement('button');
   badge.type = 'button';
   badge.className = 'badge';
-  // PBI-163: the drag affordance must reach assistive technology — the title
+  // the drag affordance must reach assistive technology — the title
   // tooltip is hover-only. A visually-hidden hint, referenced through
   // aria-describedby from both buttons, announces the drag and the keyboard
   // path.
@@ -149,7 +149,7 @@ export function mountButton(
   badge.setAttribute('aria-describedby', hint.id);
   wrap.append(button, badge, hint);
   wrap.title = 'ドラッグで移動できます';
-  // PBI-163: a drag that ends on the banner consumes the click that follows,
+  // a drag that ends on the banner consumes the click that follows,
   // so moving the banner never starts the fill flow.
   button.addEventListener('click', (e) => {
     if (suppressClick) {
@@ -264,13 +264,13 @@ export function mountButton(
   let lastInfo: AiStatusInfo = INITIAL;
   let statusKnown = false;
   let errorTimer: number | undefined;
-  // Blockers cached in document coordinates at scan time (PBI-161); converted
+  // Blockers cached in document coordinates at scan time; converted
   // to viewport space at reposition time, so a scroll never needs a fresh
   // sweep. hasPosition tracks whether a position has been written: the first
   // render must place the button somewhere even if nothing is clear.
   let avoidRects: Rect[] = [];
   let hasPosition = false;
-  // PBI-163: the manual position wins once the user places the banner. Reset
+  // the manual position wins once the user places the banner. Reset
   // only on destroy — a mounted banner has no re-show path.
   let manual = false;
   let dragging = false;
@@ -302,14 +302,14 @@ export function mountButton(
         errorTimer = window.setTimeout(() => handle.setStatus(lastInfo), 4000);
       }
       // kind='partial' sets no timer: the banner stays as displayed until the
-      // next setStatus (PBI-08), with the badge click reapply path
+      // next setStatus, with the badge click reapply path
       // (onBadgeClick) untouched. Transient errors restore after 4s. The kind
-      // arrives as a type, so the wording is never sniffed here (PBI-152).
+      // arrives as a type, so the wording is never sniffed here.
       handle.reposition();
     },
     reposition(avoid?: Rect[]) {
       if (avoid) avoidRects = avoid;
-      // PBI-163: a user-placed position wins — the anchor-based recompute
+      // a user-placed position wins — the anchor-based recompute
       // must not overwrite it (scroll, resize and status changes included).
       // A resized or DevTools-docked viewport can still leave the written
       // position outside reach, so the manual position is kept but clamped
@@ -347,9 +347,9 @@ export function mountButton(
         avoid: blockers,
       });
       // No collision-free candidate: keep the last good position instead of
-      // writing an overlapping one (PBI-161). The first render has no last
+      // writing an overlapping one. The first render has no last
       // position, so it writes the best-effort placement and the translucent
-      // banner (PBI-162) mitigates the residual overlap.
+      // banner mitigates the residual overlap.
       if (!pos.clear && hasPosition) return;
       // The host reset uses `all: initial !important`, which expands to
       // `top: initial !important` / `left: initial !important`. Plain inline
@@ -357,7 +357,7 @@ export function mountButton(
       // (same-priority important declarations resolve by source order).
       // moveHostTo clamps the write into the viewport, so a form whose bottom
       // edge sits at the viewport end cannot fling the banner below the fold
-      // (PBI-161 scenario 3: the banner stays on screen).
+      // (the banner stays on screen).
       moveHostTo(pos.top, pos.left);
       hasPosition = true;
     },

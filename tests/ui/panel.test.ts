@@ -40,4 +40,25 @@ describe('mountPanel', () => {
     expect(onClose).not.toHaveBeenCalled();
     panel.close();
   });
+
+  it('keeps the panel open while canClose vetoes and closes once it lifts', () => {
+    const onClose = vi.fn();
+    let closable = false;
+    const panel = mountPanel(() => {}, onClose, { canClose: () => closable });
+    // Programmatic close rides the veto: the panel stays mounted and the
+    // close bookkeeping does not run.
+    panel.close();
+    expect(document.body.contains(panel.host)).toBe(true);
+    expect(onClose).not.toHaveBeenCalled();
+    // Escape rides the same veto (attachEscapeClose calls handle.close()).
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(document.body.contains(panel.host)).toBe(true);
+    expect(onClose).not.toHaveBeenCalled();
+    // Once the veto lifts, both close attempts would work; the panel closes
+    // exactly once.
+    closable = true;
+    panel.close();
+    expect(document.body.contains(panel.host)).toBe(false);
+    expect(onClose).toHaveBeenCalledOnce();
+  });
 });

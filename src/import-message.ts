@@ -1,4 +1,4 @@
-// Import draft message (PBI-127): chrome-free shape shared by the options page
+// Import draft message: chrome-free shape shared by the options page
 // (sender) and the content script (receiver). The reply carries only the
 // page's own filled values and travels over chrome.tabs.sendMessage — it never
 // leaves the device.

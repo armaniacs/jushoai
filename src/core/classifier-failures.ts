@@ -28,7 +28,7 @@ export const FALLBACK_CLASSIFY_FAILURE = 'bad-response' as const;
 export const isTestFailure = (v: unknown): v is TestFailure => includesLiteral(TEST_FAILURES, v);
 export const isClassifyFailure = (v: unknown): v is ClassifyFailure => includesLiteral(CLASSIFY_FAILURES, v);
 
-// Seam-boundary guard for failureReason (review #5): the reason travels as a
+// Seam-boundary guard for failureReason: the reason travels as a
 // string on AttemptOutcome, so a future adapter could hand back a
 // non-vocabulary string that would crash the hint lookup
 // (AI_FAILURE_TEXT[reason].hint). Fold unknown reasons to 'bad-response' —

@@ -1,4 +1,4 @@
-// Guest message (PBI-144): chrome-free shape shared by the popup (sender) and
+// Guest message: chrome-free shape shared by the popup (sender) and
 // the content script (receiver). The guest values themselves never cross a
 // message: the popup only asks the tab to open the entry panel, and the typed
 // values stay in the content script's memory.

@@ -1,4 +1,4 @@
-// Import apply (PBI-127): the normalize/validate step the import draft must
+// Import apply: the normalize/validate step the import draft must
 // pass before it becomes a form draft. The draft rides the existing validators
 // — a field is taken only when its value introduces no validation error
 // beyond the baseline the form already reports (BDD: JushoAIの正規化・
@@ -72,7 +72,7 @@ export interface ImportTargets {
 
 // The state update after a page import. A failed import (taken === 0) leaves
 // the card composition untouched — the guard runs before any state change, so
-// a forked new card is never added for an import that took nothing (PBI-147).
+// a forked new card is never added for an import that took nothing.
 // Caller contract: blankProfile/blankAddress false imply profiles[0] /
 // addresses[0] exist — guaranteed by the selectImportTargets return value
 // (the single construction site of ImportTargets), not by caller discipline.

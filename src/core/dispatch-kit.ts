@@ -23,6 +23,18 @@ export const matchAs = (category: Category, confidence: number): Classification 
   source: 'rule',
 });
 
+// The shared empty-field interpretation of the bare-name gates (search
+// box / company / email): label and nearby both empty means the field
+// carries no visible labeling, so its name attribute is the only signal
+// to read. trim folds whitespace-only text into empty. placeholder stays
+// out of the empty condition on purpose: it is example or hint text the
+// gates never read, so its presence neither opens nor closes these gates
+// (search boxes carry their signal there, and a 会社名 example note must
+// not hide name=company). Type and name-vocabulary conditions stay with
+// each gate; only this empty condition is shared.
+export const bareNameField = (m: FieldMeta): boolean =>
+  m.label.trim() === '' && m.nearby.trim() === '';
+
 // The field itself (0.7) outranks a shared heading (0.65): one data row
 // expands to the ordered pair, so the gradient lives in a single place.
 // extra gates both sides (e.g. decade options); legendExtra overrides the

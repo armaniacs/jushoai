@@ -21,7 +21,7 @@ const defaultDeps = (): ExclusionSectionDeps => ({
 // mental model: edit, then save.
 export function mountExclusionSection(root: HTMLElement, deps: ExclusionSectionDeps = defaultDeps()): void {
   let entries: string[] = [];
-  // PBI-241: 保存 merges a diff against this boot snapshot into the store's
+  // 保存 merges a diff against this boot snapshot into the store's
   // current content, so it cannot revert a quick registration made while the
   // page is open. A failed boot leaves it empty, which reads as "the draft
   // gained everything the user adds" at save time.
@@ -29,7 +29,7 @@ export function mountExclusionSection(root: HTMLElement, deps: ExclusionSectionD
   let draft = '';
   let feedback: HTMLElement | null = null;
 
-  // The nav badge mirrors the in-memory list (PBI-168): set after a successful
+  // The nav badge mirrors the in-memory list: set after a successful
   // load and after every edit. The failed-load boot path skips it — a count
   // that could not be read must not render as (0).
   const syncNavCount = (): void => {
@@ -56,7 +56,7 @@ export function mountExclusionSection(root: HTMLElement, deps: ExclusionSectionD
     render();
   };
 
-  // Save = re-read the store, merge the boot→draft diff into it (PBI-241),
+  // Save = re-read the store, merge the boot→draft diff into it,
   // write once. A failed re-read or write means the merge could not be
   // consistent, so the success notice is withheld and the failure is shown
   // with the draft left untouched for a retry.

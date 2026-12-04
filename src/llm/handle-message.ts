@@ -7,6 +7,11 @@ export interface HandlerDeps {
   registry: ProviderRegistry;
   loadSettings(): Promise<PublicAiSettings>;
   loadSecrets(): Promise<RegistrySecrets>;
+  // chrome.* seams the background listener owns: only the SW may open the
+  // options page, and the clear must run on the same AuditStore instance the
+  // registry records through, so record and clear keep sharing one write queue.
+  openOptionsPage(): void;
+  clearAudit(): Promise<void>;
 }
 
 // Where the page that triggered the call lives; taken from the sender, never from the message.
@@ -51,6 +56,23 @@ async function loadNeededSecrets(
 export async function handleMessage(msg: unknown, deps: HandlerDeps, ctx: CallContext = {}): Promise<unknown> {
   const req = decodeRequest(msg);
   if (!req) return undefined;
+  // The two non-AI requests resolve before the settings read below: opening
+  // the settings page or clearing the audit log must not pay a storage read,
+  // and a broken settings store must not take them down with it. The clear
+  // replies in the AuditClearResponse shape the settings page parses; a
+  // rejected clear keeps the entries and reports ok:false.
+  if (req.type === 'open-options') {
+    deps.openOptionsPage();
+    return undefined;
+  }
+  if (req.type === 'audit-clear') {
+    try {
+      await deps.clearAudit();
+      return { ok: true };
+    } catch {
+      return { ok: false };
+    }
+  }
   const settings = await deps.loadSettings();
 
   switch (req.type) {
@@ -82,14 +104,10 @@ export async function handleMessage(msg: unknown, deps: HandlerDeps, ctx: CallCo
       if ('failure' in r) return { ok: false, reason: r.failure === 'auth' ? 'auth' : 'unavailable' };
       return deps.registry.test(settings, r.secrets);
     }
-    case 'open-options':
-    case 'audit-clear':
-      // Owned by the background listener, which branches before delegating
-      // here; reaching this point means a wiring change upstream.
-      return undefined;
     default: {
-      // Unreachable while every AiRequest variant has a case above: adding a
-      // request type without handling it here turns into a compile error.
+      // Unreachable while every AI request variant has a case above (the two
+      // non-AI requests return earlier): adding a request type without
+      // handling it here turns into a compile error.
       const exhaustive: never = req;
       return exhaustive;
     }

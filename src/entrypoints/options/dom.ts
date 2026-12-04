@@ -73,7 +73,7 @@ export function actionButton(label: string, disabled: boolean, onClick: () => vo
   return button;
 }
 
-// Card footer shared by the profile and address pages (PBI-220): the save +
+// Card footer shared by the profile and address pages: the save +
 // import buttons and their placement (div.row) used to be written twice in
 // main.ts, so a wording or enabled change on one side never reached the other.
 // The failure notice wiring stays with the caller: onImport carries its own

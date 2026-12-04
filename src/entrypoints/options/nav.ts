@@ -42,7 +42,7 @@ function initialPage(): OptionsPageId {
 
 let activePage: OptionsPageId = initialPage();
 
-// Navigation ownership (PBI-196): page transitions belong to nav.ts, so
+// Navigation ownership: page transitions belong to nav.ts, so
 // consumers (the floating-guide sync) register here instead of attaching
 // their own click/hashchange listeners in main.ts. One slot keeps the
 // contract structural: setActivePage notifies exactly once, after the page
@@ -154,7 +154,7 @@ function markActive(nav: HTMLElement, id: string): void {
   }
 }
 
-// Count badges (PBI-168): each section label can carry its saved-entry count
+// Count badges: each section label can carry its saved-entry count
 // as a suffix span, so the nav reads "プロファイル (2)". 0 stays visible — an
 // explicit (0) is the signal that nothing is registered — while a section
 // whose count was never set (a failed read) keeps the bare label.

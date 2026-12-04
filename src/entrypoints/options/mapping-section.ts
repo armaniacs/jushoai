@@ -16,14 +16,14 @@ const defaultDeps = (): MappingSectionDeps => ({
   save: saveMappings,
 });
 
-// PBI-138: the per-domain correction layer's 解除 means. Each row removes one
+// the per-domain correction layer's 解除 means. Each row removes one
 // taught pair; the save persists the rest. Values shown here are the field
 // signature and the category only — never a profile value.
 export function mountMappingSection(root: HTMLElement, deps: MappingSectionDeps = defaultDeps()): void {
   let entries: MappingEntry[] = [];
   let feedback: HTMLElement | null = null;
 
-  // The nav badge mirrors the in-memory list (PBI-168): set after a successful
+  // The nav badge mirrors the in-memory list: set after a successful
   // load and after every removal. The failed-load boot path skips it — a count
   // that could not be read must not render as (0).
   const syncNavCount = (): void => {

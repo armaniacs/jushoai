@@ -1,7 +1,7 @@
 import { OVERLAY_CSS } from './overlay';
 import { mountPanel, type PanelHandle } from './panel';
 
-// The modal choice protocol above mountPanel (PBI-155): "show a dialog, get
+// The modal choice protocol above mountPanel: "show a dialog, get
 // the user's decision as a Promise". mountPanel owns the lifecycle (host,
 // Escape, focus trap, idempotent close); this module owns the choice protocol
 // exactly once, so the safe-side invariants no longer live hand-written in

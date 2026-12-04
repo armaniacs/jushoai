@@ -5,7 +5,7 @@ export interface PositionInput {
   viewport: { width: number };
   scroll: { x: number; y: number };
   // Blocker rects in the same coordinate space as the anchor (viewport space
-  // for the fixed host). The button must not cover any of them (PBI-161).
+  // for the fixed host). The button must not cover any of them.
   avoid?: Rect[];
 }
 
@@ -60,13 +60,13 @@ function rectAt(top: number, left: number, s: { width: number; height: number })
   return { top, left, right: left + s.width, bottom: top + s.height };
 }
 
-// Placement with collision avoidance (PBI-161). Candidates keep the existing
+// Placement with collision avoidance. Candidates keep the existing
 // preference order (right of the anchor, then above, then below) — the right
 // side is where the reported overlap happened, so it is a checked candidate,
 // not a trusted default. The first candidate that overlaps none of the
 // `avoid` rects wins. When every candidate collides (dense layouts, narrow
 // viewports), `clear` is false and the caller keeps the last good position;
-// the translucent banner (PBI-162) mitigates the residual overlap.
+// the translucent banner mitigates the residual overlap.
 export function computePlacement(i: PositionInput): { top: number; left: number; clear: boolean } {
   const best = computeButtonPosition(i);
   const avoid = (i.avoid ?? []).filter(isFiniteRect);

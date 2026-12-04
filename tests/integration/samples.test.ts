@@ -645,6 +645,86 @@ describe('sample forms end to end', () => {
     }
   });
 
+  // 親子 select（カスケード）の計画行。出身欄の 3 連 select は実ページでは
+  // cascade-filter-own で unknown に停泊する (pin の移動禁止)。ここでは分類を
+  // prefecture/city/school に差し替えた場合の計画形状を pin する: 先頭の
+  // 都道府県 select は今の選択肢で ok になり、placeholder だけの子・孫は
+  // cascade-wait 行に載り、親欄の fieldId で鎖が繋がる。
+  it('adachi-gakuen-apply plans the cascade children as wait rows behind their parents', async () => {
+    const { html } = corpusEntry('adachi-gakuen-apply.html');
+    document.body.innerHTML = new DOMParser().parseFromString(html, 'text/html').body.innerHTML;
+    const fields = scanFields(document.body);
+    const items = await classifyAll(fields.map((f) => f.meta), null, {
+      englishPage: isEnglishPageText(document.body.textContent ?? ''),
+    });
+    const override = new Map<string, Category>([
+      ['form:shussinTodofukenCd', 'prefecture'],
+      ['form:shussinShikuchosonCd', 'city'],
+      ['form:shusshinSchoolCd', 'school'],
+    ]);
+    const forced = items.map((it) => {
+      const category = override.get(it.meta.htmlId);
+      return category ? { ...it, cls: { ...it.cls, category } } : it;
+    });
+    const plan = buildPlan(forced, { profile, address });
+    const metasById = new Map(fields.map((f) => [f.meta.id, f.meta]));
+    const byHtmlId = new Map(
+      plan.map((p) => [metasById.get(p.fieldId)?.htmlId ?? p.fieldId, p]),
+    );
+    // 先頭: 特別コード (海外/その他) を候補から除いても東京都は解決する。
+    expect(byHtmlId.get('form:shussinTodofukenCd')).toMatchObject({ value: '東京都', status: 'ok' });
+    // 子 (市区町村): placeholder だけなので親の change を待つ。
+    expect(byHtmlId.get('form:shussinShikuchosonCd')).toMatchObject({
+      value: '千代田区', status: 'cascade-wait',
+      cascadeOf: byHtmlId.get('form:shussinTodofukenCd')!.fieldId,
+    });
+    // 孫 (学校): 子が親になる。鎖は 3 段で繋がる。
+    expect(byHtmlId.get('form:shusshinSchoolCd')).toMatchObject({
+      value: '都立日比谷高校', status: 'cascade-wait',
+      cascadeOf: byHtmlId.get('form:shussinShikuchosonCd')!.fieldId,
+    });
+    // 塾コンボは停泊のまま (計画行なし)。
+    expect(byHtmlId.has('form:jukuShikuchosonCd')).toBe(false);
+    expect(byHtmlId.has('form:jukuCd')).toBe(false);
+    document.body.innerHTML = '';
+  });
+
+  // ajax 応答後の形: 親の change が子の選択肢を描画し終えた DOM。子・孫の
+  // option が揃っていれば全段が ok になり、cascade-wait 行は残らない。
+  it('adachi-gakuen-apply plans the cascade as ok rows once the child options are rendered', async () => {
+    const { html } = corpusEntry('adachi-gakuen-apply.html');
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    // The ajax answer: 市区町村と学校の選択肢が描画された状態。
+    doc.getElementById('form:shussinShikuchosonCd')!.innerHTML =
+      '<option value="">選んでください</option><option value="千代田区">千代田区</option>';
+    doc.getElementById('form:shusshinSchoolCd')!.innerHTML =
+      '<option value="">選んでください</option><option value="日比谷">都立日比谷高校</option>';
+    document.body.innerHTML = doc.body.innerHTML;
+    const fields = scanFields(document.body);
+    const items = await classifyAll(fields.map((f) => f.meta), null, {
+      englishPage: isEnglishPageText(document.body.textContent ?? ''),
+    });
+    const override = new Map<string, Category>([
+      ['form:shussinTodofukenCd', 'prefecture'],
+      ['form:shussinShikuchosonCd', 'city'],
+      ['form:shusshinSchoolCd', 'school'],
+    ]);
+    const forced = items.map((it) => {
+      const category = override.get(it.meta.htmlId);
+      return category ? { ...it, cls: { ...it.cls, category } } : it;
+    });
+    const plan = buildPlan(forced, { profile, address });
+    const metasById = new Map(fields.map((f) => [f.meta.id, f.meta]));
+    const byHtmlId = new Map(
+      plan.map((p) => [metasById.get(p.fieldId)?.htmlId ?? p.fieldId, p]),
+    );
+    expect(byHtmlId.get('form:shussinTodofukenCd')).toMatchObject({ value: '東京都', status: 'ok' });
+    expect(byHtmlId.get('form:shussinShikuchosonCd')).toMatchObject({ value: '千代田区', status: 'ok' });
+    expect(byHtmlId.get('form:shusshinSchoolCd')).toMatchObject({ value: '日比谷', status: 'ok' });
+    for (const p of plan) expect(p.status).not.toBe('cascade-wait');
+    document.body.innerHTML = '';
+  });
+
   // PBI-211: the corpus fixtures carry their real-page radio groups again
   // (formmailer-anketo-gender.html shape). One field per name; each group
   // pins its option count and its rule category. Non-gender groups stay

@@ -42,10 +42,10 @@ const AUTOCOMPLETE = new Map<string, Category>([
   ['bday-year', 'birthYear'],
   ['bday-month', 'birthMonth'],
   ['bday-day', 'birthDay'],
-  // PBI-118: a full-birthdate token (type=date, or a single-input field) is the
+  // a full-birthdate token (type=date, or a single-input field) is the
   // whole date in one box, so it maps to the single birthday category.
   ['bday', 'birthday'],
-  // PBI-119: the page itself declares the field as an organization name, so the
+  // the page itself declares the field as an organization name, so the
   // token outranks the EXCLUDE gate on 会社語 labels.
   ['organization', 'company'],
 ]);
@@ -82,7 +82,7 @@ function classifyText(
   bareKana: boolean,
   wantsKanaField: () => boolean,
   kanaTest: (normalized: string) => boolean,
-  // PBI-226: fax 語彙はラベル側の source（label/placeholder・legend）でのみ
+  // fax 語彙はラベル側の source（label/placeholder・legend）でのみ
   // 有効。name/id だけの素の fax 名（fax1/fax2…、faxnumber）は既存の tel
   // 名寄せ・分割の対象のまま残す：BDD の対象は「ラベルに FAX番号を含む」欄で、
   // 素名まで拾うと asahi の phone/mobile/fax 3-split や hulic の tel/fax 対
@@ -92,7 +92,7 @@ function classifyText(
   const t = normalized;
   if (!t.trim() || EXCLUDE.test(t)) return null;
   if (/e-?mail|メール/.test(t)) return 'email';
-  // PBI-226: FAX語彙（FAX番号・FAX・fax。norm が小文字化するため小文字のみ、
+  // FAX語彙（FAX番号・FAX・fax。norm が小文字化するため小文字のみ、
   // 全角ＦＡＸは NFKC で畳まれる）。tel 行より先に判定する：fax を含む欄は
   // fax 欄で、tel 語だけの電話番号欄（電話・携帯・phone）は tel のまま。
   // ファクス（カタカナ）は対象外で、従来どおり LLM 補助に回る。
@@ -123,7 +123,7 @@ function classifyText(
 }
 
 /**
- * 欄単体から素名のみを返す（カナ帰属は解決せず `resolveKana` が行う）。注入・下書きの入口からは直呼びしない: `classifyRulePipeline`（分類 → kana 帰属 → refine の正準合成、PBI-150）経由で使うこと。
+ * 欄単体から素名のみを返す（カナ帰属は解決せず `resolveKana` が行う）。注入・下書きの入口からは直呼びしない: `classifyRulePipeline`（分類 → kana 帰属 → refine の正準合成）経由で使うこと。
  */
 export function classifyField(m: FieldMeta): Classification | null {
   const ac = m.autocomplete.trim().toLowerCase().split(/\s+/).pop() ?? '';
@@ -135,7 +135,7 @@ export function classifyField(m: FieldMeta): Classification | null {
 
   // Birth/school/department signals are field-level: a legend like 生年月日 qualifies
   // 年/月/日 words found on the field itself, and era/school words stand alone.
-  // PBI-44: 第1段階の正規化ビューを一段で組み立てる。各rawはここで1回だけ
+  // 第1段階の正規化ビューを一段で組み立てる。各rawはここで1回だけ
   // normされ、DISPATCH・sources・wantsKanaは使い回す（再normなし）。
   // nearbyはlegendTextに一本化され、kanaNormFromViewsのnearbyと同一物。
   const views = buildFieldNormViews(m);
@@ -196,7 +196,7 @@ export function classifyField(m: FieldMeta): Classification | null {
   if (acCategory) return make(acCategory, 0.95);
   if (m.type === 'email') return make('email', 0.9);
 
-  // PBI-224: 検索窓は confident な unknown として分類する（sendSet から外れ、
+  // 検索窓は confident な unknown として分類する（sendSet から外れ、
   // planner も unknown を捨てるため、LLM送付・fill のどちらにも入らない）。
   // EXCLUDE との相互作用: classifyText の EXCLUDE も unknown に落とす点は同じ
   // だが、そちらは null（= 非confidentで送付対象）になるため、このゲートを
@@ -207,23 +207,22 @@ export function classifyField(m: FieldMeta): Classification | null {
   // combobox の検索補助窓は表示を絞るだけで送信値を保持しないため、juku 語彙より先に confident unknown に停める。
   if (isJukuSearchWindow(m)) return make('unknown', 0.7);
 
-  // PBI-225: label空 × name完全一致の会社名欄。ownText は EXCLUDE語彙
+  // label空 × name完全一致の会社名欄。ownText は EXCLUDE語彙
   // （company|corp|...）に触れるため、officeField ゲートより先に返す。
   // 完全一致＋許可リスト方式：区切り・大小文字の違い（company_name /
   // company-name / companyName）のみ通し、派生名（companyEmail /
   // companyDepartment / company-address / company_kana 等）や接頭辞付き
   // （your-company / form_company 等）は通さない。部分一致にしない。
-  // placeholder は検索窓と同様に空条件に含めない（例）株式会社… が付く
-  // ため）。テキスト欄だけが対象（radio グループ名 company は開かない）。
+  // テキスト欄だけが対象（radio グループ名 company は開かない）。
   if (isCompanyByName(m)) return make('company', 0.7);
 
-  // PBI-229: label空 × text/tel/email型 × name に mail/email を含む欄は
+  // label空 × text/tel/email型 × name に mail/email を含む欄は
   // email 確定（company ゲートの隣。EXCLUDE・DISPATCH・sources より先）。
   // 確認系派生名（mailconf・email_confirm 等）も email になるため planner は
   // 同一 profile.email を入れ、既存の確認欄流用と矛盾しない。
   if (isEmailByName(m)) return make('email', 0.7);
 
-  // PBI-118: a field that is only the birth phrase itself (a single full-date
+  // a field that is only the birth phrase itself (a single full-date
   // field, text or type=date) is the whole date in one box. It classifies as the
   // single birthday category instead of staying unclassified, and the planner
   // fills the profile's ISO value; an uninterpretable stored birthday stays
@@ -235,7 +234,7 @@ export function classifyField(m: FieldMeta): Classification | null {
     return make('birthday', 0.7);
   }
 
-  // PBI-212: website 欄は school 名欄より先に判定して分類から外す（URL を入れたい
+  // website 欄は school 名欄より先に判定して分類から外す（URL を入れたい
   // 欄に学校名が入る誤補完より不注入が安全）。autocomplete・email・誕生日語の
   // ページ自身の宣言はこの語彙除外より先に返る（AUTOCOMPLETE の token は語彙に
   // 勝る既存の約束事と同じ）。unknown のまま置き、URL 欄は JushoAI の補完対象外。
@@ -262,7 +261,7 @@ export function classifyField(m: FieldMeta): Classification | null {
   // reach the kana branch still pay nothing. Each view below is one norm call:
   // the sources loop and wantsKana share them instead of re-normalizing the
   // same raw string (nearby doubles as the dispatch legendText).
-  // PBI-44: preは第1段階ビューの派生（kanaNormFromViews）で、再normなし。
+  // preは第1段階ビューの派生（kanaNormFromViews）で、再normなし。
   const kanaPre = kanaNormFromViews(views);
   let kanaWant: boolean | undefined;
   const wantsKanaField = (): boolean =>
@@ -311,7 +310,7 @@ const SPLIT_POLICIES: SplitPolicy[] = [
   { from: 'zip', to: ['zip1', 'zip2'], grouping: 'partOrder', parts: ZIP_PARTS },
 ];
 
-// PBI-219: 同ラベル系の grouping キー。splitBy の label 分岐と dropLeftovers
+// 同ラベル系の grouping キー。splitBy の label 分岐と dropLeftovers
 // で共有する単一の定義で、書式の drift を防ぐ（空キーの畳み込みを含む）。
 // 人物役割を先頭に含める：役割の違う欄同士（児童と保護者など）は混ざらず、
 // 同一役割内でのみ分割と絞り込みが働く。
@@ -321,12 +320,12 @@ const sameLabel = (item: Item): string => `${roleOf(item)}\u0000${item.meta.labe
 // so address narrowing and part-order splits share one definition.
 const scopeKey = (item: Item): string => `${roleOf(item)}\u0000${item.meta.nearby}`;
 
-// PBI-09: exact不一致で残った同ラベル系tel/zip群は、plannerが欄ごとに
+// exact不一致で残った同ラベル系tel/zip群は、plannerが欄ごとに
 // 完全値を複製しないようunknown化する。単独欄・正常分割済みは対象外。
 // 空キー群（label・nearbyとも空）もunknown化する：ブロック帰属を判定できず、
 // 複製注入（誤注入）と不注入（手入力）の二択では後者を選ぶのが本プロジェクトの
 // 方針のため。tests/core/classify-rules.test.ts の空キー回帰で固定。
-// PBI-219: refineWithDrops の (c) leftover unknown 化を切り出した純粋関数。
+// refineWithDrops の (c) leftover unknown 化を切り出した純粋関数。
 // 入力は変えず、新しい配列を返す。dropped 済み欄は合成側で先に取り除くため、
 // 旧所在の droppedIds ガードは引数ではなく合成順序で引き継ぐ。
 function dropLeftovers(items: Item[]): Item[] {
@@ -353,11 +352,11 @@ function dropLeftovers(items: Item[]): Item[] {
   return out;
 }
 
-// PBI-12: 住所絞り込みはnearby単位（ブロック単位）で判定する。全体判定だと
+// 住所絞り込みはnearby単位（ブロック単位）で判定する。全体判定だと
 // 別ブロックのprefecture/cityを理由に届け先addressFullがstreet化されるため。
 // nearbyが空の欄はすべて同一スコープに畳まれる（単一ブロック挙動は不変・回帰済み）。
 // 見出しを持たない複数ブロックでは従来の全体判定と等価になる制限がある。
-// PBI-219: refineWithDrops の (d) 住所絞り込みを切り出した純粋関数。
+// refineWithDrops の (d) 住所絞り込みを切り出した純粋関数。
 // 入力は変えず、新しい配列を返す。
 function narrowAddress(items: Item[]): Item[] {
   const out = items.map((i) => ({ ...i, cls: { ...i.cls } }));
@@ -446,7 +445,7 @@ function refineWithDrops(items: Item[]): { items: Item[]; dropped: SplitDrop[] }
     }
   }
 
-  // PBI-219: 順序固定の合成 split→leftover→narrow。(a) 分割retag・(b) drop は
+  // 順序固定の合成 split→leftover→narrow。(a) 分割retag・(b) drop は
   // 上の splitBy が所有し、(c) は dropLeftovers、(d) は narrowAddress が担う。
   // dropped 済み欄は leftover/narrow の前に取り除く：旧所在では droppedIds
   // ガードで走査から外していたのと等価（dropped 欄は city/prefecture/
@@ -456,13 +455,13 @@ function refineWithDrops(items: Item[]): { items: Item[]; dropped: SplitDrop[] }
   return { items: narrowAddress(dropLeftovers(kept)), dropped };
 }
 
-// PBI-219: split→leftover→narrow の順序固定の合成は refineWithDrops が担い、
+// split→leftover→narrow の順序固定の合成は refineWithDrops が担い、
 // 本関数は items だけを取り出す入口である（意味論不変）。
 export function refineClassifications(items: Item[]): Item[] {
   return refineWithDrops(items).items;
 }
 
-// PBI-44: text→categoryの入口seam（一段）。欄文言→categoryの理解はここを
+// text→categoryの入口seam（一段）。欄文言→categoryの理解はここを
 // 開けば足りる。段階別契約は一段で読み取れる:
 //
 //   1 normalize  buildFieldNormViews（literals）— 各raw 1回だけnormし、
@@ -490,9 +489,9 @@ export interface RulePipelineTrace {
   // The pipeline's final items (englishPage applied when requested).
   items: Item[];
   // Non-confident fields from the initial classification (the LLM fallback
-  // set, PBI-185: renamed from `pending` — the trace value is pre-skip,
-  // pre-refine and non-force, while the actual send set is post-skip and
-  // force-aware, so the shared name hid the gap; sendSet owns the send set).
+  // set — the trace value is pre-skip, pre-refine and non-force, while the
+  // actual send set is post-skip and force-aware, so a name shared with the
+  // send set would hide the gap; sendSet owns the send set).
   initialUnconfident: FieldMeta[];
   // Fields whose category changed during the sibling refine step.
   refineChanged: number;
@@ -506,10 +505,10 @@ export interface RulePipelineTrace {
 // production entrance) and the eval (src/eval/metrics.ts) share this one
 // composition, and the trace carries the intermediate values (the initial
 // non-confident list, the refine retag/drop counts) the eval reads — the
-// eval's former hand-rolled copy of the composition is replaced (PBI-145).
+// eval's former hand-rolled copy of the composition is replaced.
 // initialUnconfident is the initial classification's non-confident fields,
 // before resolveKana and refine, without any skip filter and without force
-// (PBI-185: the pre-skip/pre-refine/non-force definition, distinct from the
+// (the pre-skip/pre-refine/non-force definition, distinct from the
 // sendSet-owned send set). refineChanged / refineDropped count the refine
 // step's retags and drops and do not depend on englishPage.
 export function classifyRulePipelineWithTrace(
@@ -537,11 +536,11 @@ export function classifyRulePipelineWithTrace(
 
 /**
  * ルール限定の分類パイプライン（入口seam）。classifyAllのルール経路の正準で、
- * 未分類欄はunknown化する（LLM回答なし時と同一）。PBI-50: classifier不使用時
+ * 未分類欄はunknown化する（LLM回答なし時と同一）。classifier不使用時
  * のclassifyAllはこの関数に委譲する（単一所有）。順序・意味論を変えるときは
- * ここだけ変えれば両経路に反映される。PBI-150: analyze・fill-one・import-draft
+ * ここだけ変えれば両経路に反映される。analyze・fill-one・import-draft
  * の分類入口はこの関数経由で呼ぶ（classifyField の直呼びは入口から出す）。
- * PBI-186: 分類入口の一覧 — full-preview は runClassifyPipeline（LLM合流あり）、
+ * 分類入口の一覧 — full-preview は runClassifyPipeline（LLM合流あり）、
  * fill-one・import-draft はこの関数（rule-only）、eval は WithTrace（trace読取）。
  */
 export function classifyRulePipeline(

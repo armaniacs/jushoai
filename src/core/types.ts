@@ -5,7 +5,7 @@ export const CATEGORIES = [
   'gender', 'ageDecade',
   'country', 'address1', 'address2', 'address3', 'address4', 'postalCode',
   'email', 'tel', 'tel1', 'tel2', 'tel3',
-  // PBI-226: FAX番号欄。プロファイルにFAX値はなく、planner が電話番号値を
+  // FAX番号欄。プロファイルにFAX値はなく、planner が電話番号値を
   // 流用する。tel 系の分割・leftover 対象外で、電話番号欄との区別を保つ。
   'fax',
   'zip', 'zip1', 'zip2',
@@ -14,10 +14,10 @@ export const CATEGORIES = [
   'birthYear', 'birthMonth', 'birthDay', 'birthEra',
   'birthday',
   'school', 'department',
-  // PBI-119: 会社名・会社の部署。既存 department は学部・学科用のまま。
-  // T3: 役職名（jobTitle）。単独の役職語だけが分類対象。
+  // 会社名・会社の部署。既存 department は学部・学科用のまま。
+  // 役職名（jobTitle）。単独の役職語だけが分類対象。
   'company', 'companyDepartment', 'jobTitle',
-  // PBI-160: 会社名フリガナ（terminal カテゴリ。resolveKana の帰属変換を通さない）。
+  // 会社名フリガナ（terminal カテゴリ。resolveKana の帰属変換を通さない）。
   'companyNameKana',
   'schoolGrade', 'juku',
   'unknown',
@@ -76,7 +76,7 @@ export interface Item {
 
 // One classify pass over a meta list, possibly null (unruly meta). The staged artifact
 // a classify-once bundle carries so the gate, the send list and the merge all
-// read one pass instead of re-running classifyField per entrance (PBI-179).
+// read one pass instead of re-running classifyField per entrance.
 // Lives here for the same cycle reason as Item: pending-split and
 // classify-once both shape it without importing each other.
 export interface RuledField {
@@ -84,7 +84,7 @@ export interface RuledField {
   cls: Classification | null;
 }
 
-// PBI-181: the canonical shared pass. Bundle (classify-once), EgressPlan
+// the canonical shared pass. Bundle (classify-once), EgressPlan
 // (egress-plan), PremadePass (pipeline) and mergeClassified's ruled projection
 // are all views of this one shape — Pick aliases, never redefined — so the
 // gate display and the send set stay identically-typed by construction.
@@ -95,7 +95,7 @@ export interface RunContext {
   unconfident: FieldMeta[];
   // The send list: unconfident minus the taught ids.
   pending: FieldMeta[];
-  // The ids skipped because the user taught their category (PBI-138).
+  // The ids skipped because the user taught their category.
   taughtIds: ReadonlySet<string>;
   // The non-confident count, taught included: the "all skipped" disable check
   // compares against this, not against the shorter pending list.
@@ -117,12 +117,12 @@ export interface Profile {
   department: string;
   schoolGrade: string;
   juku: string;
-  // PBI-119: 会社名・会社の部署（いずれも任意・空可・検証なし）。既存 department は学部・学科用。
+  // 会社名・会社の部署（いずれも任意・空可・検証なし）。既存 department は学部・学科用。
   companyName: string;
   companyDepartment: string;
-  // T3: 役職名（任意・空可・検証なし）。部署名と同扱い。
+  // 役職名（任意・空可・検証なし）。部署名と同扱い。
   jobTitle: string;
-  // PBI-160: 会社名フリガナ（任意・空可・検証なし）。
+  // 会社名フリガナ（任意・空可・検証なし）。
   companyNameKana: string;
   email: string;
   tel: string;

@@ -4,7 +4,7 @@ import type { Address, FieldMeta, Profile, RunContext } from '../../src/core/typ
 import { EMPTY_ADDRESS, EMPTY_PROFILE } from '../../src/core/types';
 import { buildRunEnv } from '../../src/content/run-env';
 import { createFillFlow } from '../../src/content/fill-flow';
-import type { SessionPanel } from '../../src/content-session';
+import type { SessionPanel } from '../../src/content/fill-types';
 import { makeMeta } from '../helpers';
 
 // PBI-221: run() 内で組み立てていた bundle.env の等価テスト。fixture 要件
@@ -132,7 +132,7 @@ describe('buildRunEnv: 入力済み混在', () => {
     const res = await bundle.env.classify(metas, {});
     const plan = buildPlan(res.items, { profile, address });
     expect(plan.length).toBe(7);
-    const report = bundle.env.injectPlan(plan);
+    const report = await bundle.env.injectPlan(plan);
     expect(report.byId.get('z1')).toBe('already-filled');
     for (const id of ['t1', 't2', 't3', 'z2', 'n1', 'n2']) {
       expect(report.byId.get(id)).toBe('filled');
@@ -177,7 +177,7 @@ describe('buildRunEnv: 呼び順', () => {
     expect(started.excluded).toBe(false);
     // after スナップショットを用意して feedback ありにする (fill-flow と同型)。
     flow.recategorize('n1', 'lastName');
-    const result = flow.apply({ sendFeedback: true, panel });
+    const result = await flow.apply({ sendFeedback: true, panel });
     expect(result.applied).toBe(true);
     expect(order).toEqual([
       'checkConsent', 'inject',

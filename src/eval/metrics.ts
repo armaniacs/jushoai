@@ -15,8 +15,8 @@ export interface EvalMetrics {
   total: number;
   // Fields the rules classify (not unknown) after resolve + refine.
   ruleHits: number;
-  // Fields a non-confident rule result would send to the LLM (PBI-185
-  // definition: pre-skip, pre-refine, non-force — the initial classification's
+  // Fields a non-confident rule result would send to the LLM (pre-skip,
+  // pre-refine, non-force — the initial classification's
   // non-confident count, i.e. sendSet(metas) with no skip and no force).
   // Measured without an LLM call: the eval never reaches the network. This is
   // NOT the actual send set: the real send applies the skip filter and, under
@@ -35,11 +35,11 @@ export interface EvalMetrics {
 export function evalMetricsFor(metas: FieldMeta[]): EvalMetrics {
   // The canonical composition with its trace (classify → resolveKana →
   // refine), the same one classifyRulePipeline runs: the metrics read the
-  // trace's intermediate values instead of hand-rolling the composition
-  // (PBI-145). initialUnconfident is the initial classification's
+  // trace's intermediate values instead of hand-rolling the composition.
+  // initialUnconfident is the initial classification's
   // non-confident fields, before refine and before any skip filter, as before
-  // (PBI-185: renamed from `pending`; pre-skip/pre-refine/non-force). PBI-186:
-  // this detour is legitimate — run does not return a trace, so metrics read
+  // (pre-skip/pre-refine/non-force). This detour is legitimate — run does not
+  // return a trace, so metrics read
   // WithTrace directly.
   const { items: refined, initialUnconfident, refineChanged, refineDropped } =
     classifyRulePipelineWithTrace(metas);

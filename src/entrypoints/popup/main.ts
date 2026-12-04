@@ -33,7 +33,7 @@ export async function analyzeCurrentTab(): Promise<AnalyzeResponse> {
   }
 }
 
-// PBI-144: asks the content script to open the one-shot guest entry panel. The
+// asks the content script to open the one-shot guest entry panel. The
 // typed values never cross this message: the popup only opens the panel, and
 // the values stay in the content script's memory.
 export async function openGuestPanel(): Promise<boolean> {
@@ -148,7 +148,7 @@ export function renderPopup(root: HTMLElement, data: StoredData, last: LastUsed)
     const guestBtn = el('button', 'ゲストで入力');
   guestBtn.type = 'button';
   guestBtn.addEventListener('click', () => {
-    // PBI-144: the one-shot guest entry. Works without saved data — a guest
+    // the one-shot guest entry. Works without saved data — a guest
     // fill needs no stored profile, and the typed values stay in memory.
     notice.hidden = true;
     void openGuestPanel().then((ok) => {
@@ -180,7 +180,7 @@ export function renderPopup(root: HTMLElement, data: StoredData, last: LastUsed)
     for (const a of data.addresses) addressList.append(addressItem(data, a, a.id === useId));
   }
 
-  // PBI-135: the minimum English guide (register → fill → approve), appended
+  // the minimum English guide (register → fill → approve), appended
   // after the Japanese sections. The Japanese UI policy stays untouched — this
   // is an addition, never a replacement.
   const guideTitle = el('h2', 'How to use / 使い方（English）');

@@ -2,7 +2,7 @@
 // render once it resolves, and a failed load renders the empty skeleton plus
 // the shared notice. The audit section's refresh (try/catch plus a notice) is
 // the reference; without the catch a failed first read used to surface as an
-// unhandled rejection and leave a blank page (PBI-195).
+// unhandled rejection and leave a blank page.
 import { notice } from './dom';
 
 // The「読み込めませんでした。」 family shared with the audit and transfer

@@ -855,7 +855,7 @@ describe('refineClassifications: PBI-09 split-mismatchは複製しない', () =>
   });
 });
 
-describe('refineClassifications: tel/zip leftover unknown-ization (PBI-219)', () => {
+describe('refineClassifications: tel/zip leftover unknown-ization', () => {
   const item = (category: Category, id: string) => ({
     meta: makeMeta({ id }),
     cls: { category, confidence: 0.8, source: 'rule' } as Classification,
@@ -922,7 +922,7 @@ describe('refineClassifications: tel/zip leftover unknown-ization (PBI-219)', ()
   });
 });
 
-describe('refineClassifications: addressFull narrowing (PBI-219)', () => {
+describe('refineClassifications: addressFull narrowing', () => {
   const item = (category: Category, id: string) => ({
     meta: makeMeta({ id }),
     cls: { category, confidence: 0.8, source: 'rule' } as Classification,

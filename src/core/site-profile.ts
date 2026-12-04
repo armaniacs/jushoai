@@ -1,4 +1,4 @@
-// Profile auto-switch (PBI-141): the pure layer for the per-site profile
+// Profile auto-switch: the pure layer for the per-site profile
 // assignment. The assignment is a host → profileId pair learned from use; the
 // assigned profile becomes the preview's first candidate and the initial
 // selection. 切替は候補提示のみ — nothing auto-injects, and the user can

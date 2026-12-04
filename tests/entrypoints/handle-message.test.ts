@@ -46,6 +46,8 @@ function makeDeps(o: Opts = {}) {
     registry,
     loadSettings: async () => settings,
     loadSecrets: async () => o.secrets ?? {},
+    openOptionsPage: () => {},
+    clearAudit: async () => {},
   };
   return { deps, fetchMock, authFailed, compat, audits };
 }

@@ -31,12 +31,12 @@ export function parseApprovals(raw: unknown): Record<string, ApprovalRecord> {
   return out;
 }
 
-// PBI-128 adapter: supplies key, parse, and cap to the one store module
+// Adapter: supplies key, parse, and cap to the one store module
 // (kv-store), which owns load/save/upsert and the typed error mode. A missing,
 // corrupted or hand-edited value reads as an empty map — a broken store must
 // never keep the full preview from working. Only digests persist; no raw
 // profile value, no raw label ever enters storage.
-// Exported (PBI-159) so the flow-unit loader can batch this spec with the
+// Exported so the flow-unit loader can batch this spec with the
 // other learning stores behind one get call.
 export const APPROVALS_STORE: KvSpec<Record<string, ApprovalRecord>> = {
   key: APPROVALS_KEY,

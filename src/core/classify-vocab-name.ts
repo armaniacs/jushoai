@@ -1,9 +1,10 @@
-import { matchAs } from './dispatch-kit';
+import { bareNameField, matchAs } from './dispatch-kit';
 import type { DispatchCtx, MatcherEntry } from './dispatch-kit';
 import { norm } from './literals';
 import type { FieldMeta } from './types';
 
-// Applied only to the person-name step so e.g. a user_email field stays an email.
+// Applied only to the person-name step so e.g. a user_email field stays
+// an email.
 export const NAME_EXCLUDE =
   /件名|題名|商品|品名|店名|国名|ユーザー|ログイン|届け先名|担当者|名義|user|subject|title|holder|card|if different|different (from|than)|(^|[^a-z])cc([^a-z]|$)/;
 // sei/mei の前境界は任意の `s` 1 文字を許す (SSeiKanji の `ssei` 救済)。
@@ -21,11 +22,10 @@ const ROMAJI_CTX = /半角英数|半角|英字|英文|英語|ローマ字|romaji
 // The email gate for fields whose name contains mail (beside the
 // company-name gate). 'email' contains 'mail' as a substring, so one
 // includes('mail') catches both (item_mail_1, mail2, mailconf, email_confirm,
-// companyEmail, etc.). Only text/tel/email inputs with empty label and nearby
-// are targeted: checkboxes (newsletter subscriptions etc.), search, select and
-// radio never open. placeholder stays out of the empty condition, same as
-// the company-name gate. Returning before EXCLUDE (company|corp|...) settles bare names like
-// mail_company as email too.
+// companyEmail, etc.). Only text/tel/email inputs the shared bareNameField
+// predicate opens are targeted: checkboxes (newsletter subscriptions etc.),
+// search, select and radio never open. Returning before EXCLUDE
+// (company|corp|...) settles bare names like mail_company as email too.
 // Misread guards: form-container names (nichirin's mailform2[0], the tel
 // 3-split mailform6[0..2], the address-split mailform7 etc. — 'mail' there
 // means the container, not a field) and the send-target mailto (ena; filling
@@ -38,7 +38,7 @@ const ROMAJI_CTX = /半角英数|半角|英字|英文|英語|ローマ字|romaji
 // / item_mail_1 / email_confirm …).
 export const isEmailByName = (m: FieldMeta): boolean =>
   m.tag === 'input' && (m.type === 'text' || m.type === 'tel' || m.type === 'email')
-  && m.label.trim() === '' && m.nearby.trim() === ''
+  && bareNameField(m)
   && isBareMailName(m.name);
 const isBareMailName = (name: string): boolean => {
   const key = norm(name.trim());
@@ -54,12 +54,13 @@ const isBareMailName = (name: string): boolean => {
 
 // A half-width note plus a name signal means the field wants a latin name,
 // even when name/id alone would read as a plain Japanese name (name_last).
-// NAME_EXCLUDE (user/card/company/section words) never qualifies as a person name.
+// NAME_EXCLUDE (user/card/company/section words) never qualifies as a
+// person name.
 const romajiBase = (ctx: DispatchCtx): boolean =>
   ROMAJI_CTX.test(ctx.ownText) && !NAME_EXCLUDE.test(ctx.ownText);
 
-// Entry order inside this array is match priority; the DISPATCH composition in
-// classify-rules.ts owns the overall order.
+// Entry order inside this array is match priority; the DISPATCH
+// composition in classify-rules.ts owns the overall order.
 export const nameEntries: readonly MatcherEntry[] = [
   {
     name: 'romaji-full-name',

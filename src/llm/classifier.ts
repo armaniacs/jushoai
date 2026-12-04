@@ -11,7 +11,7 @@ export class PromptApiClassifier implements TracedClassifier {
   // The trace rides the return value, matching HttpClassifier.attempt: the
   // prompt is kept from construction (even when create() fails), and failures
   // carry their partial trace in the same shape.
-  // PBI-42: the unified seam's failureReason rides along too. A LanguageModel
+  // the unified seam's failureReason rides along too. A LanguageModel
   // failure has no wire status to map, so it reports 'bad-response' — the same
   // reason the provider-registry classify path maps such errors to.
   async attempt(fields: FieldMeta[]): Promise<ClassifyAttempt> {

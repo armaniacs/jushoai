@@ -1,11 +1,11 @@
-// Single owner of the bounded async call (PBI-191): classify-transport and
+// Single owner of the bounded async call: classify-transport and
 // background-gateway carried a verbatim 16-line sendWithTimeout copy each, so
 // every timer flush order or abort cleanup fix had to land in two places by
 // hand. Both callers go through this one module now; the error wording
 // ('timeout' / 'aborted'), the reject order and the cleanup are unchanged.
 //
 // A stalled Service Worker reply must not leave the caller pending forever.
-// The optional signal links the wait to preview disposal (PBI-33): an abort
+// The optional signal links the wait to preview disposal: an abort
 // rejects the in-flight call so the caller's loop stops without sending more.
 export function sendWithTimeout(msg: unknown, ms: number, signal?: AbortSignal): Promise<unknown> {
   return new Promise((resolve, reject) => {

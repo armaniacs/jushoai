@@ -1,4 +1,4 @@
-// One-click single-field entry (PBI-137): the context-menu registration and
+// One-click single-field entry: the context-menu registration and
 // its click routing. Both surfaces are injected so the wiring is testable
 // with fakes and this module holds no chrome.* reference itself.
 export const FILL_ONE_MENU_ID = 'jushoai-fill-one';

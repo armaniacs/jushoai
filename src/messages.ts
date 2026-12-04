@@ -18,7 +18,7 @@ export type ClassifyResponse =
   | { ok: true; entries: [string, Category][] }
   | { ok: false; reason: ClassifyFailure };
 
-// Runtime-message version contract (PBI-34): sender and receiver ship in
+// Runtime-message version contract: sender and receiver ship in
 // lockstep inside the same extension build, so matching versions are the norm.
 // The `v` stamp exists to detect generation skew (e.g. a stale content script
 // talking to an updated service worker across an update restart) instead of
@@ -32,7 +32,7 @@ export type AiRequestVersion = typeof AI_REQUEST_VERSION;
 
 export type AiRequest =
   | { type: 'ai-status'; v: AiRequestVersion }
-  // PBI-54: wire 上の fields は MetaWire[]（allow-list キーのみ）。受信側は
+  // wire 上の fields は MetaWire[]（allow-list キーのみ）。受信側は
   // decode で FieldMeta に再構築し、DecodedAiRequest として扱う。
   | { type: 'ai-classify'; v: AiRequestVersion; fields: MetaWire[]; chunk?: ClassifySchedule }
   | { type: 'ai-download'; v: AiRequestVersion }
@@ -43,14 +43,14 @@ export type AiRequest =
 // Decoded (receiver-side) shape: identical to AiRequest except ai-classify
 // fields are rebuilt to FieldMeta (value:'' 等の既定値付き) by decodeFieldMeta.
 // Receivers (handle-message, background) work with this, never with the wire
-// shape directly. PBI-54.
+// shape directly.
 // NOTE: adding an AiRequest variant means checking this type too — the
 // ai-classify arm is spelled out here, the rest ride Exclude above.
 export type DecodedAiRequest =
   | Exclude<AiRequest, { type: 'ai-classify' }>
   | { type: 'ai-classify'; v: AiRequestVersion; fields: FieldMeta[]; chunk?: ClassifySchedule };
 
-// PBI-46: wire codec の入口。versioning（付与）と envelope のキー規律はこの
+// wire codec の入口。versioning（付与）と envelope のキー規律はこの
 // codec の背後に集約し、呼び出し側は encode/decode（またはその薄い別名の
 // builder群・parse群）だけを使う。version-less の素形を渡すと現行 version を
 // 刻印した AiRequest を返し、余分なキーは落とす（fail-safe: 受信側 decode が
@@ -64,7 +64,7 @@ export type VersionlessAiRequest =
   | { type: 'audit-clear' };
 
 export function encodeRequest(req: VersionlessAiRequest | AiRequest): AiRequest {
-  // PBI-190: the simple wire types (a table row of only the discriminant) all
+  // the simple wire types (a table row of only the discriminant) all
   // share the identical wire shape { type, v }, so one branch encodes them all:
   // the current version is stamped and stray keys (v, extra) are dropped here.
   // ai-classify keeps its own arm — the fields passthrough and the optional
@@ -81,7 +81,7 @@ export function encodeRequest(req: VersionlessAiRequest | AiRequest): AiRequest 
 // Version-stamped builders: senders construct every AiRequest through these so
 // all variants carry v:1 by construction. parseRequest accepts the legacy
 // version-less shape too, so adopting a builder is never a breaking change.
-// PBI-46: 実体は encodeRequest への委譲。version 付与の正しさは codec が持つ。
+// 実体は encodeRequest への委譲。version 付与の正しさは codec が持つ。
 export const aiStatusRequest = (): AiRequest => encodeRequest({ type: 'ai-status' });
 // Callers must pass encodeFieldMeta output: the MetaWire[] element type does
 // not structurally reject a value-bearing FieldMeta, so a raw meta would
@@ -104,15 +104,15 @@ const isRecord = isRecordValue;
 
 const text = (v: unknown) => (typeof v === 'string' ? v.slice(0, MAX_TEXT_LENGTH) : '');
 
-// PBI-46: metadata allow-list の正準はこの内部 seam が持ち、encodeFieldMeta
+// metadata allow-list の正準はこの内部 seam が持ち、encodeFieldMeta
 // （送信側の射影）と decodeFieldMeta（受信側の再構築）の両端に供給する。
 // キー規律は encode/decode 経由で得ること。
-// PBI-175 の決定: radio/select に要る tag・options は wire に含めない。LLM は
+// radio/select に要る tag・options は wire に含めない。LLM は
 // メタデータのみで分類し、tag/options は分類対象外と明示する（下の
 // WIRE_EXCLUDED_KEYS を参照）。wire キー集合の変更は tests/messages.test.ts
 // 等が固定しているため、含める場合は別 PBI の wire 形式変更として扱うこと。
 const WIRE_META_KEYS = ['id', 'type', 'name', 'htmlId', 'label', 'placeholder', 'nearby', 'maxLength'] as const;
-// PBI-175: wire に載せないと明示するキー。value（fill 判定専用のページ既存値）
+// wire に載せないと明示するキー。value（fill 判定専用のページ既存値）
 // は privacy 上の理由で載せない。tag・options（radio/select の形状）は LLM 分類
 // の対象外として載せない — 受信側 decodeFieldMeta は input 形状の搬送体に
 // 再構築し、radio ゲート等の形状依存判定は pipeline 側の元 meta で行う。
@@ -145,9 +145,9 @@ export function encodeFieldMeta(f: FieldMeta): MetaWire {
 // FieldMeta.value（fill 判定専用）は常に '' に戻す。fill 判定の既存値参照は planner の
 // meta.value スナップショットと fill-plan の live DOM 読み（isStillEmpty / targetsFromControls）の
 // 別経路で維持し、この受信形状では復元しない。
-// PBI-46: 受信側 codec の正準。wire 外のキー（value・tag・autocomplete 等）は
+// 受信側 codec の正準。wire 外のキー（value・tag・autocomplete 等）は
 // 落とす fail-safe 射影で、欠落・不正 id 行は null として呼び出し側が数える。
-// PBI-175: tag は常に 'input' に再構築する。これは黙った潰しではなく宣言された
+// tag は常に 'input' に再構築する。これは黙った潰しではなく宣言された
 // 契約である — tag・options は LLM 分類対象外（WIRE_EXCLUDED_KEYS）として wire
 // に載せないと決めたため、受信側が元の形状を知る手段はない。形状依存の判定
 // （radio ゲート等）は pipeline 側が手元の元 meta で行い、この搬送体では行わない。
@@ -191,7 +191,7 @@ const checkRequestVersion = (msg: Record<string, unknown>): boolean => {
   return false;
 };
 
-// PBI-46: request envelope の allow-list を一箇所で持つ内部 seam。
+// request envelope の allow-list を一箇所で持つ内部 seam。
 // encodeRequest（組み立て）と decodeRequest（検証）の両端がここから供給を
 // 受け、wire ずれ（未知キー・欠落キー）は decode 側の hasOnlyKeys で検出する。
 // ai-classify の chunk は分割実行時のみ付く任意キーで、基本形に足して数える。
@@ -204,7 +204,7 @@ const REQUEST_WIRE_KEYS: Record<AiRequest['type'], readonly string[]> = {
   'ai-classify': ['type', 'fields'],
 };
 const AI_CLASSIFY_CHUNK_KEYS: readonly string[] = [...REQUEST_WIRE_KEYS['ai-classify'], 'chunk'];
-// PBI-190: table membership as a type predicate. A string naming a row is a
+// table membership as a type predicate. A string naming a row is a
 // wire request type, so the decode walk and the encode branch below assemble
 // their { type, v } records without per-type casts. hasOwnProperty (not `in`)
 // keeps prototype keys ('__proto__' etc.) out of the wire vocabulary.
@@ -232,7 +232,7 @@ export function decodeRequestResult(msg: unknown): DecodedRequestResult {
   // The strip must stay ahead of the table walk: hasOnlyKeys compares
   // keys.length, so a legacy version-less request would fail every row here.
   const keys = Object.keys(msg).filter((k) => k !== 'v');
-  // PBI-190: one arm walks the wire-type table for the simple request types
+  // one arm walks the wire-type table for the simple request types
   // (every row whose allow-list is only the discriminant), so a new simple
   // wire type rides its REQUEST_WIRE_KEYS row without a new arm here. The
   // walk keeps the table-membership guard and assembles the { type, v }
@@ -272,7 +272,7 @@ export function parseClassifyResponse(res: unknown): Map<string, Category> | nul
 // Old background replies used {ok:false} without a reason vocabulary.
 // Telling a missing reason apart from a malformed one keeps the gateway from
 // mislabeling a legacy failure as a bad response.
-// PBI-46: legacy 許容の判定も decode 側 seam の一部。parseClassifyResult が
+// legacy 許容の判定も decode 側 seam の一部。parseClassifyResult が
 // reason 付き失敗だけを通し、理由なし legacy はここで識別して呼び出し側の
 // fail-safe（null 記録）に渡す。
 export function isLegacyClassifyFailure(res: unknown): boolean {

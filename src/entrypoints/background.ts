@@ -9,7 +9,6 @@ import { registerFillOneMenu } from '../context-menu';
 import { getLanguageModel } from '../llm/availability';
 import { handleMessage } from '../llm/handle-message';
 import { ProviderRegistry } from '../llm/provider-registry';
-import { decodeRequest } from '../messages';
 
 export default defineBackground(() => {
   const keyStore = new IdbKeyStore();
@@ -57,27 +56,23 @@ export default defineBackground(() => {
 
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     // Only this extension's own content scripts and pages may reach the providers.
+    // The sender gate stays here — every decoded request downstream is trusted
+    // to have passed it. Message shape parsing happens once, inside
+    // handleMessage; open-options and audit-clear ride its injected deps, with
+    // clearAudit bound to the same AuditStore the registry records through so
+    // record and clear keep one write queue across contexts.
     if (sender.id !== chrome.runtime.id) return false;
-    const req = decodeRequest(msg);
-    if (req?.type === 'open-options') {
-      void chrome.runtime.openOptionsPage();
-      return false;
-    }
-    if (req?.type === 'audit-clear') {
-      // Same AuditStore instance as record(): one queue serializes record and clear
-      // across contexts, so a local options-side store could not interleave here.
-      void audit.clear().then(() => sendResponse({ ok: true }), () => sendResponse({ ok: false }));
-      return true;
-    }
     void handleMessage(msg, {
       registry,
       loadSettings: loadPublicAiSettings,
       loadSecrets,
+      openOptionsPage: () => chrome.runtime.openOptionsPage(),
+      clearAudit: () => audit.clear(),
     }, { pageUrl: sender.tab?.url }).then(sendResponse, () => sendResponse(undefined));
     return true;
   });
 
-  // PBI-137: the one-click この欄に入力 entry. The menu is created in
+  // the one-click この欄に入力 entry. The menu is created in
   // onInstalled only (contextMenus are per-profile persistent, so a SW wake
   // must not recreate it); the click routes to the content script, which
   // resolves the remembered right-click target itself. A tab without a

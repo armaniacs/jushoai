@@ -1,6 +1,6 @@
 import type { AiState } from './types';
 
-// Single owner of the AI-status display vocabulary (PBI-62): the form-button
+// Single owner of the AI-status display vocabulary: the form-button
 // badge and the AI guide title read from this one table, so adding a status
 // touches one place and a missing key is a compile error (Record<AiState>).
 // Wording differs per surface by design — this table only guarantees that

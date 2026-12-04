@@ -3,8 +3,8 @@ import type { CarryEntry, Carryover } from '../core/carryover';
 import type { GuestValues } from '../core/guest';
 import type { ClassifyFailure } from '../core/classifier-failures';
 
-// PBI-201: the content script's tab-scoped memory behind one owner. The
-// one-shot guest (PBI-144), the wizard carryover (PBI-142) and the last AI
+// the content script's tab-scoped memory behind one owner. The
+// one-shot guest, the wizard carryover and the last AI
 // failure used to live as three closure variables in main() with their
 // lifetime rules spread over four-plus comments and the FillFlow env
 // callbacks. This object is the single owner of all three, and this comment
@@ -14,12 +14,12 @@ import type { ClassifyFailure } from '../core/classifier-failures';
 //   reaches chrome.storage (no write, no read), the audit log, or the
 //   export/import. The module imports no store and sends no message — the
 //   only way a value leaves is a peek return.
-// - The guest (PBI-144) is one-shot: the guest panel sets it, a run
+// - The guest is one-shot: the guest panel sets it, a run
 //   snapshots it into the session's throwaway profile copies (guestProfile /
 //   guestAddress), and the apply of the run that snapshotted a guest
 //   consumes it. consumeGuest takes that run's snapshot, not a live read: a
 //   run without a guest never clears a guest set after its snapshot.
-// - The carryover (PBI-142) carries the earlier pages' approved values for
+// - The carryover carries the earlier pages' approved values for
 //   this tab. mergeCarryover REPLACES the carried object (the core copy
 //   semantics) instead of mutating a previously returned one, so a snapshot
 //   read at run start (FillBundle input.carryover) stays at its build-time

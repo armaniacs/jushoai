@@ -1,4 +1,4 @@
-// Import draft (PBI-127): a partial profile/address draft read from the
+// Import draft: a partial profile/address draft read from the
 // page's FILLED fields. Chrome's own autofill data is not readable by an
 // extension, so the realistic path is the form the user already has open with
 // autofilled values: this pure module runs the rule-only classification (no
@@ -77,7 +77,7 @@ export function draftFromPage(items: Item[]): ImportDraft {
   return draft;
 }
 
-// PBI-150: the classification entrance the import-draft handler rides through.
+// the classification entrance the import-draft handler rides through.
 // The canonical pipeline (classify → resolveKana → refine) runs here, so a
 // filled furigana pair reaches the kana profile keys (lastNameKana /
 // firstNameKana) instead of landing in the kanji keys or dropping silently.

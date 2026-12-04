@@ -156,9 +156,8 @@ export function showDismissDialog(actions: DismissDialogActions): DismissDialogH
   };
   box.addEventListener('pointerenter', () => { hoverHeld = true; });
   box.addEventListener('pointerleave', () => {
-    // Either leave event resets the whole hold (pinned PBI-237 behavior of
-    // the former single flag): leaving by pointer closes even while a
-    // control inside keeps focus, and vice versa.
+    // Either leave event resets the whole hold: leaving by pointer closes
+    // even while a control inside keeps focus, and vice versa.
     hoverHeld = false;
     focusHeld = false;
     maybeAutoHide();
@@ -194,7 +193,7 @@ export function showDismissDialog(actions: DismissDialogActions): DismissDialogH
   // exact と prefix が同じ文字列(ルート URL など)のときは二択に意味が
   // ないので、ラジオなしの1行表示にして登録は prefix 扱いにする。
   let collapsedRegister = false;
-  // Nodes the success view swaps out wholesale (PBI-244).
+  // Nodes the success view swaps out wholesale.
   const registerNodes: HTMLElement[] = [];
   let succeeded = false;
 

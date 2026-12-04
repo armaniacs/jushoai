@@ -1,4 +1,4 @@
-import { ownLegend } from './dispatch-kit';
+import { bareNameField, ownLegend } from './dispatch-kit';
 import type { MatcherEntry } from './dispatch-kit';
 import { buildFieldNormViews, norm } from './literals';
 import type { FieldMeta, SelectOption } from './types';
@@ -10,21 +10,24 @@ const AGE = /年齢|年代|ねんだい|年齢層|age/;
 const hasDecadeOptions = (o: SelectOption[]) => o.some((s) => /代/.test(s.text));
 
 // Website field vocabulary (School Website etc.). A field that wants a
-// URL reads apart from the school-name field, and no-fill is safer than a wrong
-// school-name fill, so it is excluded from classification (the website
-// vocabulary is decided before the school-name field). norm lowercases, so website is
-// lowercase only; url is guarded by word boundaries (same shape as the cc
-// pattern in NAME_EXCLUDE that avoids false picks like curl).
+// URL reads apart from the school-name field, and no-fill is safer than
+// a wrong school-name fill, so it is excluded from classification (the
+// website vocabulary is decided before the school-name field). norm
+// lowercases, so website is lowercase only; url is guarded by word
+// boundaries (same shape as the cc pattern in NAME_EXCLUDE that avoids
+// false picks like curl).
 export const WEBSITE = /website|web.?site|(^|[^a-z])url([^a-z]|$)/;
-// Site search box exclusion names (exact-match list). Only fields with
-// empty label and nearby and type text/search are targeted. Derived names
-// (companyEmail etc.) never match. placeholder is not in the empty condition
-// because search boxes carry it too (Search, Keyword input, etc.). The
-// comparison goes through norm, so uppercase and fullwidth Q are also caught.
+// Site search box exclusion names (exact-match list). Only fields the
+// shared bareNameField predicate opens (empty label and nearby) with type
+// text/search are targeted. Derived names (companyEmail etc.) never match.
+// The placeholder often carries the search signal itself (Search, Keyword
+// input, etc.); the shared predicate leaves it out of the empty condition,
+// so the name attribute decides here. The comparison goes through norm,
+// so uppercase and fullwidth Q are also caught.
 const SEARCH_BOX_NAME: ReadonlySet<string> = new Set(['q', 'query', 'keyword', 'kw', 's']);
 export const isSearchBox = (m: FieldMeta): boolean =>
   (m.type === 'text' || m.type === 'search')
-  && m.label.trim() === '' && m.nearby.trim() === ''
+  && bareNameField(m)
   && SEARCH_BOX_NAME.has(norm(m.name.trim()));
 
 // A combobox search-assist window (the visible filter box of a juku combo)
@@ -41,9 +44,10 @@ export const isJukuSearchWindow = (m: FieldMeta): boolean =>
   && (m.type === 'text' || m.type === 'search')
   && JUKU_SEARCH_PLACEHOLDER.test(buildFieldNormViews(m).placeholder);
 
-// Entry order inside each array is match priority; the DISPATCH composition in
-// classify-rules.ts owns the overall order. gender and age are separate arrays
-// because their entries are not contiguous in that order.
+// Entry order inside each array is match priority; the DISPATCH
+// composition in classify-rules.ts owns the overall order. gender and
+// age are separate arrays because their entries are not contiguous in
+// that order.
 export const genderEntries: readonly MatcherEntry[] = [
   // gender: field itself (0.7) outranks a shared heading (0.65).
   ...ownLegend(GENDER, 'gender'),

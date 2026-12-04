@@ -1,4 +1,4 @@
-// Single table for the two single-side saves (PBI-171): onSaveProfiles and
+// Single table for the two single-side saves: onSaveProfiles and
 // onSaveAddresses were the same flow with seven per-kind differences buried
 // in duplicated code (normalize/validate, empty wording, trial entry, the
 // opposite side re-read, the guide check, the guide destination). The table
@@ -144,7 +144,7 @@ export async function saveSide(spec: SideSpec, deps: SaveSideDeps): Promise<void
   deps.ui.render();
 }
 
-// Both-side trial save (PBI-182): the old onTrialSave wrote normalized values
+// Both-side trial save: the old onTrialSave wrote normalized values
 // into memory before storage succeeded, so a failed save left polluted state.
 // The both-side equivalent of the SideSpec discipline is validate both sides,
 // save once, and commit to memory only on success. There is no opposite side

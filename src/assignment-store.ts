@@ -15,11 +15,11 @@ export function parseAssignments(raw: unknown): Record<string, string> {
   return out;
 }
 
-// PBI-141 adapter: supplies key, parse, and cap to kv-store. A missing,
+// Adapter: supplies key, parse, and cap to kv-store. A missing,
 // corrupted or hand-edited value reads as an empty map — a broken store must
 // never keep the preview from working. Only the host → profileId pair
 // persists; no profile value ever enters storage.
-// Exported (PBI-159) so the flow-unit loader can batch this spec with the
+// Exported so the flow-unit loader can batch this spec with the
 // other learning stores behind one get call.
 export const ASSIGNMENTS_STORE: KvSpec<Record<string, string>> = {
   key: ASSIGNMENTS_KEY,

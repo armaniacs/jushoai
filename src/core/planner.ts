@@ -11,10 +11,11 @@ import {
 } from './formatters';
 import { matchOption } from './match-option';
 import { isAllowedRadioCategory } from './radio-policy';
+import { findCascadeChains, isPlaceholderOnlySelect, isSpecialCascadeOption, type CascadeStep } from './cascade';
 import type { Address, Category, Classification, FieldMeta, PersonRole, Profile } from './types';
 import { carryoverFor } from './carryover';
 
-export type PlanStatus = 'ok' | 'filled' | 'warn-maxlength' | 'warn-pattern' | 'warn-no-option' | 'warn-no-value';
+export type PlanStatus = 'ok' | 'filled' | 'warn-maxlength' | 'warn-pattern' | 'warn-no-option' | 'warn-no-value' | 'cascade-wait';
 
 export interface PlanItem {
   fieldId: string;
@@ -23,12 +24,12 @@ export interface PlanItem {
   value: string;
   display: string;
   status: PlanStatus;
-  // PBI-122: an abbreviation candidate for an overflowing building-bearing
+  // an abbreviation candidate for an overflowing building-bearing
   // field. The preview offers it as an opt-in choice; only the user's explicit
   // approval promotes it into the fill value (applyAbbrevApprovals), so the
   // fill never truncates silently (NOT-TODO 12).
   abbrev?: string;
-  // PBI-125: a dictionary assist candidate for a prefecture/city field whose
+  // a dictionary assist candidate for a prefecture/city field whose
   // profile value is missing while the address zip resolves. Same opt-in
   // semantics as abbrev; the lookup is terminal-only and deterministic.
   assist?: string;
@@ -36,13 +37,21 @@ export interface PlanItem {
   // 作ったプロファイルの id で、プレビューが行の用途を示すのに使う。
   role?: PersonRole;
   profileId?: string;
+  // The wait rows of parent-child selects (cascades). Present only on
+  // 'cascade-wait' rows: group is the shared id of one chain, cascadeOf
+  // is the field id of the immediate parent. The value is not the fill
+  // value but the raw value for matching — once the child's options
+  // appear at fill time, it is re-matched against the live option list
+  // (fillPlanCascade on the fill side).
+  cascadeGroup?: number;
+  cascadeOf?: string;
 }
 
 export interface PlanContext {
   profile: Profile;
   address: Address | null;
   today?: Date;
-  // PBI-142: the earlier page's approved values, keyed by the field signature.
+  // the earlier page's approved values, keyed by the field signature.
   // A field whose profile value is empty falls back to the carried value.
   carryover?: Record<string, string>;
   // 役割ごとのプロファイル(任意)。載っている役割の欄はそのプロファイルで値を
@@ -52,7 +61,7 @@ export interface PlanContext {
   roleProfiles?: Partial<Record<PersonRole, Profile>>;
 }
 
-// PBI-120: width-forcing patterns reshape the value's character width before
+// width-forcing patterns reshape the value's character width before
 // the fill checks. The rewrite rides input fields only: select/radio values
 // must match the page's own option list (the scan never fills their pattern),
 // and a type=date value must stay ISO or it stops being a date. The 0xFEE0
@@ -69,7 +78,7 @@ function enforceWidth(value: string, meta: FieldMeta): string {
   return value;
 }
 
-// PBI-210: the value-pattern-fit axis compiles the page's pattern attribute the
+// the value-pattern-fit axis compiles the page's pattern attribute the
 // way the browser does: an anchored full match (HTML spec's implicit
 // ^(?:...)$) under the v flag. A naive new RegExp(pattern) would be a partial
 // match and under-warn. The check runs only on patterns carrying regex
@@ -168,7 +177,7 @@ function valuePatternFor(pattern: string): RegExp | null {
   return null;
 }
 
-// PBI-210: the single pattern-fit judgment, judged on the same value the
+// the single pattern-fit judgment, judged on the same value the
 // maxlength warning sees (post width conversion, the value the preview shows).
 // The pattern attribute governs text/search/url/tel/email/password inputs only
 // (HTML spec); a type=date value must stay ISO or it stops being a date (the
@@ -192,12 +201,12 @@ function valueFor(
   present: Set<Category>,
 ): string {
   const filled = valueForBase(cls, meta, { profile: p, address: a, today }, present);
-  // PBI-142: the earlier page's approved value carries into this preview for
+  // the earlier page's approved value carries into this preview for
   // the same field signature. Input fields only; the profile value always wins.
   return filled || carryoverFor(meta, carryover);
 }
 
-// PBI-218: the single value-row table (field-catalog.ts の流儀).
+// the single value-row table (field-catalog.ts の流儀).
 // One row per concrete category (unknown 除外): read が旧 valueForBase の
 // switch 分岐本体、assist が旧 assistFor の switch への鍵（null は assist なし、
 // 旧 ASSISTABLE 非所属と同値）、abbreviatable が旧 ABBREVIATABLE 集合。
@@ -206,7 +215,7 @@ function valueFor(
 // 他の importer がないため、表の読み出し関数として残す（旧 switch 本体は
 // 各行の read/assist へ移動し重複は持たない）。ABBREVIATABLE・ASSISTABLE の
 // 2集合は列に置換されたため削除する。等価確認は docs ではなく旧新対応表
-// （本コメント直下の対応 + task-218-report.md）と make test/eval で行う。
+// （本コメント直下の対応）と make test/eval で行う。
 export type AssistKind = 'zipPrefecture' | 'zipCity' | 'surname' | 'given' | 'fullName';
 
 export interface RowReadArgs {
@@ -289,7 +298,7 @@ export const VALUE_ROWS: readonly ValueRow[] = [
   { category: 'tel1', read: ({ profile }) => telAt(profile, 0), assist: null, abbreviatable: false },
   { category: 'tel2', read: ({ profile }) => telAt(profile, 1), assist: null, abbreviatable: false },
   { category: 'tel3', read: ({ profile }) => telAt(profile, 2), assist: null, abbreviatable: false },
-  // PBI-226: FAX にプロファイル値はないため電話番号値を流用する（従来の流用
+  // FAX にプロファイル値はないため電話番号値を流用する（従来の流用
   // 挙動の維持：ff-csr の fax 欄は tel 値で fill していた）。ハイフン判定は
   // tel 行と同一で、値の見え方は tel と変わらない。
   {
@@ -357,7 +366,7 @@ export const VALUE_ROWS: readonly ValueRow[] = [
     read: ({ profile }) => (profile.birthday ? (toEraDate(profile.birthday)?.era ?? '') : ''),
     assist: null, abbreviatable: false,
   },
-  // PBI-118: a single full-date field (text or type=date) takes the profile's
+  // a single full-date field (text or type=date) takes the profile's
   // ISO birthday as-is. splitBirthday validates the strict ISO shape, so an
   // uninterpretable stored value (wareki, partial, different separator) stays
   // empty and the row reports warn-no-value instead of misfilling.
@@ -370,12 +379,12 @@ export const VALUE_ROWS: readonly ValueRow[] = [
   { category: 'schoolGrade', read: ({ profile }) => profile.schoolGrade, assist: null, abbreviatable: false },
   { category: 'juku', read: ({ profile }) => profile.juku, assist: null, abbreviatable: false },
   { category: 'department', read: ({ profile }) => profile.department, assist: null, abbreviatable: false },
-  // PBI-119: 会社名・会社の部署。空は従来どおりスキップ（warn-no-value）。
+  // 会社名・会社の部署。空は従来どおりスキップ（warn-no-value）。
   { category: 'company', read: ({ profile }) => profile.companyName, assist: null, abbreviatable: false },
   { category: 'companyDepartment', read: ({ profile }) => profile.companyDepartment, assist: null, abbreviatable: false },
-  // T3: 役職名。空は従来どおりスキップ（warn-no-value）。
+  // 役職名。空は従来どおりスキップ（warn-no-value）。
   { category: 'jobTitle', read: ({ profile }) => profile.jobTitle, assist: null, abbreviatable: false },
-  // PBI-160: 会社名フリガナ。人名カナと同一の formatKana 変換。
+  // 会社名フリガナ。人名カナと同一の formatKana 変換。
   // 辞書 assist（旧 ASSISTABLE）には加えない（人名辞書は会社名に向かない）。
   {
     category: 'companyNameKana',
@@ -405,18 +414,18 @@ function valueForBase(
 export const isUntouchedSelect = (m: Pick<FieldMeta, 'value' | 'options'>) =>
   m.value === '' || m.options[0]?.value === m.value;
 
-// PBI-125: the categories the zip dictionary assists. PBI-133: the name
+// the categories the zip dictionary assists. The name
 // reading dictionary assists the kana categories. Both lookups are
 // terminal-only (no network, no LLM) and deterministic.
-// PBI-218: 旧 ASSISTABLE 集合は VALUE_ROWS の assist 列に置換され削除。
+// 旧 ASSISTABLE 集合は VALUE_ROWS の assist 列に置換され削除。
 // 旧所属（prefecture/city/lastNameKana/firstNameKana/fullNameKana）は各行の
 // assist が非 null であることと同値（tests/core/planner.test.ts の表固定で保証）。
 
-// PBI-125 + PBI-133: the assist candidate for an empty assistable value, or
+// The assist candidate for an empty assistable value, or
 // null when nothing resolves. The kana candidates convert through the
 // deterministic formatKana (kanaKind 変換は決定的コード); the full-name join
 // follows the field's own placeholder style like the kanji fullName case.
-// PBI-218: 旧 switch は行の assist 列の読み出しに置換。旧 case と新 assist 鍵の
+// 旧 switch は行の assist 列の読み出しに置換。旧 case と新 assist 鍵の
 // 対応: prefecture→zipPrefecture、city→zipCity、lastNameKana→surname、
 // firstNameKana→given、fullNameKana→fullName。default（null 返し）は assist:null の行と同値。
 function assistFor(category: Category, ctx: PlanContext, cls: Classification, meta: FieldMeta): string | null {
@@ -463,7 +472,7 @@ function fitting(building: string, shortened: string, budget: number): string | 
   return shortened;
 }
 
-// PBI-122: the abbreviation candidate for an overflow row, or null when none
+// the abbreviation candidate for an overflow row, or null when none
 // applies. Runs after the width conversion (enforceWidth) so the candidate is
 // measured against the same value the preview shows; the abbreviation itself
 // is a truncation-rule pass, never a width rewrite (the order contract lives in
@@ -493,7 +502,7 @@ function abbreviationFor(
   return shortened === null ? null : `${base}${shortened}`;
 }
 
-// PBI-122 + レビュー指摘: the single abbrev judgment, shared by the plan
+// The single abbrev judgment, shared by the plan
 // builder, the approval seam, and the preview rows: a candidate is present only
 // when a non-empty string rode the row. fitting returns null for an empty
 // shortening (a whitespace-only building name), so planner rows never carry '',
@@ -502,11 +511,11 @@ function abbreviationFor(
 // !== undefined — drifted on exactly that case).
 export const hasAbbrev = (abbrev: string | null | undefined): abbrev is string => !!abbrev;
 
-// PBI-122: the single approval seam. Only the preview's explicit approval (the
+// the single approval seam. Only the preview's explicit approval (the
 // checkbox set handed to apply) promotes a candidate into the fill value; rows
 // without a candidate never flip, and an unapproved id keeps warn-maxlength
 // with an empty value, so nothing injects silently. The candidate presence
-// check is the shared hasAbbrev judgment. PBI-125: the dictionary assist rides
+// check is the shared hasAbbrev judgment. The dictionary assist rides
 // the same seam — one candidate per row (abbrev wins when both producers ever
 // collide on the same row).
 export function applyAbbrevApprovals(plan: PlanItem[], approved: ReadonlySet<string>): PlanItem[] {
@@ -519,6 +528,9 @@ export function applyAbbrevApprovals(plan: PlanItem[], approved: ReadonlySet<str
 
 export function buildPlan(items: Item[], ctx: PlanContext): PlanItem[] {
   const present = new Set(items.map((i) => i.cls.category));
+  // The select cascades of this form, grouped once: consecutive placeholder
+  // selects behind a populated one wait for the parent's change at fill time.
+  const cascadeSteps = findCascadeChains(items);
   const plan: PlanItem[] = [];
 
   for (const { meta, cls, role } of items) {
@@ -536,13 +548,13 @@ export function buildPlan(items: Item[], ctx: PlanContext): PlanItem[] {
     // A missing profile value keeps its row with the reason attached instead
     // of vanishing: vanishing is indistinguishable from a classification
     // failure (unknown skips noiselessly above), so the preview could never
-    // explain the cause. PBI-125: a zip dictionary assist rides the row for a
+    // explain the cause. A zip dictionary assist rides the row for a
     // prefecture/city field while the address zip resolves — the preview
     // offers it as an opt-in choice and only the user's approval promotes it
     // into the fill value. Without a candidate the row keeps its plain
     // warn-no-value shape (候補不一致・辞書なし時は従来通り警告で止まる).
     if (!raw) {
-      // PBI-218: 表の assist 列の読み出し。assist:null の行は assistFor が null
+      // 表の assist 列の読み出し。assist:null の行は assistFor が null
       // を返すため旧 ASSISTABLE 集合の事前判定と同値（表固定テストで保証）。
       const candidate = assistFor(cls.category, itemCtx, cls, meta);
       plan.push({
@@ -559,35 +571,62 @@ export function buildPlan(items: Item[], ctx: PlanContext): PlanItem[] {
     // has no placeholder first option, so only an empty value counts as untouched.
     const isUntouchedOption = meta.tag === 'select' ? isUntouchedSelect(meta) : meta.value === '';
     if (meta.tag === 'select' || meta.tag === 'radio') {
-      // PBI-41: the gender/ageDecade half of this branch is owned by
+      // the gender/ageDecade half of this branch is owned by
       // isAllowedRadioCategory (shared with the analyze LLM post-filter,
       // src/classify-pipeline/pipeline.ts:66-68); the remaining categories
       // (prefecture/birthMonth/birthDay/birthEra) are select-only extras.
-      // PBI-218 (2026-11-10, YAGNI 判断で2箇所所有を残置し行に畳まない):
+      // 2箇所所有を残置し行に畳まない (YAGNI 判断):
       // radio 許可は分類パイプラインと共有する方針で、select 追加分とは
       // 「変わる理由」が異なる（radio 側は入力様式の方針変更、select 側は
       // 選択肢を持つ欄の追加）。同じ理由で変わる場合だけ一本化する。
       // 再訪条件: radio 許可集合と select 可否が同一の要求で同時に変わるとき。
       // The school/juku/grade extras ride selects only: a radio of those
       // categories stays unhandled (no row), the radio permission untouched.
+      // city joins the select-only set as a cascade step's category: a city
+      // select fills from the address value once its parent rendered the
+      // options (a city select alone keeps today's shape — matched when its
+      // options are present, warned otherwise).
       const isSchoolSelect = meta.tag === 'select'
         && (cls.category === 'school' || cls.category === 'schoolGrade' || cls.category === 'juku');
+      const isCitySelect = meta.tag === 'select' && cls.category === 'city';
       if (
         cls.category === 'prefecture' || cls.category === 'birthMonth' ||
         cls.category === 'birthDay' || cls.category === 'birthEra' ||
-        isSchoolSelect ||
+        isSchoolSelect || isCitySelect ||
         isAllowedRadioCategory(cls.category)
       ) {
         if (!isUntouchedOption) {
           plan.push({ ...base, value: '', display: raw, status: 'filled' });
           continue;
         }
-        const option = matchOption(cls.category, meta.options, raw);
-        plan.push(
-          option && !(meta.tag === 'radio' && option.disabled)
-            ? { ...base, value: option.value, display: option.text, status: 'ok' }
-            : { ...base, value: '', display: raw, status: 'warn-no-option' },
-        );
+        // The cascade head's special codes (海外/その他) stay out of the
+        // candidate set: a profile value that only reaches them is a manual
+        // choice, so the row warns and the select is left untouched.
+        const step: CascadeStep | undefined = cascadeSteps.get(meta.id);
+        const candidates = step?.of === null && cls.category === 'prefecture'
+          ? meta.options.filter((o) => !isSpecialCascadeOption(o))
+          : meta.options;
+        const option = matchOption(cls.category, candidates, raw);
+        if (option && !(meta.tag === 'radio' && option.disabled)) {
+          plan.push({ ...base, value: option.value, display: option.text, status: 'ok' });
+          continue;
+        }
+        // A cascade step resting on its placeholder keeps its planned value
+        // for the fill-time wait: the parent's change renders the options,
+        // then the continuation re-matches this value against them. Options
+        // already present but unmatched warn as before — waiting cannot help.
+        if (step?.of != null && isPlaceholderOnlySelect(meta)) {
+          plan.push({
+            ...base,
+            value: raw,
+            display: raw,
+            status: 'cascade-wait',
+            cascadeGroup: step.group,
+            cascadeOf: step.of,
+          });
+          continue;
+        }
+        plan.push({ ...base, value: '', display: raw, status: 'warn-no-option' });
         continue;
       }
       continue;
@@ -596,7 +635,7 @@ export function buildPlan(items: Item[], ctx: PlanContext): PlanItem[] {
     if (meta.value.trim() !== '') {
       plan.push({ ...base, value: '', display: raw, status: 'filled' });
     } else if (meta.maxLength !== null && raw.length > meta.maxLength) {
-      // PBI-122: a fitting abbreviation candidate rides the row; the preview
+      // a fitting abbreviation candidate rides the row; the preview
       // offers it and only the user's approval promotes it into the fill value
       // (applyAbbrevApprovals). Without a candidate the row keeps its plain
       // warn-maxlength shape: truncation without approval stays out of scope.
@@ -610,7 +649,7 @@ export function buildPlan(items: Item[], ctx: PlanContext): PlanItem[] {
         ...(hasAbbrev(abbreviated) ? { abbrev: abbreviated } : {}),
       });
     } else if (valuePatternViolates(raw, meta)) {
-      // PBI-210: a value the page's own pattern rejects (anchored full match)
+      // a value the page's own pattern rejects (anchored full match)
       // becomes a warn row with an empty value — the same shape and position
       // as the maxlength axis. The preview shows the reason and the value
       // never injects, even on approval; no formatting is attempted (整形は

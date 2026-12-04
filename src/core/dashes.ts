@@ -1,4 +1,4 @@
-// PBI-121: the single home of the hyphen-family unification, shared by the
+// the single home of the hyphen-family unification, shared by the
 // zip/tel formatting (formatters) and the classification normalization
 // (literals.norm), so the two never drift on which dash kinds count as the
 // hyphen family. NFKC folds only U+FF0D, so the typographic hyphens below

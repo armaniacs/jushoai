@@ -29,7 +29,7 @@ export function fillRadio(el: HTMLInputElement): void {
   el.dispatchEvent(new Event('blur', { bubbles: true }));
 }
 
-// Inverse of fillRadio (PBI-132 undo): unchecking through the same prototype
+// Inverse of fillRadio (undo): unchecking through the same prototype
 // setter plus the manual events, so React/Vue state trackers see the undo as
 // a real change just like the fill.
 export function uncheckRadio(el: HTMLInputElement): void {

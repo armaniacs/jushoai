@@ -125,7 +125,7 @@ export interface RetryOptions {
 export const isRejectedStatus = (status: number | null): boolean =>
   status === 400 || status === 422;
 
-// PBI-42: the unified seam's failureReason for one HTTP attempt, mirroring the
+// the unified seam's failureReason for one HTTP attempt, mirroring the
 // classify-branch mapping in ProviderRegistry.mapFailure (which stays the owner
 // of the throw-path vocabulary). Success and offline/empty fast paths report
 // null; auth rejections report 'auth', rejected shapes 'rejected', other HTTP
@@ -204,7 +204,7 @@ export class HttpClassifier implements TracedClassifier {
   // The trace rides the return value: prompt text comes straight from the
   // builder (no body re-parse), and failures carry their partial trace in the
   // same shape so the audit entry matches the old out-param record exactly.
-  // PBI-42: the unified seam's failureReason rides along too (see
+  // the unified seam's failureReason rides along too (see
   // failureReasonOf), so callers read the reason off the return value.
   async attempt(fields: FieldMeta[]): Promise<ClassifyAttempt> {
     const trace: AttemptTrace = { status: null, retried: false, request: buildPrompt(fields), response: '' };

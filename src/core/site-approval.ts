@@ -1,4 +1,4 @@
-// Site approval memory (PBI-128): the per-site approval record for a repeated
+// Site approval memory: the per-site approval record for a repeated
 // fill. The record stores only a digest per row (a djb2 hash of the field id,
 // the status and the display) — no raw profile value, no raw label. The diff
 // drives the shortened preview: rows whose digest matches the approved record

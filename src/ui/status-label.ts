@@ -9,7 +9,7 @@ export const PROVIDER_LABEL: Record<ProviderKind, string> = {
 };
 
 export function badgeLabel(info: AiStatusInfo): string {
-  // Provider-dependent by design (PBI-62 leaves this branch here): the table
+  // Provider-dependent by design: the table
   // covers every other status, so a new status only needs one table row.
   if (info.status === 'available') {
     return info.provider === 'openai' || info.provider === 'gemini'

@@ -1,7 +1,7 @@
 import { confirmDialog } from './confirm-dialog';
 import { fillOneReasonLabel } from '../core/fill-one';
 
-// Single-field confirmation (PBI-137): the value preview shown before a
+// Single-field confirmation: the value preview shown before a
 // one-field injection. Page-controlled strings (label) render through
 // textContent only — never innerHTML.
 export type FillOneDecision =
@@ -41,7 +41,7 @@ export function confirmFillOne(fieldLabel: string, value: string): Promise<FillO
 const BLOCKED_TITLE = 'この欄には入力できません';
 const BLOCKED_GUIDANCE = '全体プレビューまたはカスタム対応付けをご利用ください。';
 
-// Blocked notice (PBI-137): an unknown or otherwise no-fill field shows the
+// Blocked notice: an unknown or otherwise no-fill field shows the
 // reason and the guidance instead of injecting. Resolves on close; the
 // dialog carries no decision, so the close default is just "done".
 export function showFillOneBlocked(fieldLabel: string, reason: string): Promise<void> {

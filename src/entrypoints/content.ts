@@ -1,11 +1,9 @@
 import { isExcludedUrl } from '../core/exclusions';
 import { buildExclusionCandidates } from '../core/exclusion-prefix';
-import { isEnglishPageText } from '../core/page-language';
 import { fillOneReasonLabel } from '../core/fill-one';
 import { fillOneEntry } from '../content/fill-one-entry';
-import { loadFillOneState, loadRunState } from '../content/flow-state';
-import { createFillSession, type FillSession } from '../content-session';
-import { buildRunEnv } from '../content/run-env';
+import { loadFillOneState } from '../content/flow-state';
+import { startRun } from '../content/start-run';
 import { bindPreview } from '../content/preview-bind';
 import { KvStoreReadError } from '../kv-store';
 import { EXCLUDED_URLS_KEY, loadExcludedUrls, saveExcludedUrls } from '../exclusions-store';
@@ -19,19 +17,13 @@ import { fieldKeyFor, hostOf } from '../core/domain-mapping';
 import { upsertMapping } from '../mapping-store';
 import { chooseMapping } from '../ui/mapping-panel';
 import { matches } from '../core/site-approval';
-import { assignedFirst, assignmentFor } from '../core/site-profile';
 import { IMPORT_DRAFT_MESSAGE_TYPE } from '../import-message';
-import { guestProfile, guestAddress } from '../core/guest';
 import { GUEST_MESSAGE_TYPE } from '../guest-message';
 import { confirmGuest } from '../ui/guest-panel';
-import { egressRowsFor } from '../ai/egress-preview';
-import { confirmEgress } from '../ui/egress-panel';
-import { mergeLlmSkip, shouldDisableClassifier, type EgressPlan } from '../core/egress-plan';
-import { prepare } from '../core/classify-once';
 import { confirmFillOne, showFillOneBlocked } from '../ui/fill-one-panel';
 import { FILL_ONE_MESSAGE } from '../context-menu';
-import { BackgroundClassifier, getAiStatusViaBackground, requestDownloadViaBackground } from '../llm/background-gateway';
-import { hintForButton } from '../ai/failure-text';
+import { openOptionsRequest } from '../messages';
+import { getAiStatusViaBackground } from '../llm/background-gateway';
 import { isReady } from '../storage';
 import { detectBrowser } from '../llm/browser-support';
 import { buildGuide, showAiGuide, type GuideHandle } from '../ui/ai-guide';
@@ -47,7 +39,7 @@ import { createTabDispatcher } from '../content/tab-dispatch';
 import { persistWrite } from '../content/persist-write';
 import { createTabScopeMemory } from '../content/tab-scope';
 
-// --- PBI-21: sync prefilter -------------------------------------------------
+// --- sync prefilter ---------------------------------------------------------
 // sync() is debounced off the MutationObserver, but even a skipped sync pays a
 // full-document querySelectorAll to build its signature. This prefilter drops
 // clearly irrelevant batches before they even reset the debounce timer, using
@@ -149,7 +141,7 @@ export default defineContentScript({
 
     // Only a dead extension context calls for a reload. Every other failure
     // (classification, network, bad response) is retryable on the classify side.
-    // PBI-159: the flow's state bundle reads through kv-store's typed read
+    // the flow's state bundle reads through kv-store's typed read
     // error now, so the dead-context marker can ride the KvStoreReadError
     // cause — the same unwrap isQuotaExceededError applies to StorageSaveError.
     const isContextInvalidated = (e: unknown): boolean => {
@@ -158,7 +150,7 @@ export default defineContentScript({
       return msg.includes('Extension context invalidated');
     };
 
-    // --- PBI-137: single-field entry -------------------------------------------
+    // --- single-field entry -----------------------------------------------------
     // The remembered right-click target (capture-phase contextmenu) resolves
     // the context-menu entry; keyboard entries resolve the focused control.
     let lastContextTarget: Element | null = null;
@@ -166,8 +158,8 @@ export default defineContentScript({
       lastContextTarget = e.target instanceof Element ? e.target : null;
     }, true);
 
-    // --- PBI-201: tab-scoped memory --------------------------------------------
-    // The one-shot guest (PBI-144), the wizard carryover (PBI-142) and the
+    // --- tab-scoped memory ------------------------------------------------------
+    // The one-shot guest, the wizard carryover and the
     // last AI failure live behind one owner (../content/tab-scope). Tab
     // memory only: a tab close destroys them, and they never reach
     // chrome.storage, the audit log or the export/import — the lifetime
@@ -190,7 +182,7 @@ export default defineContentScript({
         ready: isReady,
         carryover: () => tabMemory.carryover(),
         domain: () => hostOf(location.href),
-        onNoData: () => { void chrome.runtime.sendMessage({ type: 'open-options' }); },
+        onNoData: () => { void chrome.runtime.sendMessage(openOptionsRequest()); },
         showBlocked: (label, reason) => showFillOneBlocked(label, fillOneReasonLabel(reason)),
         confirm: (label, display) => confirmFillOne(label, display),
         fill: (el, value) => fillField(el, value),
@@ -199,7 +191,7 @@ export default defineContentScript({
 
     // The fill is fire-and-forget, but a failure must never become an
     // unhandled rejection: the batched state read (loadFillOneState) rejects
-    // with KvStoreReadError, and PBI-153 closed this gap for the writes only.
+    // with KvStoreReadError, as the writes already do.
     // The report matches the persist writes (../content/persist-write); an
     // invalidated context keeps the same reload guidance the in-page button
     // shows, every other error passes through for the console.
@@ -237,201 +229,76 @@ export default defineContentScript({
       }
     }
 
-    // The classifier keeps working rule-only when AI fails, so surface WHY it
-    // failed (set-up vs retryable) instead of leaving the user to guess.
-    // Raw statuses never leave the single table in ../ai/failure-text;
-    // only these coarse guidance lines do.
     async function run(container: Element, button: ButtonHandle) {
-      // PBI-221: run() の骨格は loadRunState → prepare → buildRunEnv →
-      // createFillSession の4行で読む。その前後の status・egress gate・
-      // preview 配線は動かさない。
-      // PBI-159: the run flow's whole state bundle comes from the one loader
-      // (../content/flow-state) behind a single batched read — the profile
-      // data, the last-used selection and the per-site learned state. Which
-      // stores the flow needs lives there, not here.
-      const { data, last, priorApprovals, assignments, activeMappings } = await loadRunState();
-      // PBI-144: the guest bypasses the readiness gate — a one-shot fill needs
-      // no saved profile, and the guest values overlay the (empty) stored
-      // copies below. No guest and nothing saved stays the settings guidance.
-      if (!isReady(data) && !tabMemory.guest()) {
-        void chrome.runtime.sendMessage({ type: 'open-options' });
-        return;
-      }
-      // PBI-128/141/138: the taught correction layer also gates the LLM pending
-      // set below, so a field the user already corrected never sends its
-      // metadata.
-      const priorApproval = priorApprovals[hostOf(location.href)] ?? null;
-
-      const info = await getAiStatusViaBackground();
-      button.setStatus(info);
-      if (info.provider === 'built-in' && info.status === 'downloadable') {
-        void (async () => {
-          await requestDownloadViaBackground();
-          button.setStatus(await getAiStatusViaBackground());
-        })();
-      }
-      const classifier = info.status === 'available' ? new BackgroundClassifier() : null;
-      // PBI-45: run() passes intent only — which classifier to use. The reason
-      // binding (attempt seam {map, failureReason} → return value) and the
-      // apply ordering (consent→inject→persist→feedback→display) are owned by
-      // the session module via classifyWithReason; no reporting wrapper and no
-      // `let failureReason` closure escape remain here (PBI-42引継ぎの解消).
-      // The pending split (ACCEPT_THRESHOLD) is owned by splitPending
-      // (PBI-154), so only sub-threshold fields reach the LLM and the audit
-      // keeps one record per attempt.
-
-      const fields = scanContainer(container, document);
-      const byId = new Map(fields.map((f) => [f.meta.id, f]));
-      const metas = fields.map((f) => f.meta);
-      // PBI-124: the egress gate runs before any AI call. Rule classification
-      // is local (pure), so the pending split is known before the gate without
-      // any network. Suspect rows default to excluded; closing the gate
-      // (Escape included) resolves as rule-only, so no choice means no send.
-      let effectiveClassifier = classifier;
-      // PBI-179: one classify pass shared by the gate and the send path. The
-      // bundle below holds the pass's staged artifacts; the gate reads its
-      // plan views and the send path receives it as premade, so the gate
-      // shows exactly what classifyWithReason will send and a taught field's
-      // metadata never reaches the LLM.
-      let llmSkip: ReadonlySet<string> | undefined;
-      const prepared = prepare(metas, {
-        taughtKeys: new Set(
-          activeMappings.filter((e) => e.domain === hostOf(location.href)).map((e) => e.fieldKey),
-        ),
-      });
-      // PBI-181: prepare 一本化 — the gate plan is a thin EgressPlan view of
-      // the same bundle the send path receives (no second classify pass, no
-      // hand-built plan literal).
-      const plan: EgressPlan = prepared;
-      {
-        llmSkip = plan.taughtIds.size > 0 ? plan.taughtIds : undefined;
-        if (classifier && plan.pending.length > 0) {
-          closeOpenPanels();
-          const decision = await confirmEgress(egressRowsFor(plan.pending));
-          if (decision.mode === 'rule-only') {
-            effectiveClassifier = null;
-          } else {
-            const unchecked = plan.pending.map((m) => m.id).filter((id) => !decision.send.has(id));
-            llmSkip = mergeLlmSkip(plan.taughtIds, unchecked);
-            if (shouldDisableClassifier(llmSkip, plan.nonConfidentCount)) effectiveClassifier = null;
-          }
-        }
-      }
-      const englishPage = isEnglishPageText(document.body?.innerText ?? '');
-      const metasById = new Map(fields.map((f) => [f.meta.id, f.meta]));
-      // PBI-144: the guest REPLACES the stored data for that fill — stored and
-      // guest values never mix, so the preview shows exactly what will fill.
-      // The stored arrays are never mutated, so chrome.storage stays untouched
-      // and the overlay dies with the tab.
-      // PBI-201: the run keeps the snapshot taken here — the owner's later
-      // writes (a guest set while this run is in flight, the one-shot
-      // consumption below) never change what this run overlays.
-      const activeGuest = tabMemory.guest();
-      // PBI-141: the assigned profile becomes the first candidate. A guest fill
-      // has a single profile and no assignment.
-      const assignedProfileId = activeGuest
-        ? null
-        : assignmentFor(location.href, assignments, data.profiles.map((p) => p.id));
-      const sessionProfiles = activeGuest
-        ? [guestProfile(activeGuest)]
-        : assignedFirst(data.profiles, assignedProfileId);
-      const sessionAddresses = activeGuest ? [guestAddress(activeGuest)] : data.addresses;
-      // PBI-221: the whole apply transaction (consent→inject→persist→
-      // carryover→feedback→banner＋承認/割当/guest後処理) is assembled by
-      // buildRunEnv. The backbone reads as four calls in order:
-      // loadRunState → prepare → buildRunEnv → createFillSession.
-      // bindPreview below only digests the apply result. recordApproval
-      // reads the session selection at apply time, but the session only
-      // exists after the bundle — hence the late-bound getter.
-      let session: FillSession;
-      const bundle = buildRunEnv({
-        profiles: sessionProfiles,
-        addresses: sessionAddresses,
-        lastProfileId: last.profileId,
-        lastAddressId: last.addressId,
-        assignedProfileId,
-        carryover: tabMemory.carryover(),
-        metas,
-        metasById,
-        englishPage,
-        canReanalyze: effectiveClassifier !== null,
-        run: prepared,
-        host: hostOf(location.href),
-        activeMappings,
-        effectiveClassifier,
-        llmSkip,
-        activeGuest,
-        controlsById: byId,
-        pageHref: location.href,
-        provider: info.provider,
-        version: chrome.runtime.getManifest().version,
-        // 旧実装は feedbackCtx / recordApproval / recordAssignment /
-        // classify の host を呼出時に location.href から読んでいた。preview
-        // 表示中の SPA 遷移でも呼出時点の URL が使われるよう遅延読みを渡す。
-        getPageHref: () => location.href,
-        getHost: () => hostOf(location.href),
-        getSelection: () => ({ profileId: session.selectedProfileId, addressId: session.selectedAddressId }),
-        isExcluded: () => gate.isExcluded(),
+      // The startup phase (state read → AI status / download → classifier
+      // selection → egress gate → guest resolution → bundle → session) is
+      // owned by startRun; a null return is the readiness early-return. This
+      // body keeps the one call plus the preview wiring below.
+      const startedRun = await startRun(container, button, {
+        guest: () => tabMemory.guest(),
+        carryover: () => tabMemory.carryover(),
         mergeCarryover: (entries) => { tabMemory.mergeCarryover(entries); },
         consumeGuest: (snapshot) => { tabMemory.consumeGuest(snapshot); },
+        setLastFailure: (failure) => { tabMemory.setLastFailure(failure); },
+        closePanels: closeOpenPanels,
+        isExcluded: () => gate.isExcluded(),
       });
-      session = createFillSession(bundle.input, bundle.env);
-      const started = await session.start();
-      if (started.failureReason) {
-        button.showError({ kind: 'transient', text: hintForButton(started.failureReason) });
-      }
-      // Last AI failure behind the current status (cleared on success): the
-      // badge guide reads it so a failed-while-available run still points at
-      // the AI判定画面の接続テスト instead of saying "available" alone.
-      // Tab-scoped memory only — never persisted (PBI-201).
-      tabMemory.setLastFailure(started.failureReason);
-      void getAiStatusViaBackground().then((i) => button.setStatus(i));
+      if (!startedRun) return;
 
       // Preview and guide occupy the same fixed corner; opening one must close the other.
       closeOpenPanels();
       // Classification takes long enough for the settings to change under it; an
       // exclusion that landed meanwhile must not open a panel on this page.
-      if (started.excluded) return;
-      // PBI-64: the preview wiring (reanalyze/switch/apply/cancel) lives in
-      // bindPreview; run() keeps classification, the panel-open decision, and
-      // the exclusion guard above.
+      if (startedRun.started.excluded) return;
+      // the preview wiring (reanalyze/switch/apply/cancel) lives in
+      // bindPreview; this body keeps the panel-open decision and the
+      // exclusion guard above.
       const preview = bindPreview({
-        session,
+        session: startedRun.session,
         button,
-        rows: started.rows,
-        addresses: sessionAddresses,
-        profiles: sessionProfiles,
-        reanalyzable: effectiveClassifier !== null,
-        // PBI-221: preview 表示用の context/URL 開口も bundle 由来で使い回す
+        rows: startedRun.started.rows,
+        addresses: startedRun.sessionAddresses,
+        profiles: startedRun.sessionProfiles,
+        reanalyzable: startedRun.effectiveClassifier !== null,
+        // preview 表示用の context/URL 開口も bundle 由来で使い回す
         // (run() 側に同一値の二重定義を残さない)。
-        feedbackContext: bundle.env.feedbackContext,
-        openFeedbackUrl: bundle.env.openUrl,
-        onClosed: () => { openPreview = null; },
+        feedbackContext: startedRun.bundle.env.feedbackContext,
+        openFeedbackUrl: startedRun.bundle.env.openUrl,
+        // The handle drop is guarded: while an apply transaction is pending
+        // this panel refuses external closes and closes later (its own
+        // teardown), by which time a newer preview may own openPreview.
+        onClosed: () => { if (openPreview === preview) openPreview = null; },
         onFailure: (reason) => { tabMemory.setLastFailure(reason); },
-        // PBI-138: the 分類を直す flow. The correction runs through the session
+        // the 分類を直す flow. The correction runs through the session
         // (rule-only re-plan) and the learned pair persists only when the user
         // approved remembering it. The stored pair is a field signature →
         // category, never a profile or correction value.
         onFix: (fieldId, label, panel) => {
-          void chooseMapping(label, session.categoryFor(fieldId)).then((decision) => {
+          void chooseMapping(label, startedRun.session.categoryFor(fieldId)).then((decision) => {
             if (!decision) return;
-            panel.setRows(session.recategorize(fieldId, decision.category));
+            panel.setRows(startedRun.session.recategorize(fieldId, decision.category));
             if (!decision.remember) return;
-            // PBI-153: the IIFE's `void` used to let a failed write surface as
+            // the IIFE's `void` used to let a failed write surface as
             // an unhandled rejection; persistWrite reports it instead.
             persistWrite('覚えた対応付け', async () => {
-              const meta = metas.find((m) => m.id === fieldId);
+              const meta = startedRun.metas.find((m) => m.id === fieldId);
               const fieldKey = meta ? fieldKeyFor(meta) : null;
               if (!fieldKey) return;
               await upsertMapping({ domain: hostOf(location.href), fieldKey, category: decision.category });
             });
           });
         },
-        // PBI-128: the per-site approval memory shortens the preview to the
+        // the per-site approval memory shortens the preview to the
         // changed rows (view only). The record save rides the FillFlow
-        // transaction (PBI-178: bundle.env.recordApproval above).
-        approval: matches(priorApproval, location.href, metas, session.selectedProfileId, session.selectedAddressId)
-          ? priorApproval
+        // transaction (bundle.env.recordApproval).
+        approval: matches(
+          startedRun.priorApproval,
+          location.href,
+          startedRun.metas,
+          startedRun.session.selectedProfileId,
+          startedRun.session.selectedAddressId,
+        )
+          ? startedRun.priorApproval
           : null,
       });
       openPreview = preview;
@@ -453,7 +320,7 @@ export default defineContentScript({
         const input = el as HTMLInputElement;
         return `${el.tagName}:${input.type}:${input.name}:${el.id}`;
       }).join('|');
-      // PBI-161: the blockers are re-collected on every pass, the
+      // the blockers are re-collected on every pass, the
       // short-circuited ones included: a layout shift (validation text,
       // accordion, image load) moves fields without changing the input
       // signature, and a stale blocker set would place the banner against
@@ -491,7 +358,7 @@ export default defineContentScript({
               () => {
                 openGuide = null;
               },
-              () => void chrome.runtime.sendMessage({ type: 'open-options' }),
+              () => void chrome.runtime.sendMessage(openOptionsRequest()),
             );
           },
           () => {
@@ -524,7 +391,7 @@ export default defineContentScript({
                         saveExcluded: saveExcludedUrls,
                         candidates,
                         showError: (reason) => { dialog?.showRegisterError(reason); },
-                        // PBI-244: success stays open with a removal hint and
+                        // success stays open with a removal hint and
                         // an immediate undo that deletes exactly the
                         // registered entry and restores the banner. The busy
                         // bracket keeps the outcome display alive the same way
@@ -560,7 +427,7 @@ export default defineContentScript({
       refreshAvoids();
     }
 
-    // PBI-156: one guarded dispatcher registers every tab-bound message. The
+    // one guarded dispatcher registers every tab-bound message. The
     // type guard, the exclusion gate (after the type guard, before the body),
     // and the response plumbing live in ../content/tab-dispatch, so a new
     // listener cannot re-copy them.
@@ -589,9 +456,9 @@ export default defineContentScript({
       },
     });
 
-    // PBI-127: the settings page's フォームから取り込む button asks the active
+    // the settings page's フォームから取り込む button asks the active
     // tab for a draft of the page's own filled values. Rule-only
-    // (draftFromMetas: the classifyRulePipeline entrance, PBI-150 — resolveKana
+    // (draftFromMetas: the classifyRulePipeline entrance — resolveKana
     // rides so a filled furigana pair reaches the kana profile keys), no LLM
     // and no gate: the values stay on-device and never cross the network. An
     // excluded page keeps its opt-out — no draft from there.
@@ -608,7 +475,7 @@ export default defineContentScript({
       },
     });
 
-    // PBI-144: the popup's ゲストで入力 button asks the tab to open the one-shot
+    // the popup's ゲストで入力 button asks the tab to open the one-shot
     // entry panel. The typed values stay in the tab memory (../content/tab-scope):
     // never chrome.storage, never the audit log, never the export/import.
     // An excluded page keeps its opt-out.
@@ -627,7 +494,7 @@ export default defineContentScript({
       },
     });
 
-    // PBI-137: the context-menu entry fills the remembered (or focused) field.
+    // the context-menu entry fills the remembered (or focused) field.
     // The handler is fire-and-forget and returns false, so the response
     // channel closes immediately — an excluded page now receives the default
     // { ok: false } instead of the old no-response. The exclusion check inside
@@ -643,7 +510,7 @@ export default defineContentScript({
     let timer: number | undefined;
     let detachTracking: (() => void) | null = null;
     const schedule = (records?: readonly PrefilterMutation[]) => {
-      // PBI-21: irrelevant batches (ad churn, text ticks) never reach the scan
+      // irrelevant batches (ad churn, text ticks) never reach the scan
       // or reset the debounce; the signature check in sync() stays the second
       // layer for ambiguous-but-ineffective batches.
       if (records && !shouldSyncForMutations(records)) return;

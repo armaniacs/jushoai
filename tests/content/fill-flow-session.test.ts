@@ -1,17 +1,18 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { Address, Category, FieldMeta, Item, Profile } from '../src/core/types';
-import { EMPTY_ADDRESS, EMPTY_PROFILE } from '../src/core/types';
-import type { PlanItem } from '../src/core/planner';
-import {
-  classifyWithReason, createFillSession, decideDisplay,
-  type SessionClassifyResult, type SessionEnv,
-} from '../src/content-session';
-import type { FieldClassifier } from '../src/core/classifier';
-import type { ClassifyFailure } from '../src/core/classifier-failures';
-import { hintForButton } from '../src/ai/failure-text';
-import type { FillReport, FillSummary, UndoEntry } from '../src/dom/fill-plan';
-import { makeMeta } from './helpers';
+import type { Address, FieldMeta, Item, Profile } from '../../src/core/types';
+import { EMPTY_ADDRESS, EMPTY_PROFILE } from '../../src/core/types';
+import type { PlanItem } from '../../src/core/planner';
+import { createFillFlow, decideDisplay, type FillFlowEnv } from '../../src/content/fill-flow';
+import type { SessionClassifyResult, SessionEnv } from '../../src/content/fill-types';
+import type { ClassifyFailure } from '../../src/core/classifier-failures';
+import { hintForButton } from '../../src/ai/failure-text';
+import type { FillReport, FillSummary, UndoEntry } from '../../src/dom/fill-plan';
+import { makeMeta } from '../helpers';
 
+// The flow object's caller-facing behavior, moved from the removed
+// content-session facade to its real owner (createFillFlow): selection
+// resolution, the reason binding, display composition, the approval seam and
+// undo. The apply *transaction order* is pinned separately in fill-flow.test.ts.
 const profile1: Profile = {
   ...EMPTY_PROFILE, id: 'p1', label: '自宅', lastName: '山田', firstName: '太郎',
   lastNameKana: 'ヤマダ', firstNameKana: 'タロウ', email: 'taro@example.jp', tel: '0312345678',
@@ -45,7 +46,8 @@ const fullSummary = (filled: number, unapplied: number): FillSummary => ({
   unapplied,
   total: filled + unapplied,
   byResult: {
-    filled, 'skipped-status': 0, 'missing-target': 0, detached: 0, 'already-filled': 0, 'no-option': 0, error: 0,
+    filled, 'skipped-status': 0, 'missing-target': 0, detached: 0,
+    'already-filled': 0, 'no-option': 0, 'cascade-wait': 0, 'cascade-timeout': 0, error: 0,
   },
 });
 
@@ -75,21 +77,24 @@ function setup(opts: {
     feedbackContext: () => ({ pageHref: 'https://example.jp/form', provider: 'none', version: '0.0.0-test' }),
     isExcluded: () => opts.excluded === true,
   };
-  const session = createFillSession({
-    profiles: [profile1, profile2],
-    addresses: [address1],
-    lastProfileId: opts.lastProfileId,
-    lastAddressId: opts.lastAddressId,
-    assignedProfileId: opts.assignedProfileId,
-    metas: ms,
-    metasById: metasById(ms),
-    englishPage: false,
-    canReanalyze: opts.canReanalyze ?? true,
-  }, env);
-  return { session, env, classify };
+  const flow = createFillFlow({
+    input: {
+      profiles: [profile1, profile2],
+      addresses: [address1],
+      lastProfileId: opts.lastProfileId,
+      lastAddressId: opts.lastAddressId,
+      assignedProfileId: opts.assignedProfileId,
+      metas: ms,
+      metasById: metasById(ms),
+      englishPage: false,
+      canReanalyze: opts.canReanalyze ?? true,
+    },
+    env,
+  });
+  return { session: flow, env, classify };
 }
 
-describe('fill session: start and replan', () => {
+describe('fill flow: start and replan', () => {
   it('resolves the last-used selection and returns preview rows', async () => {
     const { session } = setup({ lastProfileId: 'p2', lastAddressId: 'a1' });
     const started = await session.start();
@@ -143,11 +148,11 @@ describe('fill session: start and replan', () => {
   });
 });
 
-describe('fill session: apply', () => {
+describe('fill flow: apply', () => {
   it('injects the plan and persists the selection on consent', async () => {
     const { session, env } = setup();
     await session.start();
-    const result = session.apply(false, panel);
+    const result = await session.apply({ sendFeedback: false, panel });
     expect(result).toMatchObject({ applied: true });
     expect(env.persistSelection).toHaveBeenCalledWith({ profileId: 'p1', addressId: 'a1' });
     expect(env.injectPlan).toHaveBeenCalledOnce();
@@ -160,7 +165,7 @@ describe('fill session: apply', () => {
     const order: string[] = [];
     vi.mocked(env.injectPlan).mockImplementation(() => { order.push('inject'); return reportOf(fullSummary(1, 1)); });
     vi.mocked(env.persistSelection).mockImplementation(() => { order.push('persist'); });
-    const result = session.apply(false, panel);
+    const result = await session.apply({ sendFeedback: false, panel });
     expect(order).toEqual(['inject', 'persist']);
     expect(result).toMatchObject({ applied: true, summary: { filled: 1, unapplied: 1, total: 2 } });
   });
@@ -168,17 +173,17 @@ describe('fill session: apply', () => {
   it('composes the display decision with and without a failure hint', async () => {
     const { session } = setup({ summary: { filled: 1, unapplied: 1 } });
     await session.start();
-    expect(session.apply(false, panel)).toMatchObject({
+    expect(await session.apply({ sendFeedback: false, panel })).toMatchObject({
       applied: true,
       display: { banner: { kind: 'partial', text: '一部のみ適用（1/2件）' } },
     });
   });
 
-  it('composes the banner from the session-owned reason without caller threading', async () => {
+  it('composes the banner from the flow-owned reason without caller threading', async () => {
     const { session } = setup({ summary: { filled: 1, unapplied: 1 }, failReason: 'network' });
     await session.start();
-    // No hint argument: the session binds the seam reason internally.
-    expect(session.apply(false, panel)).toMatchObject({
+    // No hint argument: the flow binds the seam reason internally.
+    expect(await session.apply({ sendFeedback: false, panel })).toMatchObject({
       applied: true,
       display: { banner: { kind: 'partial', text: `${hintForButton('network')}。一部のみ適用（1/2件）` } },
     });
@@ -197,7 +202,7 @@ describe('fill session: apply', () => {
   it('leaves the session open for retry when consent fails', async () => {
     const { session, env } = setup({ consent: false });
     await session.start();
-    const blocked = session.apply(false, panel);
+    const blocked = await session.apply({ sendFeedback: false, panel });
     expect(blocked).toEqual({ applied: false, reason: '覆われているため中止' });
     expect(env.injectPlan).not.toHaveBeenCalled();
     expect(env.persistSelection).not.toHaveBeenCalled();
@@ -212,7 +217,7 @@ describe('fill session: apply', () => {
     await session.start();
     const res = await session.reanalyze();
     expect(res?.rows.length).toBeGreaterThan(0);
-    session.apply(true, panel);
+    await session.apply({ sendFeedback: true, panel });
     expect(env.openUrl).toHaveBeenCalledOnce();
     expect(vi.mocked(env.openUrl).mock.calls[0]![0]).toContain('https://github.com/');
   });
@@ -221,86 +226,13 @@ describe('fill session: apply', () => {
     const { session, env } = setup({ canReanalyze: false });
     await session.start();
     expect(await session.reanalyze()).toBeNull();
-    session.apply(true, panel);
+    await session.apply({ sendFeedback: true, panel });
     expect(env.openUrl).not.toHaveBeenCalled();
   });
 });
 
-describe('classifyWithReason: session-owned seam binding (PBI-42/45)', () => {
-  const stubClassifier = (outcome: { map: Map<string, 'email'>; failureReason: ClassifyFailure | null }): FieldClassifier => ({
-    classify: async () => outcome.map,
-    attempt: async () => ({ map: outcome.map, failureReason: outcome.failureReason }),
-  });
-
-  it('stays rule-only with a null classifier and reports no reason', async () => {
-    const ms = metas();
-    const got = await classifyWithReason(null, ms, {});
-    expect(got.failureReason).toBeNull();
-    expect(got.items).toHaveLength(ms.length);
-    expect(got.items.every((i) => i.cls.source === 'rule')).toBe(true);
-  });
-
-  it('forwards only sub-threshold fields to the attempt seam (ACCEPT_THRESHOLD不変)', async () => {
-    const confident = makeMeta({ id: 'c-conf', label: '氏名（姓）' });
-    const pending = makeMeta({ id: 'p-pend', label: 'xxx-unknown-field-zzz' });
-    const attempt = vi.fn(async (_fields: FieldMeta[]): Promise<{ map: Map<string, Category>; failureReason: null }> => ({ map: new Map(), failureReason: null }));
-    const classifier: FieldClassifier = { classify: async () => new Map(), attempt };
-    const got = await classifyWithReason(classifier, [confident, pending], {});
-    expect(attempt).toHaveBeenCalledOnce();
-    expect(attempt.mock.calls[0]![0].map((m) => m.id).sort()).toEqual(['p-pend']);
-    expect(got.failureReason).toBeNull();
-  });
-
-  it('binds the attempt reason to the return value without a caller closure', async () => {
-    const pending = makeMeta({ id: 'p-pend', label: 'xxx-unknown-field-zzz' });
-    const got = await classifyWithReason(
-      stubClassifier({ map: new Map([['p-pend', 'email']]), failureReason: 'network' }),
-      [pending],
-      {},
-    );
-    expect(got.failureReason).toBe('network');
-    expect(got.items.find((i) => i.meta.id === 'p-pend')?.cls).toMatchObject({ category: 'email', source: 'llm' });
-  });
-
-  it('degrades to rule-only with a null reason when the attempt throws', async () => {
-    const pending = makeMeta({ id: 'p-pend', label: 'xxx-unknown-field-zzz' });
-    const throwing: FieldClassifier = {
-      classify: async () => { throw new Error('down'); },
-      attempt: async () => { throw new Error('down'); },
-    };
-    const got = await classifyWithReason(throwing, [pending], {});
-    expect(got.failureReason).toBeNull();
-    expect(got.items).toHaveLength(1);
-  });
-
-  it('keeps the error-tagged partial map without throwing (PBI-48 non-throwing contract)', async () => {
-    const pending = makeMeta({ id: 'p-pend', label: 'xxx-unknown-field-zzz' });
-    // A traced failure carries both the partial map and the error; the seam's
-    // classify returns the map instead of rethrowing, unlike a raw classifier.
-    const errorTagged: FieldClassifier = {
-      classify: async () => { throw new Error('must not be called through the seam'); },
-      attempt: async () => ({ map: new Map([['p-pend', 'email' as const]]), failureReason: 'network' }),
-    };
-    const got = await classifyWithReason(errorTagged, [pending], {});
-    expect(got.failureReason).toBe('network');
-    expect(got.items.find((i) => i.meta.id === 'p-pend')?.cls).toMatchObject({ category: 'email', source: 'llm' });
-  });
-
-  it('folds an out-of-vocabulary reason to bad-response (review #5)', async () => {
-    const pending = makeMeta({ id: 'p-pend', label: 'xxx-unknown-field-zzz' });
-    // A future adapter handing back a non-vocabulary string must not crash the
-    // hint lookup (AI_FAILURE_TEXT[reason].hint) downstream.
-    const exotic: FieldClassifier = {
-      classify: async () => new Map(),
-      attempt: async () => ({ map: new Map(), failureReason: 'future-reason' }),
-    };
-    const got = await classifyWithReason(exotic, [pending], {});
-    expect(got.failureReason).toBe('bad-response');
-  });
-});
-
-describe('fill session: aggregated apply ordering (PBI-45)', () => {
-  it('runs consent→inject→persist→feedback in one session-owned order', async () => {
+describe('fill flow: aggregated apply ordering (PBI-45)', () => {
+  it('runs consent→inject→persist→feedback in one flow-owned order', async () => {
     const order: string[] = [];
     const ms = metas();
     const env: SessionEnv = {
@@ -312,14 +244,17 @@ describe('fill session: aggregated apply ordering (PBI-45)', () => {
       feedbackContext: () => { order.push('feedbackContext'); return { pageHref: 'https://example.jp/form', provider: 'none', version: '0.0.0-test' }; },
       isExcluded: () => false,
     };
-    const session = createFillSession({
-      profiles: [profile1, profile2], addresses: [address1],
-      metas: ms, metasById: metasById(ms), englishPage: false, canReanalyze: true,
-    }, env);
+    const session = createFillFlow({
+      input: {
+        profiles: [profile1, profile2], addresses: [address1],
+        metas: ms, metasById: metasById(ms), englishPage: false, canReanalyze: true,
+      },
+      env,
+    });
     await session.start();
     await session.reanalyze();
     order.length = 0;
-    const result = session.apply(true, panel);
+    const result = await session.apply({ sendFeedback: true, panel });
     expect(result).toMatchObject({ applied: true });
     expect(order).toEqual(['checkConsent', 'inject', 'persist', 'feedbackContext', 'openUrl']);
   });
@@ -336,20 +271,23 @@ describe('fill session: aggregated apply ordering (PBI-45)', () => {
       feedbackContext: () => ({ pageHref: 'https://example.jp/form', provider: 'none', version: '0.0.0-test' }),
       isExcluded: () => false,
     };
-    const session = createFillSession({
-      profiles: [profile1, profile2], addresses: [address1],
-      metas: ms, metasById: metasById(ms), englishPage: false, canReanalyze: true,
-    }, env);
+    const session = createFillFlow({
+      input: {
+        profiles: [profile1, profile2], addresses: [address1],
+        metas: ms, metasById: metasById(ms), englishPage: false, canReanalyze: true,
+      },
+      env,
+    });
     await session.start();
-    expect(session.apply(true, panel)).toEqual({ applied: false, reason: '覆われているため中止' });
+    expect(await session.apply({ sendFeedback: true, panel })).toEqual({ applied: false, reason: '覆われているため中止' });
     expect(order).toEqual(['checkConsent']);
   });
 
   it('keeps the stored reason across retries until a newer run overwrites it', async () => {
     const { session } = setup({ summary: { filled: 1, unapplied: 1 }, failReason: 'network' });
     await session.start();
-    const first = session.apply(false, panel);
-    const second = session.apply(false, panel);
+    const first = await session.apply({ sendFeedback: false, panel });
+    const second = await session.apply({ sendFeedback: false, panel });
     // apply() never clears the reason: a retry shows the same hint.
     expect(second).toEqual(first);
     expect(second).toMatchObject({
@@ -369,24 +307,27 @@ describe('fill session: aggregated apply ordering (PBI-45)', () => {
       feedbackContext: () => ({ pageHref: 'https://example.jp/form', provider: 'none', version: '0.0.0-test' }),
       isExcluded: () => false,
     };
-    const session = createFillSession({
-      profiles: [profile1, profile2], addresses: [address1],
-      metas: ms, metasById: metasById(ms), englishPage: false, canReanalyze: true,
-    }, env);
+    const session = createFillFlow({
+      input: {
+        profiles: [profile1, profile2], addresses: [address1],
+        metas: ms, metasById: metasById(ms), englishPage: false, canReanalyze: true,
+      },
+      env,
+    });
     await session.start();
     expect((await session.start()).failureReason).toBe('network');
     reason = null;
     const res = await session.reanalyze();
     expect(res?.failureReason).toBeNull();
     // The newer (successful) run clears the hint from the banner composition.
-    expect(session.apply(false, panel)).toMatchObject({
+    expect(await session.apply({ sendFeedback: false, panel })).toMatchObject({
       display: { banner: { kind: 'partial', text: '一部のみ適用（1/2件）' } },
     });
   });
 });
 
-// レビュー指摘: apply の第3引数（承認反映）が全テストで未テストだった。
-describe('fill session: apply approval seam (PBI-122 review #9)', () => {
+// レビュー指摘: apply の承認（approvedAbbrevs）が全テストで未テストだった。
+describe('fill flow: apply approval seam (PBI-122 review #9)', () => {
   const buildingAddress: Address = {
     ...EMPTY_ADDRESS, id: 'a1', label: '自宅', zip: '1000001',
     prefecture: '東京都', city: '千代田区', street: '千代田1-1',
@@ -402,7 +343,7 @@ describe('fill session: apply approval seam (PBI-122 review #9)', () => {
 
   function buildingSetup(consentOk: () => boolean) {
     const injected: PlanItem[][] = [];
-    const env: SessionEnv = {
+    const env: FillFlowEnv = {
       classify: async () => ({ items: buildingItems(), failureReason: null }),
       checkConsent: () => (consentOk()
         ? { ok: true as const }
@@ -414,17 +355,20 @@ describe('fill session: apply approval seam (PBI-122 review #9)', () => {
       isExcluded: () => false,
     };
     const ms = buildingMetas();
-    const session = createFillSession({
-      profiles: [profile1], addresses: [buildingAddress],
-      metas: ms, metasById: metasById(ms), englishPage: false, canReanalyze: false,
-    }, env);
+    const session = createFillFlow({
+      input: {
+        profiles: [profile1], addresses: [buildingAddress],
+        metas: ms, metasById: metasById(ms), englishPage: false, canReanalyze: false,
+      },
+      env,
+    });
     return { session, env, injected };
   }
 
-  it('apply の第3引数（承認）で injectPlan に置換後の plan が渡る', async () => {
+  it('apply の承認セットで injectPlan に置換後の plan が渡る', async () => {
     const { session, injected } = buildingSetup(() => true);
     await session.start();
-    const result = session.apply(false, panel, new Set(['f-bldg']));
+    const result = await session.apply({ sendFeedback: false, panel, approvedAbbrevs: new Set(['f-bldg']) });
     expect(result).toMatchObject({ applied: true });
     expect(injected).toHaveLength(1);
     expect(injected[0]![0]).toMatchObject({
@@ -435,7 +379,7 @@ describe('fill session: apply approval seam (PBI-122 review #9)', () => {
   it('承認セットが空のままの apply は元の plan（未昇格）を渡す', async () => {
     const { session, injected } = buildingSetup(() => true);
     await session.start();
-    session.apply(false, panel);
+    await session.apply({ sendFeedback: false, panel });
     expect(injected[0]![0]).toMatchObject({ fieldId: 'f-bldg', value: '', status: 'warn-maxlength' });
   });
 
@@ -443,11 +387,11 @@ describe('fill session: apply approval seam (PBI-122 review #9)', () => {
     let consentOk = false;
     const { session, injected } = buildingSetup(() => consentOk);
     await session.start();
-    const blocked = session.apply(false, panel, new Set(['f-bldg']));
+    const blocked = await session.apply({ sendFeedback: false, panel, approvedAbbrevs: new Set(['f-bldg']) });
     expect(blocked).toEqual({ applied: false, reason: '覆われているため中止' });
     expect(injected).toHaveLength(0);
     consentOk = true;
-    session.apply(false, panel);
+    await session.apply({ sendFeedback: false, panel });
     expect(injected[0]![0]).toMatchObject({ fieldId: 'f-bldg', value: '', status: 'warn-maxlength' });
   });
 });
@@ -464,7 +408,7 @@ describe('undoLast (PBI-132)', () => {
     const restore = vi.fn();
     vi.mocked(env.injectPlan).mockImplementation(() =>
       reportOf(fullSummary(1, 1), [undoEntry('jai-1', '山田', '山田', restore)]));
-    session.apply(false, panel);
+    await session.apply({ sendFeedback: false, panel });
     expect(session.undoCount).toBe(1);
     const r = session.undoLast();
     expect(r?.restored).toEqual(['jai-1']);
@@ -484,7 +428,7 @@ describe('undoLast (PBI-132)', () => {
         undoEntry('jai-1', '山田', '山田太郎', restore),
         undoEntry('jai-2', '東京都', '東京都', restore),
       ]));
-    session.apply(false, panel);
+    await session.apply({ sendFeedback: false, panel });
     const r = session.undoLast();
     expect(r?.restored).toEqual(['jai-2']);
     expect(r?.skipped).toEqual(['jai-1']);
@@ -496,11 +440,11 @@ describe('undoLast (PBI-132)', () => {
     await session.start();
     vi.mocked(env.injectPlan).mockImplementationOnce(() =>
       reportOf(fullSummary(1, 0), [undoEntry('jai-1', '山田', '山田')]));
-    session.apply(false, panel);
+    await session.apply({ sendFeedback: false, panel });
     expect(session.undoCount).toBe(1);
     vi.mocked(env.injectPlan).mockImplementationOnce(() =>
       reportOf(fullSummary(1, 0), [undoEntry('jai-9', '東京', '東京')]));
-    session.apply(false, panel);
+    await session.apply({ sendFeedback: false, panel });
     const r = session.undoLast();
     expect(r?.restored).toEqual(['jai-9']);
   });
