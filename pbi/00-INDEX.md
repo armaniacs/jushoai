@@ -16,7 +16,7 @@
 
 - `archived/2026-12-04-292-sec-feedback-intranet-host-disclosure.md`（RICE 540（参考値）。公開フィードバック Issue から内部ホスト名の開示を除去（監査 VULN-001 / CWE-328）。無塩 FNV-1a の hashedHost を削除し、非公開ホストクラス（IP リテラル・単一ラベル・予約 suffix・末尾ドット連続・空ラベル）をタイトルと本文の両方で定数ラベル intranet に統一。実装コミット fc147d6（ブランチ 1203a 上・main 取込前）。feature-dev の 3 視点レビューで末尾ドット連続の漏洩を発見・修正、テスト 42 本と make check が緑、監査エクスプロイトの再実行は逆引き不成立（exit 1）。diff 確認のうえユーザーがコミット承認。CHANGELOG は未記載（次回リリース時に記入）。serial 292 はアーカイブ済み 292-feat-site-redesign と重複したため、次回の採番は 293 から）
 
-## 進行中からアーカイブ済み（2026-12-05・Bラウンド一括実装。pbi-cleanup の B 分類のうち実装可能 9 件を RICE 順に SDD で実装（ブランチ 1203a 上・main 取込前）。全タスクのタスクレビュー Approved・全体最終レビューは With fixes（コード欠陥なし・ドキュメント修正のみ）→ 修正済み (ceee113)。`make check` 緑・`make eval` 3 passed（分類 pin 不変）。PR でのコードレビュー承認はユーザー作業）
+## 進行中からアーカイブ済み（2026-12-05・Bラウンド一括実装。pbi-cleanup の B 分類のうち実装可能 9 件を RICE 順に SDD で実装（PR #55 でレビュー中・base main）。全タスクのタスクレビュー Approved・全体最終レビューは With fixes（コード欠陥なし・ドキュメント修正のみ）→ 修正済み (ceee113)。独立の全体再レビューも Approved（ブロッキング 0・指摘 S1〜S4 は修正済み 6a2c449 / 1548898）。`make check` 緑・`make eval` 3 passed（分類 pin 不変）・e2e-chrome 28 passed。PR でのコードレビュー承認はユーザー作業）
 
 - `archived/2026-11-21-247-refactor-drop-fill-session-facade.md`（順位 2。RICE 80。content-session facade 剥がし。実装 1b0e58e（14 ファイル。型は新設 src/content/fill-types.ts へ、src/content-session.ts 削除）。逸脱 2 件 (classifyWithReason 解散・SessionStart 削除) は正当と判定）
 - `archived/2026-11-21-248-chore-messaging-open-options-hygiene.md`（順位 3。RICE 75。open-options の builder 経由化・decode 1 回化・deprecated alias 撤去。実装 74dbf97 + fix 1117eca（audit-clear も builder 経由に）。message-roundtrip テスト 4 件新設）
