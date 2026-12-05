@@ -16,6 +16,22 @@ import { makeMeta } from '../helpers';
 // 注入した実連鎖 (prepare → gate → llmSkip → buildRunEnv → session.start →
 // runClassifyPipeline → sendSet → classifier.attempt) で貫く。gate 表示と
 // 実送信を 1 つの起動段で観測する後継 pin。
+//
+// gate→send 不変条件は以前、純粋境界ごとに割れた parity テストで守られてい
+// た。集約先 (startRun 統合テスト) が各面をどの観測点で引き受けたか:
+// - tests/core/send-set.test.ts        → 実送信 = sendSet: classifier.attempt
+//   の入力記録が実 wire を観測する (下の it 内の sent)。
+// - tests/core/pending-split.test.ts   → ゲート pending 一覧 = 実送信:
+//   confirmEgress への rows と sent の一致。unchecked は送信から抜け、taught
+//   欄のメタデータはゲートにも LLM にも届かない → 「ゲート判断の分岐」の
+//   unchecked 2 件と taught pin。
+// - tests/core/classify-once.test.ts   → 1 パス共有・premade の first-class
+//   受け渡し: prepare が返した同一 bundle が gate (plan ビュー) と送信経路
+//   (premade) の両方に流れる (run-env.test.ts の premade pin と併存)。
+// - tests/core/egress-plan.test.ts     → pending / taughtIds /
+//   nonConfidentCount の意味: core レベルの純粋境界 pin として残留。
+// core 4 件は純粋境界の pin として価値が残るため置き換えではなく併存で、
+// 4 箇所に割れた分担を 1 interface で貫く退手的後継がこの統合テスト。
 
 const profile: Profile = {
   ...EMPTY_PROFILE, id: 'p1', label: '自宅', lastName: '山田', firstName: '太郎',
@@ -363,5 +379,100 @@ describe('startRun: 起動段の分岐', () => {
     // transient 表示: 再試行可能な失敗は起動直後に理由が見える。
     expect(showError).toHaveBeenCalledTimes(1);
     expect(showError.mock.calls[0]![0]).toMatchObject({ kind: 'transient' });
+  });
+});
+
+describe('startRun: ゲート判断の分岐', () => {
+  it('ゲートで rule-only を選ぶと classifier を外し LLM を呼ばない', async () => {
+    const order: string[] = [];
+    const metas = [makeMeta({ id: 'b', name: 'b-field' })];
+    const attempt = vi.fn(async () => ({ map: new Map(), failureReason: null }));
+    const classifier: FieldClassifier = {
+      classify: async (fields) => new Map(fields.map((f) => [f.id, 'unknown' as const])),
+      attempt,
+    };
+    const run = await startRun(document.body, baseButton(), baseDeps({
+      getAiStatus: async () => ({ status: 'available', provider: 'openai' }),
+      makeClassifier: () => classifier,
+      scan: () => scanned(metas),
+      closePanels: () => { order.push('closePanels'); },
+      confirmEgress: async () => {
+        order.push('confirmEgress');
+        return { mode: 'rule-only' };
+      },
+      setLastFailure: () => { order.push('setLastFailure'); },
+    }));
+    expect(run).not.toBeNull();
+    // closePanels は egress ダイアログの直前 (panel 隅調整の順序)。
+    expect(order).toEqual(['closePanels', 'confirmEgress', 'setLastFailure']);
+    // rule-only: classifier は外れ、attempt は走らない。再分析もできない。
+    expect(run!.effectiveClassifier).toBeNull();
+    expect(run!.bundle.input.canReanalyze).toBe(false);
+    expect(attempt).not.toHaveBeenCalled();
+    expect(await run!.session.reanalyze()).toBeNull();
+  });
+
+  it('ゲートで外した欄は実送信から抜け、taught 欄と合わせて skip に乗る', async () => {
+    const metas = [
+      makeMeta({ id: 'b1', name: 'b1-field' }),
+      makeMeta({ id: 'b2', name: 'b2-field' }),
+      // c は未確信かつ taught (学習済み対応付け)。
+      makeMeta({ id: 'c', name: 'c-field' }),
+    ];
+    const sent: string[][] = [];
+    const classifier: FieldClassifier = {
+      classify: async (fields) => new Map(fields.map((f) => [f.id, 'unknown' as const])),
+      attempt: async (fields) => {
+        sent.push(fields.map((f) => f.id));
+        return { map: new Map(), failureReason: null };
+      },
+    };
+    const gateViews: EgressRow[][] = [];
+    const run = await startRun(document.body, baseButton(), baseDeps({
+      getAiStatus: async () => ({ status: 'available', provider: 'openai' }),
+      makeClassifier: () => classifier,
+      loadState: async () => baseState({
+        activeMappings: [{ domain: 'example.jp', fieldKey: 'c-field', category: 'lastName' }],
+      }),
+      scan: () => scanned(metas),
+      confirmEgress: async (rows) => {
+        gateViews.push(rows);
+        return { mode: 'ai', send: new Set(['b1']) };
+      },
+    }));
+    expect(run).not.toBeNull();
+    // ゲートには taught を除いた pending (b1・b2) が載る。
+    expect(gateViews[0]!.map((r) => r.id)).toEqual(['b1', 'b2']);
+    // 実送信は承認した b1 だけ: unchecked の b2 は送信から抜け、taught の c
+    // のメタデータは LLM に届かない。
+    expect(sent).toEqual([['b1']]);
+    expect(run!.llmSkip).toContain('b2');
+    expect(run!.llmSkip).toContain('c');
+    // 1 欄でも送るので classifier は生きたまま。
+    expect(run!.effectiveClassifier).not.toBeNull();
+  });
+
+  it('ゲートで全欄を外すと classifier が外れ LLM を呼ばない', async () => {
+    const metas = [
+      makeMeta({ id: 'b1', name: 'b1-field' }),
+      makeMeta({ id: 'b2', name: 'b2-field' }),
+    ];
+    const attempt = vi.fn(async () => ({ map: new Map(), failureReason: null }));
+    const classifier: FieldClassifier = {
+      classify: async (fields) => new Map(fields.map((f) => [f.id, 'unknown' as const])),
+      attempt,
+    };
+    const run = await startRun(document.body, baseButton(), baseDeps({
+      getAiStatus: async () => ({ status: 'available', provider: 'openai' }),
+      makeClassifier: () => classifier,
+      scan: () => scanned(metas),
+      confirmEgress: async () => ({ mode: 'ai', send: new Set<string>() }),
+    }));
+    expect(run).not.toBeNull();
+    // skip が全 non-confident 欄を覆う: attempt 自体が走らない。
+    expect(run!.llmSkip).toContain('b1');
+    expect(run!.llmSkip).toContain('b2');
+    expect(run!.effectiveClassifier).toBeNull();
+    expect(attempt).not.toHaveBeenCalled();
   });
 });
