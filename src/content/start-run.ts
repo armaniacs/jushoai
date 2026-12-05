@@ -8,6 +8,7 @@ import type { FieldClassifier } from '../core/classifier';
 import type { CarryEntry, Carryover } from '../core/carryover';
 import type { ClassifyFailure } from '../core/classifier-failures';
 import type { ApprovalRecord } from '../core/site-approval';
+import type { StashedUndoEntry } from '../undo-stash';
 import type { Address, FieldMeta, Profile } from '../core/types';
 import type { AiStatusInfo } from '../ai/types';
 import { egressRowsFor, type EgressRow } from '../ai/egress-preview';
@@ -46,6 +47,10 @@ export interface StartRunDeps {
   mergeCarryover(entries: readonly CarryEntry[]): void;
   consumeGuest(snapshot: GuestValues | null): void;
   setLastFailure(failure: ClassifyFailure | null): void;
+  // undo 履歴の退避 (再起動をまたぐタブメモリ) と undo 実行時の消費。
+  // タブメモリの持ち物は content.ts が所有するため参照で受ける。
+  stashUndo(entries: readonly StashedUndoEntry[], host: string): void;
+  dropStashedUndo(): void;
   closePanels(): void;
   isExcluded(): boolean;
   // Startup ports. Unspecified members fall back to the real modules — the
@@ -235,7 +240,12 @@ export async function startRun(
     // even across SPA navigations while a preview is open (reads go
     // through the port, so the read itself is injectable).
     url: { href: () => getHref(), host: () => hostOf(getHref()) },
-    tab: { mergeCarryover: deps.mergeCarryover, consumeGuest: deps.consumeGuest },
+    tab: {
+      mergeCarryover: deps.mergeCarryover,
+      consumeGuest: deps.consumeGuest,
+      stashUndo: (entries) => { deps.stashUndo(entries, hostOf(getHref())); },
+      dropStashedUndo: deps.dropStashedUndo,
+    },
   });
   session = createFillFlow(bundle);
   const started = await session.start();

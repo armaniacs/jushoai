@@ -50,6 +50,7 @@ function setup(opts: {
   undo?: UndoEntry[];
 } = {}) {
   const order: string[] = [];
+  const stashed: { fieldKey: string; value: string }[][] = [];
   const ms: FieldMeta[] = baseItems().map((i) => i.meta);
   const env: FillFlowEnv = {
     classify: async (): Promise<SessionClassifyResult> => ({ items: baseItems(), failureReason: null }),
@@ -72,9 +73,11 @@ function setup(opts: {
     },
     isExcluded: () => false,
     recordCarryover: () => { order.push('recordCarryover'); },
+    stashUndo: (entries) => { order.push('stashUndo'); stashed.push([...entries]); },
     recordApproval: () => { order.push('recordApproval'); },
     recordAssignment: () => { order.push('recordAssignment'); },
     onApplied: () => { order.push('onApplied'); },
+    dropStashedUndo: () => { order.push('dropStashedUndo'); },
   };
   const bundle: FillBundle = {
     input: {
@@ -84,7 +87,7 @@ function setup(opts: {
     },
     env,
   };
-  return { flow: createFillFlow(bundle), env, order };
+  return { flow: createFillFlow(bundle), env, order, stashed };
 }
 
 describe('FillFlow transaction (fake-env table)', () => {
@@ -118,7 +121,7 @@ describe('FillFlow transaction (fake-env table)', () => {
       display: { banner: { kind: 'partial', text: '一部のみ適用（1/2件）' } },
     });
     expect(order).toEqual([
-      'checkConsent', 'inject', 'persist', 'recordCarryover',
+      'checkConsent', 'inject', 'persist', 'recordCarryover', 'stashUndo',
       'feedbackContext', 'openUrl',
       'recordApproval', 'recordAssignment', 'onApplied',
     ]);
@@ -139,6 +142,91 @@ describe('FillFlow transaction (fake-env table)', () => {
     expect(restore).toHaveBeenCalledOnce();
     expect(flow.undoCount).toBe(0);
     expect(flow.undoLast()).toBeNull();
+  });
+
+  it('適用のあと、undo履歴の値コピー（署名と値）を退避口へ流す', async () => {
+    const ms: FieldMeta[] = [
+      makeMeta({ id: 'f-last', label: '氏名（姓）', name: 'last-name' }),
+      makeMeta({ id: 'f-first', label: '氏名（名）', htmlId: 'firstName' }),
+    ];
+    const stashedCapture: { fieldKey: string; value: string }[][] = [];
+    const undo: UndoEntry[] = [
+      { fieldId: 'f-last', value: '山田', snapshot: () => '山田', restoreEmpty: () => {} },
+      { fieldId: 'f-first', value: '太郎', snapshot: () => '太郎', restoreEmpty: () => {} },
+    ];
+    const env: FillFlowEnv = {
+      classify: async () => ({ items: baseItems(), failureReason: null }),
+      checkConsent: () => ({ ok: true as const }),
+      injectPlan: () => reportOf(fullSummary(2, 0), undo),
+      persistSelection: () => {},
+      openUrl: () => {},
+      feedbackContext: () => ({ pageHref: 'https://example.jp/form', provider: 'none', version: '0.0.0-test' }),
+      isExcluded: () => false,
+      stashUndo: (entries) => { stashedCapture.push([...entries]); },
+    };
+    const bundle: FillBundle = {
+      input: {
+        profiles: [profile1], addresses: [address1],
+        metas: ms, metasById: new Map(ms.map((m) => [m.id, m])),
+        englishPage: false, canReanalyze: true,
+      },
+      env,
+    };
+    const flow = createFillFlow(bundle);
+    await flow.start();
+    await flow.apply({ sendFeedback: false, panel });
+    expect(stashedCapture).toEqual([[
+      { fieldKey: 'last-name', value: '山田' },
+      { fieldKey: 'firstName', value: '太郎' },
+    ]]);
+  });
+
+  it('name/htmlIdの無い欄は退避に載せない（再起動後に再解決できない）', async () => {
+    const stashedCapture: { fieldKey: string; value: string }[][] = [];
+    const ms: FieldMeta[] = [
+      makeMeta({ id: 'f-last', label: '氏名（姓）', name: 'last-name' }),
+      makeMeta({ id: 'f-anon', label: '署名を持たない欄', name: '', htmlId: '' }),
+    ];
+    const undo: UndoEntry[] = [
+      { fieldId: 'f-last', value: '山田', snapshot: () => '山田', restoreEmpty: () => {} },
+      { fieldId: 'f-anon', value: 'x', snapshot: () => 'x', restoreEmpty: () => {} },
+    ];
+    const env: FillFlowEnv = {
+      classify: async () => ({ items: baseItems(), failureReason: null }),
+      checkConsent: () => ({ ok: true as const }),
+      injectPlan: () => reportOf(fullSummary(2, 0), undo),
+      persistSelection: () => {},
+      openUrl: () => {},
+      feedbackContext: () => ({ pageHref: 'https://example.jp/form', provider: 'none', version: '0.0.0-test' }),
+      isExcluded: () => false,
+      stashUndo: (entries) => { stashedCapture.push([...entries]); },
+    };
+    const bundle: FillBundle = {
+      input: {
+        profiles: [profile1], addresses: [address1],
+        metas: ms, metasById: new Map(ms.map((m) => [m.id, m])),
+        englishPage: false, canReanalyze: true,
+      },
+      env,
+    };
+    const flow = createFillFlow(bundle);
+    await flow.start();
+    await flow.apply({ sendFeedback: false, panel });
+    expect(stashedCapture).toEqual([[{ fieldKey: 'last-name', value: '山田' }]]);
+  });
+
+  it('undoの実行は退避も一緒に消費し、2回目のundoでは消費しない', async () => {
+    const undo: UndoEntry[] = [
+      { fieldId: 'f-last', value: '山田', snapshot: () => '山田', restoreEmpty: () => {} },
+    ];
+    const { flow, order } = setup({ undo });
+    await flow.start();
+    await flow.apply({ sendFeedback: false, panel });
+    expect(flow.undoLast()).not.toBeNull();
+    expect(order.filter((step) => step === 'dropStashedUndo')).toHaveLength(1);
+    // 2回目のundoは履歴なし: 退避ももう消さない。
+    expect(flow.undoLast()).toBeNull();
+    expect(order.filter((step) => step === 'dropStashedUndo')).toHaveLength(1);
   });
 });
 

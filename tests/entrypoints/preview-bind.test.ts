@@ -238,6 +238,61 @@ describe('bindPreview applying lock', () => {
     expect(input.onClosed).toHaveBeenCalled();
   });
 
+  it('shows the floating chip entry after an apply that left undo history', async () => {
+    const sh = attachOpenShadow();
+    const showUndoChip = vi.fn();
+    const session = fakeSession({
+      apply: vi.fn(async (): Promise<ApplyResult> => (
+        { applied: true, summary: summary(2, 2), display: { banner: null }, undoCount: 2 }
+      )),
+      undoCount: 2,
+      undoLast: vi.fn(() => ({ restored: ['f1', 'f2'], skipped: [] })),
+    });
+    bindPreview({
+      session,
+      button: { setStatus: vi.fn(), showError: vi.fn(), reposition: vi.fn(), destroy: vi.fn() },
+      rows: [makeRow('ok', '初期値')],
+      addresses: [],
+      profiles: [],
+      reanalyzable: false,
+      feedbackContext: () => ({ pageHref: 'https://example.com/form', provider: 'none', version: '0.1.20' }),
+      openFeedbackUrl: vi.fn(),
+      onClosed: vi.fn(),
+      showUndoChip,
+    });
+    buttonIn(sh.root, '入力する')!.click();
+    // The entry only SHOWS the chip; consuming the one-shot history is the
+    // chip click's job (through session.undoLast), not the show's.
+    await vi.waitFor(() => expect(showUndoChip).toHaveBeenCalledOnce());
+    expect(session.undoLast).not.toHaveBeenCalled();
+  });
+
+  it('shows no chip entry on an apply that left no undo history', async () => {
+    const sh = attachOpenShadow();
+    const showUndoChip = vi.fn();
+    const session = fakeSession({
+      apply: vi.fn(async (): Promise<ApplyResult> => (
+        { applied: true, summary: summary(2, 2), display: { banner: null }, undoCount: 0 }
+      )),
+    });
+    const onClosed = vi.fn();
+    bindPreview({
+      session,
+      button: { setStatus: vi.fn(), showError: vi.fn(), reposition: vi.fn(), destroy: vi.fn() },
+      rows: [makeRow('ok', '初期値')],
+      addresses: [],
+      profiles: [],
+      reanalyzable: false,
+      feedbackContext: () => ({ pageHref: 'https://example.com/form', provider: 'none', version: '0.1.20' }),
+      openFeedbackUrl: vi.fn(),
+      onClosed,
+      showUndoChip,
+    });
+    buttonIn(sh.root, '入力する')!.click();
+    await vi.waitFor(() => expect(onClosed).toHaveBeenCalled());
+    expect(showUndoChip).not.toHaveBeenCalled();
+  });
+
   it('releases the lock when the transaction rejects and keeps the panel closable', async () => {
     const session = fakeSession({
       apply: vi.fn(() => Promise.reject(new Error('boom'))),

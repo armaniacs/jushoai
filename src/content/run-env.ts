@@ -15,6 +15,7 @@ import { persistWrite } from './persist-write';
 import { saveLastUsed } from '../storage';
 import { upsertApproval } from '../approval-store';
 import { upsertAssignment } from '../assignment-store';
+import type { StashedUndoEntry } from '../undo-stash';
 import type { FillBundle } from './fill-flow';
 
 // run 起動段 (startRun) が解決した値 (input) と副作用口 (deps) を受けて、
@@ -79,11 +80,15 @@ export interface RunEnvDeps {
     upsertApproval?: (record: ApprovalRecord) => Promise<void>;
     upsertAssignment?: (host: string, profileId: string) => Promise<void>;
   };
-  // tabMemory 2 口 (carryover merge・guest 消費)。所有は content.ts のまま、
-  // 渡すのは参照 (fillOne とメッセージハンドラが同一インスタンスを共有)。
+  // tabMemory 3 口 (carryover merge・guest 消費・undo 退避)。所有は
+  // content.ts のまま、渡すのは参照 (fillOne とメッセージハンドラが同一
+  // インスタンスを共有)。
   tab?: {
     mergeCarryover?: (entries: readonly CarryEntry[]) => void;
     consumeGuest?: (snapshot: GuestValues | null) => void;
+    // undo 履歴の退避 (再起動をまたぐタブメモリ) と undo 実行時の消費。
+    stashUndo?: (entries: readonly StashedUndoEntry[]) => void;
+    dropStashedUndo?: () => void;
   };
   // 遅延 URL 読み。旧実装の feedbackCtx / recordApproval / recordAssignment /
   // classify は location.href を呼出時に読む遅延クロージャだった。preview 表
@@ -226,6 +231,10 @@ export function buildRunEnv(input: RunEnvInput, deps: RunEnvDeps): FillBundle {
         // run's apply never clears a guest set after its snapshot.
         tab.consumeGuest?.(input.activeGuest);
       },
+      // 直近の適用履歴の値コピーを退避口へ流す (タブメモリ; 再起動後の
+      // undo 用)。undo 実行時は退避も一緒に消費する。
+      stashUndo: (entries) => { tab.stashUndo?.(entries); },
+      dropStashedUndo: () => { tab.dropStashedUndo?.(); },
     },
   };
 }

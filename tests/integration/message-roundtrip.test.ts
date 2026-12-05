@@ -42,6 +42,8 @@ const setup = async () => {
       onInstalled: { addListener: () => {} },
       openOptionsPage,
     },
+    // undo-stash の登録は define 時にリスナを足すだけ (fake は発火しない)。
+    tabs: { onRemoved: { addListener: () => {} } },
     contextMenus: {
       create: () => {},
       removeAll: (cb: () => void) => cb(),
