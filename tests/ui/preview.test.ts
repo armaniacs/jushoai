@@ -164,6 +164,49 @@ describe('showPreview applying lock', () => {
   });
 });
 
+describe('showPreview select lock', () => {
+  const roleRow = (role: 'child' | 'guardian', profileId: string): PreviewRow => ({
+    ...makeRow('ok'), role, profileId,
+  });
+
+  it('disables the profile and address selects while the apply transaction is pending and restores them after', () => {
+    const { handle, root } = open({ rows: [makeRow('ok')], ...twoProfiles, ...twoAddresses });
+    const selects = [...root.querySelectorAll('select')];
+    expect(selects).toHaveLength(2);
+    handle.setApplying(true);
+    expect(selects.map((s) => s.disabled)).toEqual([true, true]);
+    handle.setApplying(false);
+    expect(selects.map((s) => s.disabled)).toEqual([false, false]);
+  });
+
+  it('keeps the role selects under the same lock', () => {
+    const { handle, root } = open({
+      rows: [roleRow('child', 'p1'), roleRow('guardian', 'p2')],
+      ...twoProfiles,
+      roleSelection: { onChange: () => {} },
+    });
+    const selects = [...root.querySelectorAll('select')];
+    expect(selects).toHaveLength(2);
+    handle.setApplying(true);
+    expect(selects.map((s) => s.disabled)).toEqual([true, true]);
+    handle.setApplying(false);
+    expect(selects.map((s) => s.disabled)).toEqual([false, false]);
+  });
+
+  it('disables the selects during reanalysis busy like the other locked controls', async () => {
+    let resolve!: () => void;
+    const onReanalyze = vi.fn(() => new Promise<void>((r) => { resolve = r; }));
+    const { root } = open({ rows: [makeRow('ok')], ...twoProfiles, ...twoAddresses, onReanalyze });
+    const selects = [...root.querySelectorAll('select')];
+    buttonIn(root, 'AI で分析')!.click();
+    await vi.waitFor(() => expect(onReanalyze).toHaveBeenCalledOnce());
+    expect(selects.map((s) => s.disabled)).toEqual([true, true]);
+    resolve();
+    await vi.waitFor(() => expect(buttonIn(root, 'AI で分析')!.disabled).toBe(false));
+    expect(selects.map((s) => s.disabled)).toEqual([false, false]);
+  });
+});
+
 describe('showPreview coverage summary (PBI-143)', () => {
   it('shows the compatibility rate next to the per-field reasons', () => {
     const sh = open({ rows: [makeRow('ok'), makeRow('ok'), makeRow('warn-no-value', '')] });

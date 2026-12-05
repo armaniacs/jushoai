@@ -249,3 +249,50 @@ describe('FillFlow role selection', () => {
     expect(recorded[0]![0]).toMatchObject({ role: 'child', profileId: 'p-child' });
   });
 });
+
+describe('FillFlow profile selection', () => {
+  const profile2: Profile = {
+    ...EMPTY_PROFILE, id: 'p2', label: '会社', lastName: '鈴木', firstName: '次郎',
+  };
+
+  function captureSetup() {
+    const injected: PlanItem[][] = [];
+    const recorded: PreviewRow[][] = [];
+    const ms: FieldMeta[] = baseItems().map((i) => i.meta);
+    const env: FillFlowEnv = {
+      classify: async (): Promise<SessionClassifyResult> => ({ items: baseItems(), failureReason: null }),
+      checkConsent: () => ({ ok: true as const }),
+      injectPlan: (plan) => {
+        injected.push([...plan]);
+        return reportOf(fullSummary(2, 0));
+      },
+      persistSelection: () => {},
+      openUrl: () => {},
+      feedbackContext: () => ({ pageHref: 'https://example.jp/form', provider: 'none', version: '0.0.0-test' }),
+      isExcluded: () => false,
+      recordApproval: (rows) => { recorded.push(rows); },
+    };
+    const bundle: FillBundle = {
+      input: {
+        profiles: [profile1, profile2], addresses: [address1],
+        metas: ms, metasById: new Map(ms.map((m) => [m.id, m])),
+        englishPage: false, canReanalyze: false,
+      },
+      env,
+    };
+    return { flow: createFillFlow(bundle), injected, recorded };
+  }
+
+  it('通常の適用: select を変更してから適用すると変更後の plan を注入し、同じ行を記録する', async () => {
+    const { flow, injected, recorded } = captureSetup();
+    const started = await flow.start();
+    if (started.excluded) throw new Error('unexpected exclusion');
+    const replanned = flow.selectProfile('p2');
+    expect(replanned.map((r) => r.display)).toEqual(['鈴木', '次郎']);
+    await flow.apply({ sendFeedback: false, panel });
+    const byId = new Map(injected[0]!.map((p) => [p.fieldId, p]));
+    expect(byId.get('f-last')!.value).toBe('鈴木');
+    expect(recorded).toHaveLength(1);
+    expect(recorded[0]).toEqual(replanned);
+  });
+});

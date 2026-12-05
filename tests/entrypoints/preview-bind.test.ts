@@ -1,15 +1,16 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { bindPreview } from '../../src/content/preview-bind';
-import type { ApplyDecisions, FillFlow } from '../../src/content/fill-flow';
-import type { SessionPanel } from '../../src/content/fill-types';
+import { createFillFlow, type ApplyDecisions, type FillFlow, type FillFlowEnv } from '../../src/content/fill-flow';
+import type { SessionClassifyResult, SessionPanel } from '../../src/content/fill-types';
 import type { ButtonHandle } from '../../src/ui/button';
-import type { FillResult, FillSummary } from '../../src/dom/fill-plan';
-import type { Profile } from '../../src/core/types';
-import { EMPTY_PROFILE } from '../../src/core/types';
+import type { FillReport, FillResult, FillSummary } from '../../src/dom/fill-plan';
+import type { PlanItem } from '../../src/core/planner';
+import type { Address, FieldMeta, Item, Profile } from '../../src/core/types';
+import { EMPTY_ADDRESS, EMPTY_PROFILE } from '../../src/core/types';
 import type { PersonRole } from '../../src/core/types';
 import { hintForButton } from '../../src/ai/failure-text';
 import { FEEDBACK_REPO } from '../../src/feedback/issue-url';
-import { attachOpenShadow, buttonIn, makeRow } from '../helpers';
+import { attachOpenShadow, buttonIn, makeRow, makeMeta } from '../helpers';
 import type { PreviewRow } from '../../src/ui/preview';
 
 // Wiring test for the preview binding extracted from run() (PBI-64): the real
@@ -310,5 +311,140 @@ describe('bindPreview role selection', () => {
     expect(selectRoleProfile.mock.calls).toEqual([['self', 'p1'], ['guardian', 'p2']]);
     const selects = [...root.querySelectorAll('select')];
     expect(selects.map((s) => s.value)).toEqual(['p2', 'p2']);
+  });
+});
+
+// The apply window against the real flow: a held injectPlan stands in for the
+// cascade wait (worst 10 s), and the recording seam (recordApproval) must stay
+// on the rows the transaction actually injected. Same manual-promise technique
+// as the applying-lock tests above.
+describe('bindPreview apply window with the real flow', () => {
+  const prof = (id: string, label: string, lastName: string, firstName: string): Profile => ({
+    ...EMPTY_PROFILE, id, label, lastName, firstName,
+  });
+  const profiles = [prof('p1', '自宅', '山田', '太郎'), prof('p2', '会社', '鈴木', '次郎')];
+  const address1: Address = {
+    ...EMPTY_ADDRESS, id: 'a1', label: '自宅', zip: '1000001',
+    prefecture: '東京都', city: '千代田区', street: '千代田1-1',
+  };
+
+  function items(): Item[] {
+    return [
+      { meta: makeMeta({ id: 'f-last', name: 'lastName', label: '氏名（姓）' }), cls: { category: 'lastName', confidence: 0.9, source: 'rule' } },
+      { meta: makeMeta({ id: 'f-first', name: 'firstName', label: '氏名（名）' }), cls: { category: 'firstName', confidence: 0.9, source: 'rule' } },
+    ];
+  }
+
+  const reportOf = (s: FillSummary): FillReport => ({ outcomes: [], byId: new Map(), summary: s, undo: [] });
+
+  async function realBind(opts: {
+    classify?: FillFlowEnv['classify'];
+    injectPlan?: FillFlowEnv['injectPlan'];
+    reanalyzable?: boolean;
+  } = {}) {
+    const sh = attachOpenShadow();
+    const buttonHandle: ButtonHandle = {
+      setStatus: vi.fn(), showError: vi.fn(), reposition: vi.fn(), destroy: vi.fn(),
+    };
+    const injected: PlanItem[][] = [];
+    const recorded: PreviewRow[][] = [];
+    const carried: { key: string; value: string }[] = [];
+    const onClosed = vi.fn();
+    const ms: FieldMeta[] = items().map((i) => i.meta);
+    const env: FillFlowEnv = {
+      classify: opts.classify
+        ?? (async (): Promise<SessionClassifyResult> => ({ items: items(), failureReason: null })),
+      checkConsent: () => ({ ok: true as const }),
+      injectPlan: (plan) => {
+        injected.push([...plan]);
+        return opts.injectPlan ? opts.injectPlan(plan) : reportOf(summary(plan.length, plan.length));
+      },
+      persistSelection: () => {},
+      openUrl: () => {},
+      feedbackContext: () => ({ pageHref: 'https://example.com/form', provider: 'none', version: '0.1.20' }),
+      isExcluded: () => false,
+      recordCarryover: (entries) => { carried.push(...entries); },
+      recordApproval: (rows) => { recorded.push(rows); },
+    };
+    const flow = createFillFlow({
+      input: {
+        profiles, addresses: [address1],
+        metas: ms, metasById: new Map(ms.map((m) => [m.id, m])),
+        englishPage: false,
+        canReanalyze: opts.reanalyzable === true,
+      },
+      env,
+    });
+    const started = await flow.start();
+    if (started.excluded) throw new Error('unexpected exclusion');
+    bindPreview({
+      session: flow,
+      button: buttonHandle,
+      rows: started.rows,
+      addresses: [address1],
+      profiles,
+      reanalyzable: opts.reanalyzable === true,
+      feedbackContext: env.feedbackContext,
+      openFeedbackUrl: vi.fn(),
+      onClosed,
+      onFailure: vi.fn(),
+    });
+    return { injected, recorded, carried, onClosed, root: sh.root };
+  }
+
+  it('closes the selects for the apply wait so the recorded approval stays the injected plan', async () => {
+    let resolveInject!: (r: FillReport) => void;
+    const injectPlan = vi.fn((): Promise<FillReport> => new Promise((r) => { resolveInject = r; }));
+    const { injected, recorded, carried, root } = await realBind({ injectPlan });
+    buttonIn(root, '入力する')!.click();
+    // 連動待ちの代わりに手動解決 promise で待ちを固定する。
+    await vi.waitFor(() => expect(buttonIn(root, '入力中…')).toBeTruthy());
+    // 待ちの間、選択欄は他の操作要素と同じ規律で閉じる。変更できなければ
+    // 再計画は走らず、記録は適用開始時の行に保たれる。
+    const selects = [...root.querySelectorAll('select')];
+    expect(selects).toHaveLength(1);
+    expect(selects[0]!.disabled).toBe(true);
+    // 注入を解放する: 承認記録も引き継ぎも、注入した plan と同じ時点の行。
+    resolveInject(reportOf(summary(2, 2)));
+    await vi.waitFor(() => expect(root.host.isConnected).toBe(false));
+    expect(recorded).toHaveLength(1);
+    expect(recorded[0]!.map((r) => r.display)).toEqual(['山田', '太郎']);
+    expect(carried.map((c) => c.value)).toEqual(['山田', '太郎']);
+    const byId = new Map(injected[0]!.map((p) => [p.fieldId, p]));
+    expect(byId.get('f-last')!.value).toBe('山田');
+  });
+
+  it('keeps the recording consistent when a select changes while a reanalysis is in flight', async () => {
+    let resolveReanalyze!: (r: SessionClassifyResult) => void;
+    const classify = vi.fn((_metas: FieldMeta[], opts: { force?: boolean }): Promise<SessionClassifyResult> =>
+      opts.force
+        ? new Promise<SessionClassifyResult>((r) => { resolveReanalyze = r; })
+        : Promise.resolve({ items: items(), failureReason: null }));
+    const { injected, recorded, root } = await realBind({ classify, reanalyzable: true });
+    buttonIn(root, 'AI で分析')!.click();
+    // 実ワイアリングでは busy ロックはクリック時点の同期窓だけで、分析の
+    // 進行中はパネルが動く（既存の挙動）。その窓で select を変更する。
+    const selects = [...root.querySelectorAll('select')];
+    await vi.waitFor(() => expect(selects[0]!.disabled).toBe(false));
+    selects[0]!.value = 'p2';
+    selects[0]!.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(root.textContent).toContain('鈴木');
+    // 分析完了: 完了時の再計画は現在の選択に追従する。別欄が増えるので
+    // 完了の反映を待ってから適用する。
+    resolveReanalyze({
+      items: [...items(), {
+        meta: makeMeta({ id: 'f-tel', label: '電話番号' }),
+        cls: { category: 'tel', confidence: 0.9, source: 'rule' },
+      }],
+      failureReason: null,
+    });
+    await vi.waitFor(() => expect(root.querySelectorAll('ul li')).toHaveLength(3));
+    expect(root.textContent).toContain('鈴木');
+    buttonIn(root, '入力する')!.click();
+    await vi.waitFor(() => expect(root.host.isConnected).toBe(false));
+    const byId = new Map(injected[0]!.map((p) => [p.fieldId, p]));
+    expect(byId.get('f-last')!.value).toBe('鈴木');
+    expect(recorded[0]).toHaveLength(3);
+    expect(recorded[0]!.slice(0, 2).map((r) => r.display)).toEqual(['鈴木', '次郎']);
   });
 });
