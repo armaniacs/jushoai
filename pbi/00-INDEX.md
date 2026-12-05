@@ -12,14 +12,14 @@
 - `2026-11-24-290-backlog-safari.md`（順位 16。RICE 2。将来の調査。289 に依存）
 - `2026-11-24-291-chore-a11y-result-announcement.md`（未採点。1.0 後でも可。PBI-285 の監査で分離。結果画面の件数の読み上げ。1.0 後。2026-11-24 ユーザー決定）
 
-## 進行中（2026-12-05・PR #55 フォローアップ起票ラウンド。レビューで記録された後続候補 5 件を RICE 順に起票。全候補が互いに独立・依存なし）
+## 進行中からアーカイブ済み（2026-12-05・PR #55 フォローアップラウンド 5 件。マージ後の E2E 後退（undo チップ・PR #58 で解消）を含む最終ゲート緑を確認のうえ pbi-cleanup でアーカイブ）
 
-- `2026-12-05-293-fix-apply-select-replan-skew.md`（順位 1。RICE 54。適用中・再分析中の select 変更で承認記録が注入内容とずれるのを防ぐ。実装完了 (be86e18): 案 A (select を busy / applying ロックへ追加・syncButtons に乗せる最小差分)。タスクレビュー Approved。出どころ: S1+S2 修正 (1548898) のレビュー逸脱記録）
-- `2026-12-05-294-refactor-run-env-deps-shrink.md`（順位 2。RICE 34。PBI-252 第 2 ラウンド引き継ぎ。実装完了 (26cb280〜8b225e9): RunEnvDeps 33→9 (副作用口のみ・グループ化換算 14 で下限 13 以上)、純粋データ 19 フィールドは RunEnvInput へ、起動段分岐 12 件新設、parity は退手的集約、fill-types 昇格は見送り判定。タスクレビュー Approved）
-- `2026-12-05-295-chore-test-name-task-id-sweep.md`（順位 3。RICE 25。実装完了 (95a2b75〜9cdb31d): PBI-XXX 427 件 + VULN-XXX 12 件を 0 件化、テスト名は行動の記述へ再構成、`-t` 参照の追従箇所なしを確認、114 ファイルで行照合済み (assert・fixture 不変)。タスクレビュー Approved）
-- `2026-12-05-296-fix-cascade-wait-fast-path.md`（順位 4。RICE 18。実装完了 (9c3ff68): 値入り不一致の子 select を待たずに即時失敗。新結果 cascade-mismatch「選択肢が一致しませんでした」、判定は core/cascade.ts へ共通化、special codes は有界待ち維持。タスクレビュー Approved）
-- `2026-12-05-297-feat-undo-stash-tab-memory.md`（順位 5。RICE 11。実装完了 (f8bceba): undo 履歴 (直近 1・値コピー) を背景の揮発メモリへタブ単位退避、リロード後は右下の「元に戻す」チップ (60 秒 auto-hide) から undo。undo 入口はフローティングチップでユーザー確定済み。タスクレビュー Approved。PBI-270 台帳の「後続作業として残す」の消化）
-- 上記 5 件は 2026-12-05 に followup/293-297 ブランチで実装 (SDD: 実装者+タスクレビューを各 PBI に、最後にブランチ全体レビューで Ready to merge・修正波 8ecb527)。PR #57 でマージ済み (777da9b)。受け入れ基準の box はすべて閉鎖済み
+- `archived/2026-12-05-293-fix-apply-select-replan-skew.md`（順位 1。RICE 54。適用中・再分析中の select 変更で承認記録が注入内容とずれるのを防ぐ。実装完了 (be86e18): 案 A (select を busy / applying ロックへ追加・syncButtons に乗せる最小差分)。タスクレビュー Approved。出どころ: S1+S2 修正 (1548898) のレビュー逸脱記録）
+- `archived/2026-12-05-294-refactor-run-env-deps-shrink.md`（順位 2。RICE 34。PBI-252 第 2 ラウンド引き継ぎ。実装完了 (26cb280〜8b225e9): RunEnvDeps 33→9 (副作用口のみ・グループ化換算 14 で下限 13 以上)、純粋データ 19 フィールドは RunEnvInput へ、起動段分岐 12 件新設、parity は退手的集約、fill-types 昇格は見送り判定。タスクレビュー Approved）
+- `archived/2026-12-05-295-chore-test-name-task-id-sweep.md`（順位 3。RICE 25。実装完了 (95a2b75〜9cdb31d): PBI-XXX 427 件 + VULN-XXX 12 件を 0 件化、テスト名は行動の記述へ再構成、`-t` 参照の追従箇所なしを確認、114 ファイルで行照合済み (assert・fixture 不変)。タスクレビュー Approved）
+- `archived/2026-12-05-296-fix-cascade-wait-fast-path.md`（順位 4。RICE 18。実装完了 (9c3ff68): 値入り不一致の子 select を待たずに即時失敗。新結果 cascade-mismatch「選択肢が一致しませんでした」、判定は core/cascade.ts へ共通化、special codes は有界待ち維持。タスクレビュー Approved）
+- `archived/2026-12-05-297-feat-undo-stash-tab-memory.md`（順位 5。RICE 11。実装完了 (f8bceba): undo 履歴 (直近 1・値コピー) を背景の揮発メモリへタブ単位退避、リロード後は右下の「元に戻す」チップ (60 秒 auto-hide) から undo。undo 入口はフローティングチップでユーザー確定済み。タスクレビュー Approved。PBI-270 台帳の「後続作業として残す」の消化）
+- 上記 5 件は 2026-12-05 に followup/293-297 ブランチで実装 (SDD: 実装者+タスクレビューを各 PBI に、最後にブランチ全体レビューで Ready to merge・修正波 8ecb527)。PR #57 でマージ済み (777da9b)。マージ後の E2E ゲートで undo チップ起因の後退を発見し PR #58 (81aff40・マージ 5918797) で解消、`make check` 緑 (208 files / 3584 passed + 1 expected fail) と両ブラウザの E2E 緑 (Firefox 25/25・Chrome 28/28) を確認のうえアーカイブ
 
 ## 進行中からアーカイブ済み（2026-12-05・pbi-cleanup。監査 VULN-001 の修正 PBI。台帳登録漏れだったためインデックス登録とアーカイブを同時に実施（ドリフト解消））
 
