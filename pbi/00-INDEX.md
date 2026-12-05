@@ -12,6 +12,16 @@
 - `2026-11-24-290-backlog-safari.md`（順位 16。RICE 2。将来の調査。289 に依存）
 - `2026-11-24-291-chore-a11y-result-announcement.md`（未採点。1.0 後でも可。PBI-285 の監査で分離。結果画面の件数の読み上げ。1.0 後。2026-11-24 ユーザー決定）
 
+## 進行中（2026-12-06・PR #57/58 レビュー フォローアップ起票ラウンド。ラウンド C の最終レビュー・修正波レビューで記録された残置課題と E2E 診断の第 2 問題を RICE 順に起票。全候補が互いに独立・依存なし。近接する preview.ts 系 (298・300・303) は同ラウンドでの連続着手を推奨）
+
+- `2026-12-06-298-fix-reanalyze-busy-lock-release.md`（順位 1。RICE 27。再分析の busy ロックが onReanalyze が promise を返さないためにクリック直後のマイクロタスクで解放される潜在不具合。現行挙動は preview-bind の統合テストが移行状態として pin 済み。293 実装記録のフォローアップ候補）
+- `2026-12-06-299-chore-e2e-harness-shadowroot-poll-race.md`（順位 2。RICE 27。E2E ハーネス shadowRootsOf の mid-poll 例外耐性。host 破棄との競合で偽失敗する。PR #58 の Chrome 側調査で実測）
+- `2026-12-06-300-fix-row-controls-apply-wait-lock.md`（順位 3。RICE 24。適用待ち中の行内「直す」・候補 checkbox もロックへ。293 の残存ベクトル (最後の記録ずれ入口)）
+- `2026-12-06-301-chore-src-vuln-token-sweep.md`（順位 4。RICE 18。src/ の VULN-XXX トークン 9 件の掃除 + undo-stash-store doc comment の既定拒否への実態整合）
+- `2026-12-06-302-refactor-undo-type-dedup-chip-wording.md`（順位 5。RICE 9。UndoStashBacking・UndoChipOutcome の重複統合 (共有ホームは undo-stash.ts 候補) とチップ文言の edge 精度）
+- `2026-12-06-303-fix-select-change-disabled-guard.md`（順位 6。RICE 8。preview.ts renderSelect の change listener へ disabled ガード (防御・現到達経路なし)）
+- 起票しない判断: マージ前の両ブラウザ E2E 実施は AGENTS.md の `make check-all` 集約に既存の運用のため起票対象外 (ラウンド C での順守漏れは進捗台帳に記録済み・運用面の再徹底)
+
 ## 進行中からアーカイブ済み（2026-12-05・PR #55 フォローアップラウンド 5 件。マージ後の E2E 後退（undo チップ・PR #58 で解消）を含む最終ゲート緑を確認のうえ pbi-cleanup でアーカイブ）
 
 - `archived/2026-12-05-293-fix-apply-select-replan-skew.md`（順位 1。RICE 54。適用中・再分析中の select 変更で承認記録が注入内容とずれるのを防ぐ。実装完了 (be86e18): 案 A (select を busy / applying ロックへ追加・syncButtons に乗せる最小差分)。タスクレビュー Approved。出どころ: S1+S2 修正 (1548898) のレビュー逸脱記録）
