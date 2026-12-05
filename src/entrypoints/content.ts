@@ -553,8 +553,9 @@ export default defineContentScript({
 
     // Everything the page can observe about JushoAI is created in start() and
     // torn down in stop(), so an exclusion can turn the whole thing off (and
-    // back on) without a reload: observers, pending syncs, mounted buttons and
-    // any open panel.
+    // back on) without a reload: observers, pending syncs, mounted buttons,
+    // any open panel and the floating undo chip (which keeps its own lifetime
+    // otherwise and would outlive the exclusion here).
     const stop = () => {
       window.clearTimeout(timer);
       timer = undefined;
@@ -567,6 +568,8 @@ export default defineContentScript({
       running.clear();
       lastScan = '';
       closeOpenPanels();
+      openUndoChip?.close();
+      openUndoChip = null;
     };
 
     const start = () => {

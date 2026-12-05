@@ -17,9 +17,19 @@
 // with a fixed 360px width), and writing `left` with important would
 // over-constrain the box (left + right + width; LTR drops right) and flip
 // the pin toward the left edge.
-export function createShadowHost(options: { position: 'fixed' }): { host: HTMLElement; root: ShadowRoot } {
+//
+// The `data-jushoai` attribute is the extension-UI mount hook: the consent
+// gate's host fallback and the e2e harness scan hosts with it, so a host
+// carrying it is treated as banner-like UI. UI whose lifetime does not match
+// that contract — the floating undo chip, which mounts before the banner and
+// outlives the panels on its own timer — opts out with `mountHook: false`:
+// a host scan looking for banner-like UI must never find the chip first.
+export function createShadowHost(options: {
+  position: 'fixed';
+  mountHook?: boolean;
+}): { host: HTMLElement; root: ShadowRoot } {
   const host = document.createElement('div');
-  host.setAttribute('data-jushoai', '');
+  if (options.mountHook !== false) host.setAttribute('data-jushoai', '');
   host.style.setProperty('all', 'initial', 'important');
   host.style.setProperty('z-index', '2147483647', 'important');
   host.style.setProperty('position', options.position, 'important');

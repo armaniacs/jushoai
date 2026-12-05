@@ -34,7 +34,9 @@ describe('showUndoChip', () => {
 
   it('閉じたShadow DOMの固定位置ホストに元に戻すボタンを浮かべる', () => {
     const { root, host } = open();
-    expect(host.hasAttribute('data-jushoai')).toBe(true);
+    // バナー側のマウントフック属性は持たない: チップはバナーより先に現れるため、
+    // ホストを属性で探索する側にバナー類と誤認されてはいけない。
+    expect(host.hasAttribute('data-jushoai')).toBe(false);
     expect(host.style.position).toBe('fixed');
     expect(root.querySelector('button')!.textContent).toBe('元に戻す');
     // アクセシブルな名前は呼び出し側の静的な説明 (ページ由来の文字列を Scrape しない)。
