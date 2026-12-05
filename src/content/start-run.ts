@@ -59,8 +59,7 @@ export interface StartRunDeps {
   // Lazy URL read. Every startup location.href read goes through this port at
   // the same moment the old inline reads happened; fixing a value at start
   // time would break SPA transitions, where href changes between the awaits
-  // below. The env's deferred getters (getPageHref/getHost) keep deferring
-  // through this port.
+  // below. The env's deferred url port keeps deferring through this one.
   getHref?(): string;
   getVersion?(): string;
   confirmEgress?(rows: EgressRow[]): Promise<EgressDecision>;

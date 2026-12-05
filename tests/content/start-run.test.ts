@@ -330,7 +330,6 @@ describe('startRun: 起動段の分岐', () => {
   });
 
   it('起動後の href 変化を env の遅延読みが追う', async () => {
-    const { hostOf } = await import('../../src/core/domain-mapping');
     let href = 'https://before.example/form';
     const metas = [makeMeta({ id: 'm1', name: 'mail-field', label: 'メール', type: 'email' })];
     const run = await startRun(document.body, baseButton(), baseDeps({
@@ -345,8 +344,8 @@ describe('startRun: 起動段の分岐', () => {
     href = 'https://after.example/other';
     // feedbackContext は呼出時点の href を読む (構築時 snapshot を閉じない)。
     expect(run!.bundle.env.feedbackContext().pageHref).toBe('https://after.example/other');
-    // classify も呼出時点の host で mapping を当てる (遷移後の host が勝つ)。
-    expect(hostOf('https://after.example/other')).toBe('after.example');
+    // classify も呼出時点の host で mapping を当てる: after 側の対応付けが
+    // 当たるのは readHost が遷移後の host を返した証拠。
     const res = await run!.bundle.env.classify(metas, {});
     expect(res.items[0]!.cls.category).toBe('tel1');
   });
