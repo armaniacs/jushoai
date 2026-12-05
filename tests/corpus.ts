@@ -1,8 +1,8 @@
-// Single corpus ledger module (PBI-216): one glob collects every sample
+// Single corpus ledger module: one glob collects every sample
 // fixture, and one interface carries the per-fixture expectations and
 // exclusion reasons. samples.test.ts and corpus.eval.ts both consume this
 // module, so a fixture added under samples/ joins the corpus with its html
-// alone (PBI-136: no second registry, corpus-wide), and `make addurl` appends
+// alone (no second registry, corpus-wide), and `make addurl` appends
 // its template entry at the marker inside LEDGER.
 export interface CorpusEntry {
   html: string;
@@ -64,7 +64,7 @@ const LEDGER = {
       field_4647591_3: '5678',
     },
     excluded: [
-      'field_4647587 (法人・団体名): PBI-119 で company に分類され profile の会社名が入る',
+      'field_4647587 (法人・団体名): company に分類され profile の会社名が入る',
       'field_4647590 (都道府県 select): only a `--` option, correctly warn-no-option',
       'field_4647582[0]/field_4647582[1]/field_4647582[2]/field_4647582[3]/field_4647582[4]/field_4647584 (hidden): empty-submit shim or server state, never a fill target (exclude)',
       'field_4647582[0]/field_4647582[1]/field_4647582[2]/field_4647582[3]/field_4647582[4] (checkbox): out of scope (skip fixed)',
@@ -230,13 +230,13 @@ const LEDGER = {
       'student-name': '山田 太郎',
       'current-country': 'United States',
       'current-school': '都立日比谷高校',
-      // PBI-212: Institution 語彙で school に載り、学校プロファイルの値が入る
+      // Institution 語彙で school に載り、学校プロファイルの値が入る
       // （従来の fullName 誤検出から意図した分類へ）。
       'name-institution': '都立日比谷高校',
     },
     excluded: [
       'parent-name/student-name (text): 氏名 labels resolve to fullName',
-      'name-institution (text): Institution reads as the school vocabulary (PBI-212), so the label stops misreading as a person name',
+      'name-institution (text): Institution reads as the school vocabulary, so the label stops misreading as a person name',
       'student-nationality (text): stays unclassified (LLM fallback)',
       'current-grade (text): reads as schoolGrade; profile に値が無いため warn-no-value で載らない',
       'student-birth (date): out of scan in this fixture family',
@@ -298,10 +298,10 @@ const LEDGER = {
     excluded: [
       'field_914-916/935-936 (text): romaji names via autocomplete tokens on an English page',
       'field_915 (text): Nickname reads as a full romaji name (no nickname vocabulary yet)',
-      'field_962/946 (radio): Gender groups resolve Male/Female against 女性 through the English alias (PBI-212); the option value Female fills',
-      'field_976 (text): School Website is a URL field; PBI-212 removes website fields from classification (no fill, the school name never rides a URL box)',
+      'field_962/946 (radio): Gender groups resolve Male/Female against 女性 through the English alias; the option value Female fills',
+      'field_976 (text): School Website is a URL field; website fields are removed from classification (no fill, the school name never rides a URL box)',
       'field_944 (text): Prefecture / State reads as the overseas state field (address4)',
-      "field_963 (text): Date of Birth has pattern MM/DD/YYYY and the ISO birthday does not match it; PBI-210 turns the row into warn-pattern (value empty, not injected even on approval), so the former intentional pin '1990-05-07' (PBI-210 rationale) no longer fills",
+      "field_963 (text): Date of Birth has pattern MM/DD/YYYY and the ISO birthday does not match it; the row is warn-pattern (value empty, not injected even on approval), so the former intentional pin '1990-05-07' no longer fills",
       'field_923/927 (select): grade selects read as schoolGrade; profile に値が無いため warn-no-value で載らない',
       'field_956 (select): enrollment select stays unclassified (LLM fallback)',
       'field_926 (select): School Year reads as school; a school select has no matching option (warn-no-option)',
@@ -341,7 +341,7 @@ const LEDGER = {
   'registration.html': {
     expected: {
       'company': '株式会社サンプル',
-      // PBI-160: 会社名（フリガナ）欄は companyNameKana に分類され会社カナが入る
+      // 会社名（フリガナ）欄は companyNameKana に分類され会社カナが入る
       'company_kana': 'カブシキガイシャサンプル',
       'postalCode': '1000001',
       'address': '東京都千代田区千代田1-1',
@@ -351,7 +351,7 @@ const LEDGER = {
       'nameSei': '山田',
       'nameMei': '太郎',
       // yomiSei/yomiMei は従来どおり fullNameKana の結合値（セイ/メイ別ラベルのため
-      // same-label 分割が適用されない既存動作。PBI-160 の差分では不変）。
+      // same-label 分割が適用されない既存動作（会社名カナの分類差分でも不変）。
       'yomiSei': 'ヤマダタロウ',
       'yomiMei': 'ヤマダタロウ',
       'phone:a': '090-1234-5678',
@@ -435,11 +435,11 @@ const LEDGER = {
       'student[field_attributes][6]': 'Taro Yamada',
       'student[preferred_name]': 'Taro Yamada',
       // Gender values are numeric (Male=1/Female=0); the English alias
-      // resolves Female against 女性 through the wrapping labels (PBI-212).
+      // resolves Female against 女性 through the wrapping labels.
       'student[gender]': '0',
       'student[birth_date]': '1990-05-07',
       // Applicant's Current School/Preschool reads as the school vocabulary
-      // (PBI-212 Institution), same as the GIS name-institution row.
+      // (the Institution vocabulary), same as the GIS name-institution row.
       'student[field_attributes][17]': '都立日比谷高校',
     },
     excluded: [
@@ -494,7 +494,7 @@ const LEDGER = {
       'form_fields[adress]': '東京都千代田区千代田1-1 千代田ビル101',
       'form_fields[field_ac345c0]': 'yamada@example.com',
       'form_fields[field_0187ee9]': '09012345678',
-      // PBI-226: Fax label reads as fax (confident); no fax profile value, so
+      // Fax label reads as fax (confident); no fax profile value, so
       // the tel value flows in (same honest shape as the ff-csr fax pin).
       'form_fields[field_d05b167]': '09012345678',
     },
@@ -518,7 +518,7 @@ const LEDGER = {
       field_5969382_mei: '太郎',
       // The child furigana pair classifies as lastName/firstName (kanji) but
       // the real katakana-only pattern rejects the kanji plan, so the rows
-      // turn warn-pattern and stay unfilled (PBI-210 semantics, verified by
+      // turn warn-pattern and stay unfilled (pattern semantics, verified by
       // stripping the pattern). Legend-aware kana classification is the
       // vocabulary candidate, same shape as library-theater-apply.
       field_5969384: '1',
@@ -603,7 +603,7 @@ const LEDGER = {
       // against 女性 (same as the bst-inquire Male/Female precedent).
       'sex': '2',
       'company': '株式会社サンプル',
-      // PBI-227: bare mail 名も email 解決する (email-via-name)。
+      // bare mail 名も email 解決する (email-via-name)。
       'mail': 'yamada@example.com',
     },
     excluded: [
@@ -659,7 +659,7 @@ const LEDGER = {
       'kana_1': 'ヤマダ',
       'kana_2': 'タロウ',
       // tel and tel2 sit under different dts (電話番号 / 電話番号2), so the
-      // PBI-09 empty-key leftover rule does not group them; both classify as
+      // empty-key leftover rule does not group them; both classify as
       // tel and wantsHyphen fits the undashed value into maxlength=12.
       'tel': '09012345678',
       'tel2': '09012345678',
@@ -731,7 +731,7 @@ const LEDGER = {
     },
     excluded: [
       'e_25018 (text): お問い合わせタイトル, no profile value, correctly unfilled',
-      'e_26455 (text): page-URL field, no URL fill (PBI-212 website-field exclusion precedent, same as nishimachi field_976)',
+      'e_26455 (text): page-URL field, no URL fill (website-field exclusion precedent, same as nishimachi field_976)',
       'e_25042 (select): 性別 options restored verbatim, stays unclassified (LLM fallback; coded-name gender-select candidate — cf. gender-select-form which relies on the sex name/label)',
       'e_25031/_re (text): type=text with a メールアドレス heading, stay unclassified (LLM fallback; email-via-heading candidate, same as otsuka mail)',
       'e_25045 (textarea): not scanned (scan covers text/email/tel/search + select; exclude)',
@@ -744,7 +744,7 @@ const LEDGER = {
     expected: {
       // dl/dt/dd rows restore the real headings as nearby (mitsui-reform
       // shape): name/zip splits resolve, and phone/faxnumber sit under
-      // different dts so the PBI-09 empty-key leftover rule does not group
+      // different dts so the empty-key leftover rule does not group
       // them — both classify as tel and wantsHyphen fits the undashed value
       // into maxlength=11 (FAX takes the tel value, same honest shape as
       // the ff-csr fax pin).
@@ -1371,7 +1371,7 @@ const LEDGER = {
       'zip2': '0001',
       'adr1': '千代田1-1 千代田ビル101',
       'tel': '090-1234-5678',
-      // PBI-226: FAX th heading reads as fax (confident, legend path); the tel
+      // FAX th heading reads as fax (confident, legend path); the tel
       // value flows in (same honest shape as the ff-csr fax pin).
       'fax': '090-1234-5678',
       'email': 'yamada@example.com',
@@ -1520,7 +1520,7 @@ const LEDGER = {
       'kanzi_mei': '太郎',
       'kana_sei': 'ヤマダ',
       'kana_mei': 'タロウ',
-      // PBI-227: bare PCmail 名も email 解決する (email-via-name)。
+      // bare PCmail 名も email 解決する (email-via-name)。
       'PCmail': 'yamada@example.com',
     },
     excluded: [
@@ -1679,7 +1679,7 @@ const LEDGER = {
       // department は学校の学科に載り普通科が入る (honest pin。部署語彙が候補)。
       'department': '普通科',
       'company': '株式会社サンプル',
-      // PBI-227: bare mail/mail:cf 名も email 解決する (email-via-name)。
+      // bare mail/mail:cf 名も email 解決する (email-via-name)。
       'mail': 'yamada@example.com',
       'mail:cf': 'yamada@example.com',
     },
@@ -1796,7 +1796,7 @@ const LEDGER = {
       'address1': '千代田区千代田1-1',
       'address2': '千代田ビル101',
       'tel': '09012345678',
-      // PBI-227: bare mail/mail2 名も email 解決する (email-via-name)。
+      // bare mail/mail2 名も email 解決する (email-via-name)。
       'mail': 'yamada@example.com',
       'mail2': 'yamada@example.com',
     },
@@ -1828,7 +1828,7 @@ const LEDGER = {
       'address2': '千代田ビル101',
       'tel': '09012345678',
       'company': '株式会社サンプル',
-      // PBI-227: bare mail/mail2 名も email 解決する (email-via-name)。
+      // bare mail/mail2 名も email 解決する (email-via-name)。
       'mail': 'yamada@example.com',
       'mail2': 'yamada@example.com',
     },
@@ -1860,7 +1860,7 @@ const LEDGER = {
       'address2': '千代田ビル101',
       'tel': '09012345678',
       'company': '株式会社サンプル',
-      // PBI-227: bare mail/mail2 名も email 解決する (email-via-name)。
+      // bare mail/mail2 名も email 解決する (email-via-name)。
       'mail': 'yamada@example.com',
       'mail2': 'yamada@example.com',
     },
@@ -1914,7 +1914,7 @@ const LEDGER = {
       'address': '東京都千代田区千代田1-1',
       'building': '千代田ビル101',
       'tel': '090-1234-5678',
-      // PBI-227: bare mail 名も email 解決し、確認欄の非対称が解消した。
+      // bare mail 名も email 解決し、確認欄の非対称が解消した。
       'mail': 'yamada@example.com',
       'mail_conf': 'yamada@example.com',
       'company_name': '株式会社サンプル',
@@ -2133,7 +2133,7 @@ const LEDGER = {
       'first_name': '太郎',
       'family_name_kana': 'ヤマダ',
       'first_name_kana': 'タロウ',
-      // 保護者欄も同一プロファイル値で fill (honest pin。児童と保護者の区別は将来PBIで)。
+      // 保護者欄も同一プロファイル値で fill (honest pin。児童と保護者の区別は将来の対応で)。
       'parent_family_name': '山田',
       'parent_first_name': '太郎',
       'parent_family_name_kana': 'ヤマダ',
@@ -2406,7 +2406,7 @@ const LEDGER = {
       'data[Question][tel1]': '090',
       'data[Question][tel2]': '1234',
       'data[Question][tel3]': '5678',
-      // PBI-227: bare data[Question][mail1/2] 名も email 解決する。
+      // bare data[Question][mail1/2] 名も email 解決する。
       'data[Question][mail1]': 'yamada@example.com',
       'data[Question][mail2]': 'yamada@example.com',
     },
@@ -2502,7 +2502,7 @@ const LEDGER = {
       'student_last_name': '山田',
       'student_first_name': '太郎',
       // 生徒・保護者のカナ対は役割内で fullNameKana 2-split が効き、
-      // 空 label 同士でも混ざらず分割される (honest pin。人物別の値引きは将来PBIで)。
+      // 空 label 同士でも混ざらず分割される (honest pin。人物別の値引きは将来の対応で)。
       'student_last_kana': 'ヤマダ',
       'student_first_kana': 'タロウ',
       'guardian_last_kana': 'ヤマダ',
@@ -2683,7 +2683,7 @@ const LEDGER = {
       // 実ページでも空 (JS 連動) のため '--' のまま。
       // 生徒氏名は児童役割、兄弟姉妹氏名は本人役割のため cross しない。
       // 空 label 同士の fullName 2-split は役割内でだけ働き、ここでは不発で
-      // 両者とも結合値が入る (honest pin。人物別の値引きは将来PBIで)。
+      // 両者とも結合値が入る (honest pin。人物別の値引きは将来の対応で)。
       'form_name_student': '山田 太郎',
       'form_name_student_kana': 'ヤマダ タロウ',
       'form_post_code': '100-0001',
@@ -2855,7 +2855,7 @@ const LEDGER = {
       'student_sei': '山田',
       'student_mei': '太郎',
       // student/guardian のカナ欄 (seiKana/meiKana) は sei/mei+`kana` 接尾辞で
-      // lastNameKana/firstNameKana に載る (PBI-267。placeholder えいしん起点の
+      // lastNameKana/firstNameKana に載る (placeholder えいしん起点の
       // hiragana 帰属で やまだ/たろう が入る)。
       'student_seiKana': 'やまだ',
       'student_meiKana': 'たろう',
@@ -2900,7 +2900,7 @@ const LEDGER = {
       // gender (text。bare) は name 起点で女性に載る。
       'gender': '女性',
       // dobYear のみ pattern 適合 (1990)。dobMonth/dobDate は profile
-      // 05/07 が pattern (leading-zero 不可) に合わず未注入 (PBI-210 形状)。
+      // 05/07 が pattern (leading-zero 不可) に合わず未注入 (warn-pattern 形状)。
       'dobYear': '1990',
       'schoolName': '都立日比谷高校',
       'postalCode': '1000001',
@@ -2911,7 +2911,7 @@ const LEDGER = {
       'phone': '09012345678',
       'email': 'yamada@example.com',
       // その他3欄のうち schoolSelectionOther のみ school に載る
-      // (honest pin。3欄の非対称は将来PBIで)。
+      // (honest pin。3欄の非対称は将来の対応で)。
       'schoolSelectionOther': '都立日比谷高校',
     },
     excluded: [
@@ -3003,7 +3003,7 @@ const LEDGER = {
       'company': '株式会社サンプル',
       'your_name': '山田 太郎',
       // ひらがな placeholder をそのまま保持 (kobe-city ANSWER2 のカタカナ
-      // pin と対称。かな種の正規化は将来PBI候補)。
+      // pin と対称。かな種の正規化は将来の対応候補)。
       'kana': 'やまだ たろう',
       // 携帯/固定の2欄とも tel に載る (mitsui-reform の tel/tel2 と同形)。
       'tel_mobile': '090-1234-5678',
@@ -3528,7 +3528,7 @@ const LEDGER = {
       'singleAnswer(ANSWER62)': '山田 太郎',
       'singleAnswer(ANSWER63)': 'やまだ たろう',
       'singleAnswer(ANSWER64)': '090-1234-5678',
-      // PBI-226: ＦＡＸ番号 label reads as fax (confident); the tel value
+      // ＦＡＸ番号 label reads as fax (confident); the tel value
       // flows in (same honest shape as the ff-csr fax pin).
       'singleAnswer(ANSWER65)': '090-1234-5678',
       'singleAnswer(ANSWER66)': 'yamada@example.com',
@@ -4066,7 +4066,7 @@ const LEDGER = {
       'tel1': '090',
       'tel2': '1234',
       'tel3': '5678',
-      // PBI-227: bare mail/mail2 名も email 解決する。
+      // bare mail/mail2 名も email 解決する。
       'mail': 'yamada@example.com',
       'mail2': 'yamada@example.com',
     },
@@ -4210,7 +4210,7 @@ const LEDGER = {
       'telno_1': '090',
       'telno_2': '1234',
       'telno_3': '5678',
-      // PBI-227: bare e_mail/chk_e_mail 名も email 解決する。
+      // bare e_mail/chk_e_mail 名も email 解決する。
       'e_mail': 'yamada@example.com',
       'chk_e_mail': 'yamada@example.com',
     },
@@ -4771,7 +4771,7 @@ const LEDGER = {
     expected: {
       'data[Inquiry][name]': '山田 太郎',
       'data[Inquiry][kana]': 'ヤマダ タロウ',
-      // PBI-227: bare data[Inquiry][mail] 名も email 解決する。
+      // bare data[Inquiry][mail] 名も email 解決する。
       'data[Inquiry][mail]': 'yamada@example.com',
       'data[Inquiry][tel]': '090-1234-5678',
     },
@@ -4913,7 +4913,7 @@ const LEDGER = {
       'last_name': '山田',
       'family_name_kana': 'ヤマダ',
       'last_name_kana': 'ヤマダ',
-      // PBI-227: bare mail/mailconf 名も email 解決する（確認欄は同値）。
+      // bare mail/mailconf 名も email 解決する（確認欄は同値）。
       'mail': 'yamada@example.com',
       'mailconf': 'yamada@example.com',
       'tel_1': '090',
@@ -4975,7 +4975,7 @@ const LEDGER = {
     expected: {
       'furigana': 'ヤマダ タロウ',
       'tel': '09012345678',
-      // PBI-227: bare yourmail/yourmail2 名も email 解決する。
+      // bare yourmail/yourmail2 名も email 解決する。
       'yourmail': 'yamada@example.com',
       'yourmail2': 'yamada@example.com',
     },
@@ -5013,7 +5013,7 @@ const LEDGER = {
       'layouttype_0$main_3$name_sei_kn': '山田',
       'layouttype_0$main_3$name_mei_kn': '太郎',
       'layouttype_0$main_3$mail': 'yamada@example.com',
-      // PBI-227: bare mail_conf 名も email 解決する（確認欄は同値）。
+      // bare mail_conf 名も email 解決する（確認欄は同値）。
       'layouttype_0$main_3$mail_conf': 'yamada@example.com',
       'layouttype_0$main_3$tel_1': '090',
       'layouttype_0$main_3$tel_2': '1234',
@@ -5304,7 +5304,7 @@ const LEDGER = {
     expected: {
       'name1': '山田',
       'name2': '太郎',
-      // PBI-227: bare mail 名も email 解決する（確認欄は同値）。
+      // bare mail 名も email 解決する（確認欄は同値）。
       'mail': 'yamada@example.com',
       'mail_conf': 'yamada@example.com',
       'address': '東京都千代田区千代田1-1 千代田ビル101',
@@ -5595,7 +5595,7 @@ const LEDGER = {
       'zipCode:t': '0001',
       'address': '東京都千代田区千代田1-1 千代田ビル101',
       'company': '株式会社サンプル',
-      // PBI-227: bare mail/mail:cf 名も email 解決する。
+      // bare mail/mail:cf 名も email 解決する。
       'mail': 'yamada@example.com',
       'mail:cf': 'yamada@example.com',
     },
@@ -5696,7 +5696,7 @@ const LEDGER = {
       'name-kanji2': '太郎',
       'name-kana1': 'ヤマダ',
       'name-kana2': 'タロウ',
-      // PBI-227: bare mailaddress 名は住所語彙ではなく email 解決する
+      // bare mailaddress 名は住所語彙ではなく email 解決する
       // （従来は address 語に載り full 住所値が入っていた）。
       'mailaddress': 'yamada@example.com',
       'zip1': '100',
@@ -5752,7 +5752,7 @@ const LEDGER = {
       'name02': '太郎',
       'tel': '090-1234-5678',
       'company': '株式会社サンプル',
-      // PBI-227: bare mail01/mail02 名も email 解決する。
+      // bare mail01/mail02 名も email 解決する。
       'mail01': 'yamada@example.com',
       'mail02': 'yamada@example.com',
     },
@@ -6075,7 +6075,7 @@ const LEDGER = {
       'Address2': '千代田ビル101',
       'BuildingName': '千代田ビル101',
       'TelDaytime': '090-1234-5678',
-      // PBI-227: bare Mail1/Mail2 名も email 解決する。
+      // bare Mail1/Mail2 名も email 解決する。
       'Mail1': 'yamada@example.com',
       'Mail2': 'yamada@example.com',
     },
@@ -6162,7 +6162,7 @@ const LEDGER = {
       'tel': '09012345678',
       'department': '普通科',
       'company': '株式会社サンプル',
-      // PBI-227: bare mail/mail_conf 名も email 解決する（確認欄は同値）。
+      // bare mail/mail_conf 名も email 解決する（確認欄は同値）。
       'mail': 'yamada@example.com',
       'mail_conf': 'yamada@example.com',
     },
@@ -6291,7 +6291,7 @@ const LEDGER = {
       'zip2': '1000001',
       'address_2': '千代田ビル101',
       'tel1': '09012345678',
-      // PBI-226: FAX番号 label reads as fax (confident); the tel value flows
+      // FAX番号 label reads as fax (confident); the tel value flows
       // in (fax2/fax3 are bare names and stay unclassified, LLM fallback).
       'fax1': '09012345678',
       'mailaddress': '東京都千代田区千代田1-1',
@@ -6500,13 +6500,13 @@ const LEDGER = {
       'email': 'yamada@example.com',
       'name': '山田 太郎',
       'phone': '090-1234-5678',
-      // PBI-226: FAX番号 label reads as fax (confident); the tel value flows
+      // FAX番号 label reads as fax (confident); the tel value flows
       // in (same honest shape as the ff-csr fax pin).
       'fax': '090-1234-5678',
       'zipCode': '100-0001',
       'address': '千代田区千代田1-1 千代田ビル101',
       'companyPhone': '090-1234-5678',
-      // PBI-226: 所属先FAX番号 label reads as fax (confident); the tel value
+      // 所属先FAX番号 label reads as fax (confident); the tel value
       // flows in (same honest shape as the ff-csr fax pin).
       'companyFax': '090-1234-5678',
       'companyZipCode': '100-0001',
@@ -6561,7 +6561,7 @@ const LEDGER = {
       'nameKana': 'タロウ',
       'telNumber': '5678',
       'company': '株式会社サンプル',
-      // PBI-227: bare mail 名（2欄同名）も email 解決する。
+      // bare mail 名（2欄同名）も email 解決する。
       'mail': 'yamada@example.com',
     },
     excluded: [
@@ -6588,7 +6588,7 @@ const LEDGER = {
       'txt_department': '普通科',
       'txt_name': '山田 太郎',
       'txt_tel': '09012345678',
-      // PBI-227: bare txt_mail 名も email 解決する。
+      // bare txt_mail 名も email 解決する。
       'txt_mail': 'yamada@example.com',
     },
     excluded: [
@@ -6642,7 +6642,7 @@ const LEDGER = {
       'tel': '090-1234-5678',
       'company': '株式会社サンプル',
       'department': '開発部',
-      // PBI-227: bare mail 名も email 解決する。
+      // bare mail 名も email 解決する。
       'mail': 'yamada@example.com',
     },
     excluded: [
@@ -6670,7 +6670,7 @@ const LEDGER = {
       'phone:a': '090',
       'phone:e': '1234',
       'phone:n': '5678',
-      // PBI-227: bare mail/mail:cf 名も email 解決する。
+      // bare mail/mail:cf 名も email 解決する。
       'mail': 'yamada@example.com',
       'mail:cf': 'yamada@example.com',
     },
@@ -6726,7 +6726,7 @@ const LEDGER = {
       'zip': '100-0001',
       'address': '千代田区千代田1-1 千代田ビル101',
       'tel': '090-1234-5678',
-      // PBI-227: bare mail 名も email 解決する。
+      // bare mail 名も email 解決する。
       'mail': 'yamada@example.com',
     },
     excluded: [
@@ -6865,7 +6865,7 @@ const LEDGER = {
       'building': '千代田ビル101',
       'tel': '09012345678',
       'company': '株式会社サンプル',
-      // PBI-227: bare mail/mail2 名も email 解決する。
+      // bare mail/mail2 名も email 解決する。
       'mail': 'yamada@example.com',
       'mail2': 'yamada@example.com',
     },
@@ -6921,7 +6921,7 @@ const LEDGER = {
       'postal': '1000001',
       'address': '東京都千代田区千代田1-1 千代田ビル101',
       'tel': '09012345678',
-      // PBI-226: FAX番号任意 label reads as fax (confident); the tel value
+      // FAX番号任意 label reads as fax (confident); the tel value
       // flows in (same honest shape as the ff-csr fax pin).
       'fax': '09012345678',
       'department': '普通科',
@@ -7139,7 +7139,7 @@ const LEDGER = {
       'email': 'yamada@example.com',
       'email:reenter': 'yamada@example.com',
       'phone': '090-1234-5678',
-      // PBI-226: FAX番号 label reads as fax (confident); the tel value flows
+      // FAX番号 label reads as fax (confident); the tel value flows
       // in (same honest shape as the ff-csr fax pin).
       'fax': '090-1234-5678',
       'zip': '1000001',
@@ -7195,7 +7195,7 @@ const LEDGER = {
       'name': '山田太郎',
       'address': '千代田区千代田1-1 千代田ビル101',
       'telnumber': '09012345678',
-      // PBI-226: FAX番号 placeholder reads as fax (confident, label path); the
+      // FAX番号 placeholder reads as fax (confident, label path); the
       // tel value flows in (same honest shape as the ff-csr fax pin).
       'faxnumber': '09012345678',
       'email': 'yamada@example.com',
@@ -7367,7 +7367,7 @@ const LEDGER = {
       'tel1': '090',
       'tel2': '1234',
       'tel3': '5678',
-      // PBI-227: bare mail1/mail2 名も email 解決する。
+      // bare mail1/mail2 名も email 解決する。
       'mail1': 'yamada@example.com',
       'mail2': 'yamada@example.com',
     },
@@ -7536,7 +7536,7 @@ const LEDGER = {
       'companyName': '株式会社サンプル',
       'department': '開発部',
       'phone': '090-1234-5678',
-      // PBI-226: FAX番号 label reads as fax (confident); the tel value flows
+      // FAX番号 label reads as fax (confident); the tel value flows
       // in (same honest shape as the ff-csr fax pin).
       'fax': '090-1234-5678',
       'email': 'yamada@example.com',
@@ -7809,7 +7809,7 @@ const LEDGER = {
       'address': '千代田区千代田1-1 千代田ビル101',
       'address_gb': '千代田区千代田1-1 千代田ビル101',
       'tel': '090-1234-5678',
-      // PBI-227: bare mail 名も email 解決する。
+      // bare mail 名も email 解決する。
       'mail': 'yamada@example.com',
     },
     excluded: [
@@ -7934,7 +7934,7 @@ const LEDGER = {
       'entryZip2': '0001',
       'entryAddr': '東京都千代田区千代田1-1 千代田ビル101',
       'entryPhone': '090-1234-5678',
-      // PBI-227: bare entryMail1 名も email 解決する。
+      // bare entryMail1 名も email 解決する。
       'entryMail1': 'yamada@example.com',
     },
     excluded: [
@@ -8014,7 +8014,7 @@ const LEDGER = {
       'name': '山田',
       'name2': '太郎',
       'tel': '090-1234-5678',
-      // PBI-227: bare mail/cmail 名も email 解決する（確認欄は同値）。
+      // bare mail/cmail 名も email 解決する（確認欄は同値）。
       'mail': 'yamada@example.com',
       'cmail': 'yamada@example.com',
     },
@@ -8532,7 +8532,7 @@ const LEDGER = {
     expected: {
       'item_name_1': '山田 太郎',
       'item_tel': '09012345678',
-      // PBI-227: ラベルなし・name=item_mail_1 の欄が email 確定する。
+      // ラベルなし・name=item_mail_1 の欄が email 確定する。
       'item_mail_1': 'yamada@example.com',
     },
     excluded: [
@@ -8544,7 +8544,7 @@ const LEDGER = {
     expected: {
       'inqv[name]': '山田 太郎',
       'inqv[tel]': '09012345678',
-      // PBI-227: bare inqv[mail] 名も email 解決する。
+      // bare inqv[mail] 名も email 解決する。
       'inqv[mail]': 'yamada@example.com',
     },
     excluded: [
@@ -8567,7 +8567,7 @@ const LEDGER = {
       'tel': '090',
       'tel2': '1234',
       'tel3': '5678',
-      // PBI-227: bare mail/mail2 名も email 解決する。
+      // bare mail/mail2 名も email 解決する。
       'mail': 'yamada@example.com',
       'mail2': 'yamada@example.com',
     },
@@ -8887,7 +8887,7 @@ const LEDGER = {
       'entryPhone1': '090',
       'entryPhone2': '1234',
       'entryPhone3': '5678',
-      // PBI-227: bare entryMail1/entryMail2 名も email 解決する。
+      // bare entryMail1/entryMail2 名も email 解決する。
       'entryMail1': 'yamada@example.com',
       'entryMail2': 'yamada@example.com',
     },
@@ -9051,7 +9051,7 @@ const LEDGER = {
       'tel_1': '090',
       'tel_2': '1234',
       'tel_3': '5678',
-      // PBI-227: bare mail 名も email 解決する。
+      // bare mail 名も email 解決する。
       'mail': 'yamada@example.com',
     },
     excluded: [
@@ -9257,7 +9257,7 @@ const LEDGER = {
       'phoneJ:n': '5678',
       'zipcode:a': '100',
       'zipcode:t': '0001',
-      // PBI-227: bare mailJ/mailJ:cf 名も email 解決する。
+      // bare mailJ/mailJ:cf 名も email 解決する。
       'mailJ': 'yamada@example.com',
       'mailJ:cf': 'yamada@example.com',
     },
@@ -9364,7 +9364,7 @@ for (const [path, html] of Object.entries(RAW)) {
 // ledger extras merged in for the wired ones. Shallow-frozen: both consumers
 // only read it, and an accidental entry replacement fails. Nested entry
 // objects (expected/excluded) stay shared with the ledger by reference, so
-// in-place edits inside an entry are not stopped by the freeze (PBI-216).
+// in-place edits inside an entry are not stopped by the freeze.
 const corpusByName: Record<string, CorpusEntry> = {};
 for (const [name, html] of Object.entries(htmlByName)) {
   const extras = LEDGER[name as CorpusName];
