@@ -82,9 +82,9 @@ describe('isExcludedUrl', () => {
   });
 });
 
-// PBI-239: matching is component-based (origin equality + path segment
+// matching is component-based (origin equality + path segment
 // boundary), not a raw string prefix.
-describe('isExcludedUrl: path boundary (PBI-239)', () => {
+describe('isExcludedUrl: path boundary', () => {
   const exact = ['https://shared-host/pay'];
 
   it('does not match sibling paths of an entry without a trailing slash', () => {
@@ -161,7 +161,7 @@ describe('addExclusionEntry', () => {
   });
 });
 
-// PBI-241: options save merges boot→draft diff into the store's current
+// options save merges boot→draft diff into the store's current
 // content: final = (current ∪ draft-additions) − draft-removals.
 describe('mergeExcludedEntries', () => {
   it('keeps a registration another writer added after boot', () => {
@@ -231,7 +231,7 @@ describe('removeExclusionEntry', () => {
     expect(removeExclusionEntry(['https://a.example/'], 'https://c.example/')).toEqual(['https://a.example/']);
   });
 
-  it('removes one entry from a full list without a cap check, keeping the rest in order (PBI-244)', () => {
+  it('removes one entry from a full list without a cap check, keeping the rest in order', () => {
     const full = Array.from({ length: EXCLUDED_URLS_MAX }, (_, i) => `https://example.com/${i}`);
     const next = removeExclusionEntry(full, 'https://example.com/50');
     expect(next).toHaveLength(EXCLUDED_URLS_MAX - 1);
@@ -264,7 +264,7 @@ describe('parseExcludedUrls', () => {
     expect(parseExcludedUrls(raw)).toHaveLength(EXCLUDED_URLS_MAX);
   });
 
-  it('drops the fragment from stored entries so legacy registrations read under the current rule (PBI-239)', () => {
+  it('drops the fragment from stored entries so legacy registrations read under the current rule', () => {
     expect(parseExcludedUrls(['https://shared-host/form?a=1#top'])).toEqual(['https://shared-host/form?a=1']);
     expect(parseExcludedUrls(['https://x/form?a=1#top', 'https://x/form?a=1'])).toEqual(['https://x/form?a=1']);
   });

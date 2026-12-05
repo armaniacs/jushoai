@@ -1,4 +1,4 @@
-// PBI-185: sendSet が唯一の送信集合所有者であることの parity テスト。
+// sendSet が唯一の送信集合所有者であることの parity テスト。
 // - force×skip の組み合わせ: 通常=unconfident-skip、force=全件-skip。
 // - overload parity: metas 入力と ruled 入力で同一集合。
 // - pipeline parity: runClassifyPipeline の実送信が sendSet と一致。
@@ -44,7 +44,7 @@ const attemptedIds = async (
   return attempt.mock.calls.flatMap((c) => (c[0] as FieldMeta[]).map((m) => m.id));
 };
 
-describe('sendSet: force x skip (PBI-185)', () => {
+describe('sendSet: force x skip', () => {
   it('通常は unconfident-skip、force は全件-skip', () => {
     expect(sendSet(MIXED).map((m) => m.id)).toEqual(['p1', 'p2', 't-weak']);
     expect(sendSet(MIXED, { force: true }).map((m) => m.id)).toEqual(['c', 'p1', 'p2', 't-weak']);
@@ -80,7 +80,7 @@ describe('sendSet: force x skip (PBI-185)', () => {
   });
 });
 
-describe('sendSet: pipeline parity (PBI-185)', () => {
+describe('sendSet: pipeline parity', () => {
   it('force x skip の全組み合わせで実送信と一致する', async () => {
     const skips: ReadonlySet<string>[] = [new Set<string>(), new Set(['p1']), new Set(['c', 'p1', 'p2', 't-weak'])];
     for (const force of [false, true]) {
@@ -95,7 +95,7 @@ describe('sendSet: pipeline parity (PBI-185)', () => {
   });
 });
 
-describe('sendSet: refine-drop parity (PBI-185)', () => {
+describe('sendSet: refine-drop parity', () => {
   it('refine で落ちる欄も pre-refine の送信集合には含まれる', () => {
     const metas = oversizedTel();
     // The pipeline trace is the public view of the refine step: the oversized

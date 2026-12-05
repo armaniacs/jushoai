@@ -1,4 +1,4 @@
-// PBI-84: 同一フィールドの wantsKana 系評価を使い回す（挙動不変）。
+// 同一フィールドの wantsKana 系評価を使い回す（挙動不変）。
 // - 振る舞いロック: カナ/漢字/プレースホルダのみカナ/見出し共有の混在フォームを
 //   classifyAll し、分類カテゴリと kanaKind が変わらないことを固定する。
 // - 回数ロック: classifyField 内の3系統（name/id・label/placeholder・nearby）は
@@ -26,7 +26,7 @@ import { classifyAll } from '../../src/core/analyze';
 import { classifyField } from '../../src/core/classify-rules';
 import { makeMeta } from '../helpers';
 
-describe('PBI-84 kana memoize', () => {
+describe('kana memoize', () => {
   it('classifyField evaluates wantsKana at most once per field', () => {
     calls.wantsKana = 0;
     // Kana word in label AND nearby, but a kanji placeholder beats both:

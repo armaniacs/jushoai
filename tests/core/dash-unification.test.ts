@@ -1,4 +1,4 @@
-// PBI-121: dash-kind unification, fixed by fixture before the dash table
+// dash-kind unification, fixed by fixture before the dash table
 // existed. The hyphen family has 7 kinds (U+002D / ‐ U+2010 / – U+2013 /
 // — U+2014 / ― U+2015 / − U+2212 / － U+FF0D); NFKC folds only U+FF0D, so the
 // typographic kinds left the zip/tel formatting unfired (the old /[-‐－−]/
@@ -38,7 +38,7 @@ const item = (category: Category, meta: Partial<FieldMeta> = {}): Item => ({
   cls: { category, confidence: 0.8, source: 'rule' },
 });
 
-describe('dash-kind unification (PBI-121)', () => {
+describe('dash-kind unification', () => {
   it('formats a zip field hyphenated for every hyphen kind in the placeholder', () => {
     for (const d of DASH_KINDS) {
       const plan = buildPlan([item('zip', { placeholder: `100${d}0001` })], { profile, address });

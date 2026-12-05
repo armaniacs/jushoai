@@ -52,7 +52,7 @@ describe('normalizeProfile', () => {
     expect(p.juku).toBe('サンプル塾');
   });
 
-  it('trims the company fields including the kana name (PBI-160)', () => {
+  it('trims the company fields including the kana name', () => {
     const p = normalizeProfile({
       ...base, companyName: ' 株式会社サンプル ', companyDepartment: ' 開発部 ', jobTitle: ' 課長 ', companyNameKana: ' カブシキガイシャサンプル ',
     });

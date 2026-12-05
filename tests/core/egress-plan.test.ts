@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { mergeLlmSkip, planEgress, shouldDisableClassifier } from '../../src/core/egress-plan';
 import { makeMeta } from '../helpers';
 
-// PBI-145: the gate's pending list and the actual send come from the same
+// the gate's pending list and the actual send come from the same
 // plan, so the gate shows exactly what classifyAll will send and a taught
 // field's metadata never reaches the LLM.
 

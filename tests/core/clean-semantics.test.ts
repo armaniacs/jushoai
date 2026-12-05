@@ -1,4 +1,4 @@
-// PBI-116 fixture: pins the trim-bearing semantics of the option/profile
+// Fixture: pins the trim-bearing semantics of the option/profile
 // matchers BEFORE promoting the shared clean helper, so the consolidation is
 // behavior-neutral. Green before AND after; must not duplicate
 // normalize-parity.test.ts, which locks the norm side (case-fold, no trim).
@@ -15,7 +15,7 @@ import { matchPrefectureOption } from '../../src/core/prefectures';
 import { normalizeAddress, normalizeProfile } from '../../src/core/profile';
 import { EMPTY_ADDRESS, EMPTY_PROFILE } from '../../src/core/types';
 
-describe('PBI-116 clean semantics (trim-bearing matchers, pinned before promotion)', () => {
+describe('clean semantics (trim-bearing matchers, pinned before promotion)', () => {
   it('gender option matches by NFKC+trim value with the prefix fallback intact', () => {
     expect(matchGenderOption([{ value: ' 男性 ', text: 'male' }], '男性')?.value).toBe(' 男性 ');
     expect(matchGenderOption([{ value: '1', text: '男' }], '　男性　')?.text).toBe('男');

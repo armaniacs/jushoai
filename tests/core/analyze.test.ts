@@ -13,7 +13,7 @@ const llm = (answers: Record<string, Category>) => {
     const ids = new Set(fields.map((f) => f.id));
     return new Map(Object.entries(answers).filter(([id]) => ids.has(id)));
   });
-  // PBI-42: fakes speak the unified seam too — attempt carries the same map
+  // fakes speak the unified seam too — attempt carries the same map
   // with no failure reason, mirroring a successful adapter.
   const attempt = vi.fn(async (fields: FieldMeta[]) => ({ map: await classify(fields), failureReason: null }));
   return { classifier: { classify, attempt } as FieldClassifier, classify, attempt };
@@ -219,7 +219,7 @@ describe('kana overlay', () => {
   });
 });
 
-describe('classifyAll: rule-only audit trace (PBI-27)', () => {
+describe('classifyAll: rule-only audit trace', () => {
   it('emits exactly one debug line with count and duration on rule-only runs', async () => {
     const debug = vi.spyOn(console, 'debug').mockImplementation(() => undefined);
     try {
@@ -295,7 +295,7 @@ describe('classifyAll: rule-only audit trace (PBI-27)', () => {
   });
 });
 
-describe('classifyAll: chunk-boundary refine (PBI-131)', () => {
+describe('classifyAll: chunk-boundary refine', () => {
   // Mimics BackgroundClassifier.attempt: 20-field chunks merged into one map.
   // A per-chunk refine implementation would leave a trio split across the
   // boundary as tel + a 2-group (the leftover guard unknown-izes the 2-group),
@@ -334,7 +334,7 @@ describe('classifyAll: chunk-boundary refine (PBI-131)', () => {
   });
 });
 
-describe('classifyAll: llmSkip (PBI-124 egress gate)', () => {
+describe('classifyAll: llmSkip (egress gate)', () => {
   it('keeps skipped fields out of the LLM pending and on the rule path', async () => {
     const { classifier, classify } = llm({ b: 'building' });
     const items = await classifyAll(

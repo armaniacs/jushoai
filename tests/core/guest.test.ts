@@ -7,7 +7,7 @@ const guest: GuestValues = {
   address: { zip: '1000001', prefecture: '東京都', city: '千代田区' },
 };
 
-describe('guestProfile (PBI-144)', () => {
+describe('guestProfile', () => {
   it('builds the one-shot profile from the typed values and trims them', () => {
     const profile = guestProfile(guest);
     expect(profile).toMatchObject({
@@ -19,7 +19,7 @@ describe('guestProfile (PBI-144)', () => {
   });
 });
 
-describe('guestAddress (PBI-144)', () => {
+describe('guestAddress', () => {
   it('builds the one-shot address from the typed values', () => {
     const address = guestAddress(guest);
     expect(address).toMatchObject({

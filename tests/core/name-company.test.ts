@@ -1,13 +1,13 @@
-// PBI-225: label空 × name完全一致（company および明確な変形のみ）の欄は
+// label空 × name完全一致（company および明確な変形のみ）の欄は
 // company 確定（confident: LLMに回さない）。派生名（companyEmail 等）は
-// 誤読しない。EXCLUDE正規表現（company|corp|...）および PBI-119 緩和境界
+// 誤読しない。EXCLUDE正規表現（company|corp|...）および緩和境界
 // との相互作用をここで固定する。fixture 先行（AGENTS.md）。
 import { describe, it, expect } from 'vitest';
 import { ACCEPT_THRESHOLD, classifyField, isConfident } from '../../src/core/classify-rules';
 import { sendSet } from '../../src/core/pending-split';
 import { makeMeta } from '../helpers';
 
-describe('classifyField: company by bare name (PBI-225)', () => {
+describe('classifyField: company by bare name', () => {
   // BDD: ラベルなし・name="company" は company 確定（LLMに回さない）。
   it.each([
     { name: 'company' },
@@ -58,16 +58,16 @@ describe('classifyField: company by bare name (PBI-225)', () => {
     expect(classifyField(makeMeta(p))?.category ?? null).not.toBe('company');
   });
 
-  // PBI-229 で更新：companyEmail は email ゲート（name に mail を含む）が
+  // companyEmail は email ゲート（name に mail を含む）が
   // 拾うため email になる。company ではないこと（本テストの意図）は不変。
-  it('reads companyEmail as email since PBI-229 (never company)', () => {
+  it('reads companyEmail as email (never company)', () => {
     expect(classifyField(makeMeta({ name: 'companyEmail' }))).toMatchObject({
       category: 'email',
       source: 'rule',
     });
   });
 
-  it('still leaves a lone company_kana name unknown (PBI-160: 誤注入より不注入)', () => {
+  it('still leaves a lone company_kana name unknown (誤注入より不注入)', () => {
     expect(classifyField(makeMeta({ name: 'company_kana' }))).toBeNull();
   });
 
@@ -88,7 +88,7 @@ describe('classifyField: company by bare name (PBI-225)', () => {
     expect(c).toMatchObject({ category: 'company', confidence: 0.7 });
   });
 
-  // PBI-119 緩和境界との相互作用：placeholder が会社・学校の複合語彙でも、
+  // 緩和境界との相互作用：placeholder が会社・学校の複合語彙でも、
   // label/nearby 空 × name 完全一致なら company が勝つ（sumco-3436-input 形。
   // 兄弟欄 section が部署側 = companyDepartment に解決する既存 pin と同型）。
   it('wins over the school-vocabulary placeholder for the allow-listed name', () => {
@@ -100,8 +100,8 @@ describe('classifyField: company by bare name (PBI-225)', () => {
     expect(isConfident(c)).toBe(true);
   });
 
-  // PBI-119 緩和境界は不変：会社語ラベル欄は従来どおり company/companyDepartment。
-  it('keeps the PBI-119 office-word readings unchanged', () => {
+  // 緩和境界は不変：会社語ラベル欄は従来どおり company/companyDepartment。
+  it('keeps the office-word readings unchanged', () => {
     expect(classifyField(makeMeta({ label: '会社名' }))).toMatchObject({ category: 'company' });
     expect(classifyField(makeMeta({ label: '部署' }))).toMatchObject({ category: 'companyDepartment' });
     expect(classifyField(makeMeta({ label: '会社名（フリガナ）' }))?.category).not.toBe('company');

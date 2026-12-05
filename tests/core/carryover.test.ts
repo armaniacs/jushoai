@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { carryoverFor, mergeCarryover } from '../../src/core/carryover';
 import { makeMeta } from '../helpers';
 
-describe('carryoverFor (PBI-142)', () => {
+describe('carryoverFor', () => {
   const carry = { zip: '100-0001', tel: '03-0000-0000' };
 
   it('returns the carried value for the field signature', () => {
@@ -18,7 +18,7 @@ describe('carryoverFor (PBI-142)', () => {
   });
 });
 
-describe('mergeCarryover (PBI-142)', () => {
+describe('mergeCarryover', () => {
   it('merges entries and keeps the latest value', () => {
     expect(mergeCarryover({ zip: '100-0001' }, [{ key: 'tel', value: '03-0000-0000' }]))
       .toEqual({ zip: '100-0001', tel: '03-0000-0000' });

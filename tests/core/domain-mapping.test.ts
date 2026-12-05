@@ -8,7 +8,7 @@ const item = (id: string, name: string, category: string): Item => ({
   cls: { category: category as Item['cls']['category'], confidence: 0.8, source: 'rule' },
 });
 
-describe('fieldKeyFor (PBI-138)', () => {
+describe('fieldKeyFor', () => {
   it('prefers the name and falls back to the htmlId', () => {
     expect(fieldKeyFor(makeMeta({ name: 'xyz', htmlId: 'f-1' }))).toBe('xyz');
     expect(fieldKeyFor(makeMeta({ name: '', htmlId: 'f-1' }))).toBe('f-1');
@@ -23,7 +23,7 @@ describe('hostOf', () => {
   });
 });
 
-describe('applyMapping (PBI-138)', () => {
+describe('applyMapping', () => {
   const entries = [
     { domain: 'e.com', fieldKey: 'xyz', category: 'email' as const },
   ];
