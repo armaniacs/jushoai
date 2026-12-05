@@ -7,8 +7,12 @@ import type { FillReport } from '../dom/fill-plan';
 // The fill path's caller-facing contract: the inputs a run is built from, the
 // effect set the flow needs, and the shapes that cross the seam. Type home
 // only — the behavior lives in fill-flow.ts and the classify entry in
-// classify-pipeline/pipeline.ts. Ownership of these types is re-checked when
-// the run spine is deepened; they are not promoted to core/types yet.
+// classify-pipeline/pipeline.ts. Re-checked after the run startup moved into
+// start-run and its deps shrank to side-effect ports: SessionEnv/SessionPanel
+// still reference DOM-adjacent shapes (FillReport, Element), so promoting them
+// would break core's DOM-freeness, and SessionInput stays the fill-flow-facing
+// slice — the startup's resolved values (buildRunEnv's input) are a separate
+// assembly input, not a promotion target.
 
 // Fill-session inputs that never touch the DOM: the stored profiles/addresses,
 // the last-used selection, and the scanned field metadata.
