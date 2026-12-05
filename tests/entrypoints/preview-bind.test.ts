@@ -25,7 +25,8 @@ const summary = (filled: number, total: number): FillSummary => ({
   byResult: {
     filled,
     'skipped-status': 0, 'missing-target': 0, detached: 0,
-    'already-filled': total - filled, 'no-option': 0, 'cascade-wait': 0, 'cascade-timeout': 0, error: 0,
+    'already-filled': total - filled, 'no-option': 0, 'cascade-wait': 0, 'cascade-timeout': 0,
+    'cascade-mismatch': 0, error: 0,
   } satisfies Record<FillResult, number>,
 });
 

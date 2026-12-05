@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { buildPlan } from '../../src/core/planner';
+import type { PlanItem } from '../../src/core/planner';
 import type { Address, FieldMeta, Profile, RunContext } from '../../src/core/types';
 import { EMPTY_ADDRESS, EMPTY_PROFILE } from '../../src/core/types';
 import type { FieldClassifier } from '../../src/core/classifier';
@@ -158,6 +159,44 @@ describe('buildRunEnv: 入力済み混在', () => {
     for (const id of ['t1', 't2', 't3', 'z2', 'n1', 'n2']) {
       expect(report.byId.get(id)).toBe('filled');
     }
+  });
+});
+
+describe('buildRunEnv: 連動 select の待ち', () => {
+  it('値入りのまま不一致の子 select は待ち seam を呼ばずに失敗する', async () => {
+    // 実 select 要素で組む: targetsFromControls が select にだけ生やす
+    // liveOptions を通じて待ちの実挙動が乗る。子は描画済みだが期待値
+    // (千代田区) を含まない: 待ちに意味のない形。
+    const head = document.createElement('select');
+    head.innerHTML = '<option value="">選んでください</option><option value="東京都">東京都</option>';
+    const child = document.createElement('select');
+    child.innerHTML = '<option value="">選んでください</option><option value="大阪市">大阪市</option>';
+    // targetsFromControls の connected は el.isConnected を読むため DOM に繋ぐ。
+    document.body.append(head, child);
+    const wait = vi.fn(async () => true);
+    const bundle = buildRunEnv(
+      makeInput({
+        controlsById: new Map([
+          ['head', { el: head }],
+          ['child', { el: child }],
+        ]),
+      }),
+      makeDeps({ fillField: fakeFillField, checkConsent: consentOk, cascade: { wait } }),
+    );
+    const plan: PlanItem[] = [
+      { fieldId: 'head', category: 'prefecture', value: '東京都', display: '東京都', source: 'rule', status: 'ok' },
+      {
+        fieldId: 'child', category: 'city', value: '千代田区', display: '千代田区',
+        source: 'rule', status: 'cascade-wait', cascadeGroup: 0, cascadeOf: 'head',
+      },
+    ];
+    const report = await bundle.env.injectPlan(plan);
+    expect(report.byId.get('head')).toBe('filled');
+    expect(report.byId.get('child')).toBe('cascade-mismatch');
+    expect(wait).not.toHaveBeenCalled();
+    expect(child.value).toBe('');
+    head.remove();
+    child.remove();
   });
 });
 

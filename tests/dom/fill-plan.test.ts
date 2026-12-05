@@ -349,6 +349,10 @@ describe('fillResultLabel', () => {
   it('resolves every known reason to its Japanese label', () => {
     expect(fillResultLabel('filled')).toBe('適用済み');
     expect(fillResultLabel('error')).toBe('エラー');
+    // 待ちtimeout (現れるのを待ったが現れない) と不一致 (描画済みだが
+    // 期待と違う) は実態が違うので、文言も区別できる対になる。
+    expect(fillResultLabel('cascade-timeout')).toBe('選択肢が現れませんでした');
+    expect(fillResultLabel('cascade-mismatch')).toBe('選択肢が一致しませんでした');
   });
 
   it('falls back to the raw key for unknown future reasons', () => {

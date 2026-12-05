@@ -47,7 +47,8 @@ const fullSummary = (filled: number, unapplied: number): FillSummary => ({
   total: filled + unapplied,
   byResult: {
     filled, 'skipped-status': 0, 'missing-target': 0, detached: 0,
-    'already-filled': 0, 'no-option': 0, 'cascade-wait': 0, 'cascade-timeout': 0, error: 0,
+    'already-filled': 0, 'no-option': 0, 'cascade-wait': 0, 'cascade-timeout': 0,
+    'cascade-mismatch': 0, error: 0,
   },
 });
 
