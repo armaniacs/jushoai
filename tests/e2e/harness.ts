@@ -44,7 +44,7 @@ function chromeBinary(): string | undefined {
   return process.env.CHROME_BIN ?? CHROME_CANDIDATES.find((p) => existsSync(p));
 }
 
-// Repo-local Selenium Manager cache (PBI-204): pointing SE_CACHE_PATH here
+// Repo-local Selenium Manager cache: pointing SE_CACHE_PATH here
 // before any resolution runs keeps the stale ~/.cache/selenium fallback out of
 // the picture — Selenium Manager can no longer silently serve an old cached
 // chromedriver whose major does not match the installed Chrome. An explicitly
@@ -195,7 +195,7 @@ export async function seedProfile(driver: WebDriver): Promise<void> {
 const CHROME_ADDON_DIR = resolve('dist/chrome-mv3');
 
 // ---------------------------------------------------------------------------
-// Chrome driver version preflight (PBI-204)
+// Chrome driver version preflight
 // ---------------------------------------------------------------------------
 // The I/O shell of the pure driver-version.ts decision: it collects the two
 // `--version` outputs (installed Chrome and the chromedriver Selenium Manager
@@ -292,7 +292,7 @@ async function checkChromeDriver(): Promise<DriverVersionCheck> {
     driverPath,
     cachePath: process.env.SE_CACHE_PATH ?? SE_CACHE_DIR,
     // The raw platform rides the check so a fail-safe unknown platform is named
-    // in the repair message instead of staying opaque (PBI-204 review Minor).
+    // in the repair message instead of staying opaque.
     platform: process.platform,
   };
 }
@@ -326,7 +326,7 @@ async function forceChromeColorScheme(
 // addressed with the returned id.
 export async function startChromeDriver(scheme: PrefersColorScheme = 'light'): Promise<{ driver: WebDriver; extensionId: string }> {
   if (!existsSync(CHROME_ADDON_DIR)) throw new Error('dist/chrome-mv3 is missing: run `make build` first');
-  // Fail fast on a version mismatch or an unresolved driver (PBI-204): the
+  // Fail fast on a version mismatch or an unresolved driver: the
   // message carries both majors and the repair paths instead of letting the
   // session build die on whatever cached driver Selenium Manager fell back to.
   const check = await checkChromeDriver();
@@ -533,7 +533,7 @@ export async function clickFillButton(driver: WebDriver): Promise<void> {
   await clickInShadow(driver, SHADOW_SELECTORS.fillButton);
 }
 
-// Apply button of the preview panel; the fill-one confirm dialog (PBI-150)
+// Apply button of the preview panel; the fill-one confirm dialog
 // applies through the same primary button.
 export async function clickApplyButton(driver: WebDriver): Promise<void> {
   await clickInShadow(driver, SHADOW_SELECTORS.applyButton);
@@ -567,7 +567,7 @@ export async function bannerHost(driver: WebDriver): Promise<WebElement> {
   return driver.findElement(By.css(HOST_SELECTOR));
 }
 
-// Reads the PBI-55 result-mode report button out of the shadow DOM. Resolves
+// Reads the result-mode report button out of the shadow DOM. Resolves
 // null when the preview closed (clean apply) instead of entering result mode.
 // Wait policy (unchanged): poll 15s, then catch the timeout into null.
 export async function reportButton(driver: WebDriver): Promise<WebElement | null> {
@@ -582,7 +582,7 @@ export async function reportButton(driver: WebDriver): Promise<WebElement | null
 }
 
 // Visible text of the preview panel (result mode included), for asserting the
-// PBI-55 breakdown without following the report link anywhere. No-wait
+// result breakdown without following the report link anywhere. No-wait
 // policy: a single seam read; the caller wraps it in driver.wait when needed.
 // The read never stops the scan early: the text aggregates across all hosts.
 export async function resultPanelText(driver: WebDriver): Promise<string> {
@@ -596,7 +596,7 @@ export async function resultPanelText(driver: WebDriver): Promise<string> {
 }
 
 // Reads the form button badge (status + text) out of the shadow DOM. The
-// partial-application banner (PBI-82) lands here via showError as
+// partial-application banner lands here via showError as
 // data-status="error"; a clean run leaves a non-error status. Wait policy
 // (unchanged): poll 15s, then catch the timeout into null.
 export async function badgeNotice(driver: WebDriver): Promise<{ status: string | null; text: string } | null> {

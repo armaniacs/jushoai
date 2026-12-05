@@ -1,4 +1,4 @@
-// Pure version-preflight logic for the Chrome E2E (PBI-204). The inputs are
+// Pure version-preflight logic for the Chrome E2E. The inputs are
 // the raw `--version` outputs (or null when a binary could not be run), never
 // the environment, so the match / mismatch / unavailable decision and the
 // repair instructions are assertable in unit tests without spawning anything.
@@ -43,15 +43,14 @@ export interface DriverVersionCheck {
   // undefined keeps today's message. An unknown platform is fail-safe in the
   // harness (the macOS Selenium Manager dir is still tried) and this field is
   // what lets the repair message name the platform and say it is unsupported
-  // instead of staying opaque (PBI-204 review Minor: the fail-safe named no
-  // platform).
+  // instead of staying opaque (the original fail-safe named no platform).
   platform?: string | null;
 }
 
 // Platforms the bundled Selenium Manager ships a binary for (harness.ts maps
 // darwin/win32/linux onto its bin directories). Any other platform falls back
 // to the macOS directory — fail safe, and the failure message below is where
-// it stops being silent (PBI-204 review Minor: the fail-safe named no platform).
+// it stops being silent (the original fail-safe named no platform).
 const SUPPORTED_PLATFORMS = ['darwin', 'win32', 'linux'];
 
 // Repair instructions attached to a failing preflight. One numbered list per
