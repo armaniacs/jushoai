@@ -22,7 +22,7 @@
 
 ## 進行中からアーカイブ済み（2026-12-05・pbi-cleanup。監査 VULN-001 の修正 PBI。台帳登録漏れだったためインデックス登録とアーカイブを同時に実施（ドリフト解消））
 
-- `archived/2026-12-04-292-sec-feedback-intranet-host-disclosure.md`（RICE 540（参考値）。公開フィードバック Issue から内部ホスト名の開示を除去（監査 VULN-001 / CWE-328）。無塩 FNV-1a の hashedHost を削除し、非公開ホストクラス（IP リテラル・単一ラベル・予約 suffix・末尾ドット連続・空ラベル）をタイトルと本文の両方で定数ラベル intranet に統一。実装コミット fc147d6（ブランチ 1203a 上・main 取込前）。feature-dev の 3 視点レビューで末尾ドット連続の漏洩を発見・修正、テスト 42 本と make check が緑、監査エクスプロイトの再実行は逆引き不成立（exit 1）。diff 確認のうえユーザーがコミット承認。CHANGELOG は未記載（次回リリース時に記入）。serial 292 はアーカイブ済み 292-feat-site-redesign と重複したため、次回の採番は 293 から）
+- `archived/2026-12-04-292-sec-feedback-intranet-host-disclosure.md`（RICE 540（参考値）。公開フィードバック Issue から内部ホスト名の開示を除去（監査 VULN-001 / CWE-328）。無塩 FNV-1a の hashedHost を削除し、非公開ホストクラス（IP リテラル・単一ラベル・予約 suffix・末尾ドット連続・空ラベル）をタイトルと本文の両方で定数ラベル intranet に統一。実装コミット fc147d6（ブランチ 1203a 上・main 取込前）。feature-dev の 3 視点レビューで末尾ドット連続の漏洩を発見・修正、テスト 42 本と make check が緑、監査エクスプロイトの再実行は逆引き不成立（exit 1）。diff 確認のうえユーザーがコミット承認。CHANGELOG は v0.2.4 (2026-12-05) の Security 節に記載済み・リリース済み。serial 292 はアーカイブ済み 292-feat-site-redesign と重複したため、次回の採番は 293 から）
 
 ## 進行中からアーカイブ済み（2026-12-05・Bラウンド一括実装。pbi-cleanup の B 分類のうち実装可能 9 件を RICE 順に SDD で実装（PR #55 でマージ済み・merge commit 9431de2）。全タスクのタスクレビュー Approved・全体最終レビューは With fixes（コード欠陥なし・ドキュメント修正のみ）→ 修正済み (ceee113)。独立の全体再レビューも Approved（ブロッキング 0・指摘 S1〜S4 は修正済み 6a2c449 / 1548898）。`make check` 緑・`make eval` 3 passed（分類 pin 不変）・e2e-chrome 28 passed。PR #55 はユーザーがマージ済み）
 
