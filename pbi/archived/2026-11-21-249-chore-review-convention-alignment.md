@@ -88,7 +88,7 @@ awk 'length > 78 {print FILENAME":"FNR}' src/core/classify-vocab-*.ts
 ## Definition of Done
 - [x] BDD シナリオの検証手順 (grep 突合) がパスする
 - [x] テストカバレッジが基準を満たす (既存網・無変更)
-- [ ] コードレビュー完了（GitHub PR での approve を必須とする。SDD タスクレビュー Approved ― 機械検証でコード混入なし・src/ のタスク ID 残存 0 を確認。fix 波 (af684f4) で折返し残りを修繕。PR 作成と approve はユーザー作業）
+- [x] コードレビュー完了（GitHub PR での approve を必須とする。SDD タスクレビュー Approved ― 機械検証でコード混入なし・src/ のタスク ID 残存 0 を確認。fix 波 (af684f4) で折返し残りを修繕。PR #55 でマージ済み (9431de2)）
 - [x] リファクタリング完了（該当なし ― 文書・コメントのみ）
 - [x] ロールバック手段の検討（該当なし ― revert で完結）
 - [x] ドキュメント更新済み（本 PBI の更新がそのままドキュメント更新）

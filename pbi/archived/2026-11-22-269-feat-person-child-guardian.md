@@ -39,7 +39,7 @@ Scenario: 値を別々に計画する
 
 ## Definition of Done
 - [x] 全BDDシナリオが自動テストとして実装されパスする
-- [ ] コードレビュー完了（GitHub PR での approve を必須とする。SDD タスクレビュー Approved ― role 鍵非保持の調査判定と 2 pin の実性を確認。PR 作成と approve はユーザー作業）
+- [x] コードレビュー完了（GitHub PR での approve を必須とする。SDD タスクレビュー Approved ― role 鍵非保持の調査判定と 2 pin の実性を確認。PR #55 でマージ済み (9431de2)）
 - [x] ドキュメント更新済み
 ```
 

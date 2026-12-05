@@ -84,7 +84,7 @@ ls src/.oxlintrc* .oxlintrc* 2>/dev/null; grep -n "lint" Makefile
 ## Definition of Done
 - [x] 全 BDD シナリオが自動テストとして実装されパスする (違反検出 + 正常緑)
 - [x] テストカバレッジが基準を満たす (検査関数の単体)
-- [ ] コードレビュー完了（GitHub PR での approve を必須とする。SDD タスクレビュー Approved ― 実 oxlint バイナリによる fixture 検証と実ツリー緑を確認。fix 波 (3766582) でガードを堅牢化。PR 作成と approve はユーザー作業）
+- [x] コードレビュー完了（GitHub PR での approve を必須とする。SDD タスクレビュー Approved ― 実 oxlint バイナリによる fixture 検証と実ツリー緑を確認。fix 波 (3766582) でガードを堅牢化。PR #55 でマージ済み (9431de2)）
 - [x] リファクタリング完了（検査の make lint 組込みまで）
 - [x] ロールバック手段の検討（検査追加のみ。誤検出時は設定 1 行で緩和できることを PR 説明に明記）
 - [x] ドキュメント更新済み（CONTEXT.md の「優先順」項か実装計画 Global Constraints に検査の所在を 1 行追記）

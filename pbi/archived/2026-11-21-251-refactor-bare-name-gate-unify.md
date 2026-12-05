@@ -86,7 +86,7 @@ grep -n -A 3 "isEmailByName" src/core/classify-vocab-name.ts
 ## Definition of Done
 - [x] 全 BDD シナリオが自動テストとして実装されパスする (パラメトリック pin + 述語単体)
 - [x] テストカバレッジが基準を満たす (述語境界 + 既存 3 テストファイル)
-- [ ] コードレビュー完了（GitHub PR での approve を必須とする。SDD タスクレビュー Approved ― 3 ゲートとの論理完全等価・WHY の単一所有を確認。PR 作成と approve はユーザー作業）
+- [x] コードレビュー完了（GitHub PR での approve を必須とする。SDD タスクレビュー Approved ― 3 ゲートとの論理完全等価・WHY の単一所有を確認。PR #55 でマージ済み (9431de2)）
 - [x] リファクタリング完了（グリーン後・旧 inline 条件の除去まで）
 - [x] ロールバック手段の検討（挙動不変。eval pin が red になったら共有化を一旦止め差分表を再確認する手順を実装記録に明記。PR は本フローでは作らないため記録先を実装記録に変更）
 - [x] ドキュメント更新済み（本 PBI の実装記録に差分表と判断を記録）

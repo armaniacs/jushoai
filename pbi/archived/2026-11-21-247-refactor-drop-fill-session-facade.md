@@ -91,7 +91,7 @@ grep -n "facade" src/content-session.ts
 ## Definition of Done
 - [x] 全 BDD シナリオが自動テストとして実装されパスする (import 解決 + 既存 pin 維持)
 - [x] テストカバレッジが基準を満たす (既存網維持)
-- [ ] コードレビュー完了（GitHub PR での approve を必須とする。SDD タスクレビュー Approved ― facade 剥がしの逸脱 2 件 (classifyWithReason 解散・SessionStart 削除) はコントローラ裁定で正当。PR 作成と approve はユーザー作業）
+- [x] コードレビュー完了（GitHub PR での approve を必須とする。SDD タスクレビュー Approved ― facade 剥がしの逸脱 2 件 (classifyWithReason 解散・SessionStart 削除) はコントローラ裁定で正当。PR #55 でマージ済み (9431de2)）
 - [x] リファクタリング完了（グリーン後・content-session.ts 削除まで）
 - [x] ロールバック手段の検討（revert で完結する純粋な呼び出し経路変更。挙動不変であることを PR 説明に明記）
 - [x] ドキュメント更新済み（CONTEXT.md は facade / content-session / fill-flow の用語を元々載けておらず反映箇所なし ― 実装記録に確認済みの旨を記録）

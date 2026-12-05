@@ -93,7 +93,7 @@ grep -n "parity" tests/core/send-set.test.ts tests/core/*.test.ts 2>/dev/null | 
 ## Definition of Done
 - [ ] 全 BDD シナリオが自動テストとして実装されパスする (gate→send 統合 + 起動段分岐)
 - [ ] テストカバレッジが基準を満たす (統合 1 + 単体 8-12 + 既存網)
-- [ ] コードレビュー完了（GitHub PR での approve を必須とする。SDD タスクレビュー Approved ― 起動段の順序保持移設と遅延 URL 読みの保護を確認。fix 波 (c9e4615) でコメント英訳。split 経路のため RunEnvDeps 縮小と起動段分岐の単体テストは第 2 ラウンドへ引き継ぎ（実装記録参照）。make e2e-firefox も人間作業。PR 作成と approve はユーザー作業）
+- [x] コードレビュー完了（GitHub PR での approve を必須とする。SDD タスクレビュー Approved ― 起動段の順序保持移設と遅延 URL 読みの保護を確認。fix 波 (c9e4615) でコメント英訳。split 経路のため RunEnvDeps 縮小と起動段分岐の単体テストは第 2 ラウンドへ引き継ぎ（実装記録参照）。make e2e-firefox も人間作業。PR #55 でマージ済み (9431de2)）
 - [ ] リファクタリング完了（グリーン後・RunEnvDeps 縮小と旧 parity テスト集約まで）（→ 実装記録: 第 2 ラウンドに分離）
 - [x] ロールバック手段の検討（挙動不変の移動だが面が広い ― startRun 未使用を段階的にリリースするのではなく、revert 1 コミットで戻せるよう移動と痩身化を同 PR に含める。問題発覚時の切り戻し手順を PR 説明に明記）（→ 実装記録に切り戻し手順を記載）
 - [x] ドキュメント更新済み（CONTEXT.md に startRun 相当の用語 (run 起動段) を追加・AGENTS.md のアーキテクチャ節を現状に整合）

@@ -88,7 +88,7 @@ grep -rn "deprecated" src/llm/background-gateway.ts
 ## Definition of Done
 - [x] 全 BDD シナリオが自動テストとして実装されパスする (builder 経由 pin + decode 1 回 spy)
 - [x] テストカバレッジが基準を満たす (既存網 + 追加 2 件)
-- [ ] コードレビュー完了（GitHub PR での approve を必須とする。SDD タスクレビュー Approved ― レビュー勧告の audit-clear builder 経由化は fix 波 (1117eca) で畳み込み済み。PR 作成と approve はユーザー作業）
+- [x] コードレビュー完了（GitHub PR での approve を必須とする。SDD タスクレビュー Approved ― レビュー勧告の audit-clear builder 経由化は fix 波 (1117eca) で畳み込み済み。PR #55 でマージ済み (9431de2)）
 - [x] リファクタリング完了（グリーン後・到達不能 case と alias の撤去まで）
 - [x] ロールバック手段の検討（wire 不変の配線変更。revert で完結することを PR 説明に明記）
 - [x] ドキュメント更新済み（AGENTS.md のアーキテクチャ節のメッセージング記述が現状と一致するか確認・必要なら 1 行修正）
