@@ -1,4 +1,4 @@
-// PBI-22 parity: pins profile/address card assembly (counts, order, labels,
+// Parity: pins profile/address card assembly (counts, order, labels,
 // placeholders, button disabled states, limit notes) before extracting the
 // common card builders. Order-dependent on purpose: the module-level `state`
 // in main.ts persists across `it`s, so the steps walk 2 -> 3 -> 2 -> 1 ...
@@ -72,8 +72,8 @@ const PROFILE_LABELS = [
   'セイ（フリガナ・ふりがな入力可）', 'メイ（フリガナ・ふりがな入力可）',
   '姓（ローマ字・半角英字・任意）', '名（ローマ字・半角英字・任意）',
   '生年月日', '学校名', '学部・学科', '学校の学年', '塾名',
-  // PBI-119: 会社名・会社の部署（学部・学科とメールアドレスの間）。
-  // PBI-160: 会社名フリガナは会社名と会社の部署の間。
+  // 会社名・会社の部署（学部・学科とメールアドレスの間）。
+  // 会社名フリガナは会社名と会社の部署の間。
   // T3: 役職は会社の部署の直後。
   '会社名（任意）', '会社名（フリガナ・任意）', '会社の部署（任意）', '役職（任意）',
   'メールアドレス', '電話番号',

@@ -1,4 +1,4 @@
-// PBI-04 parity: pins the AI section display/save/test behavior before extracting
+// Parity: pins the AI section display/save/test behavior before extracting
 // keyField / render / onSave / onTest out of mountAiSection. DOM assertions only;
 // no mutation of src. Secret strings must never leak into UI text or attributes.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -369,7 +369,7 @@ describe('connection test parity', () => {
     await settle();
     expect(notice(root)!.textContent).toBe('接続できました（判定: email）。');
     expect(notice(root)!.className).toBe('saved');
-    // PBI-89: completion starts the cooldown, so the button stays disabled here.
+    // completion starts the cooldown, so the button stays disabled here.
     expect(buttonByText(root, '接続テスト（保存済みの設定で実行）').disabled).toBe(true);
   });
 
@@ -381,7 +381,7 @@ describe('connection test parity', () => {
     expect(notice(root)!.textContent).toContain('認証に失敗しました');
     expect(notice(root)!.className).toBe('errors');
 
-    // PBI-89: the first completion starts a cooldown on this mount, so the
+    // the first completion starts a cooldown on this mount, so the
     // second reason is verified on a fresh mount (cooldown is per-mount state).
     const root2 = await mountWith(openaiSaved());
     gwMocks.test.mockResolvedValueOnce({ ok: false, reason: 'not-configured' });

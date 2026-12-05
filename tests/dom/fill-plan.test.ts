@@ -29,7 +29,7 @@ const run = (
   fill: (el: Control, value: string) => void = vi.fn(),
 ) => fillPlan(plan, targetsFromControls(map, fill)).outcomes;
 
-describe('fillPlan: undo history (PBI-132)', () => {
+describe('fillPlan: undo history', () => {
   it('records entries only for filled outcomes', () => {
     const fill = vi.fn((el: Control, value: string) => fillField(el, value));
     const report = fillPlan(
@@ -345,7 +345,7 @@ describe('FILL_LAST_CATEGORIES', () => {
   });
 });
 
-describe('fillResultLabel (PBI-61)', () => {
+describe('fillResultLabel', () => {
   it('resolves every known reason to its Japanese label', () => {
     expect(fillResultLabel('filled')).toBe('適用済み');
     expect(fillResultLabel('error')).toBe('エラー');

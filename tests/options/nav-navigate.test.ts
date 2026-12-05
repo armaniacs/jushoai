@@ -1,4 +1,4 @@
-// PBI-196: nav owns page transitions, so consumers register through
+// nav owns page transitions, so consumers register through
 // onNavigate and setActivePage notifies exactly once — main.ts keeps no
 // order-dependent click/hashchange listeners. nav.ts is importable under
 // jsdom: every chrome access sits in a try/catch and the DOM lookups return
@@ -8,7 +8,7 @@ import {
   onNavigate, setActivePage, getActivePage, applyActivePage,
 } from '../../src/entrypoints/options/nav';
 
-describe('nav onNavigate (PBI-196)', () => {
+describe('nav onNavigate', () => {
   it('runs the registered callback once per setActivePage call', () => {
     let calls = 0;
     onNavigate(() => { calls += 1; });

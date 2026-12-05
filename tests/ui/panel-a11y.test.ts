@@ -110,7 +110,7 @@ describe('mountPanel dialog testability', () => {
   });
 });
 
-describe('mountPanel focus trap (PBI-15)', () => {
+describe('mountPanel focus trap', () => {
   const renderTwoButtons = (_host: HTMLElement, root: ShadowRoot) => {
     const first = document.createElement('button');
     first.textContent = 'キャンセル';

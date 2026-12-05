@@ -1,4 +1,4 @@
-// PBI-220 rendered-pages pin: the profile and address pages rendered by the
+// Rendered-pages pin: the profile and address pages rendered by the
 // real options entrypoint carry identical footers. The dom-level
 // footer-parity.test.ts pins the generator itself; this file pins that both
 // pages actually use it (BDD scenario 1 end to end).
@@ -42,7 +42,7 @@ await import('../../src/entrypoints/options/main');
 // Lets the module-level `void loadData().then(...)` settle so `state` is set.
 await new Promise((r) => setTimeout(r, 0));
 
-describe('rendered profile/address footers (PBI-220)', () => {
+describe('rendered profile/address footers', () => {
   it('are identical across both pages', () => {
     const app = document.getElementById('app')!;
     const profileFooter = app.querySelector('#profiles')!.lastElementChild!;

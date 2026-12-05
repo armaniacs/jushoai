@@ -2,8 +2,8 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createTabScopeMemory } from '../../src/content/tab-scope';
 import type { GuestValues } from '../../src/core/guest';
 
-// PBI-201: the tab-scoped memory owner. The one-shot guest (PBI-144), the
-// wizard carryover (PBI-142) and the last AI failure used to live as three
+// the tab-scoped memory owner. The one-shot guest, the
+// wizard carryover and the last AI failure used to live as three
 // closure variables in content.ts main() with their lifetime rules scattered
 // across comments and the FillFlow env callbacks. These tests pin the owner's
 // peek/set/merge/consume surface and the rules that must keep holding: the
@@ -24,7 +24,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('guest: one-shot set/consume (PBI-144)', () => {
+describe('guest: one-shot set/consume', () => {
   it('peeks null until the guest panel sets a decision', () => {
     const mem = createTabScopeMemory();
     expect(mem.guest()).toBeNull();
@@ -81,7 +81,7 @@ describe('guest: one-shot set/consume (PBI-144)', () => {
   });
 });
 
-describe('carryover: merge/peek (PBI-142)', () => {
+describe('carryover: merge/peek', () => {
   it('peeks empty until an apply records entries', () => {
     const mem = createTabScopeMemory();
     expect(mem.carryover()).toEqual({});
@@ -132,7 +132,7 @@ describe('lastFailure: set/peek', () => {
   });
 });
 
-describe('nothing leaves the tab (PBI-201)', () => {
+describe('nothing leaves the tab', () => {
   it('never writes chrome.storage, sends a runtime message or reaches the audit log', () => {
     const storageGet = vi.fn();
     const storageSet = vi.fn();

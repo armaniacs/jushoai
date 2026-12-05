@@ -3,7 +3,7 @@ import { KvStoreReadError } from '../../src/kv-store';
 import { loadFillOneState, loadRunState } from '../../src/content/flow-state';
 import { EMPTY_PROFILE } from '../../src/core/types';
 
-// PBI-159: the flow-unit state bundles. Each entry used to hand-assemble its
+// the flow-unit state bundles. Each entry used to hand-assemble its
 // own read bundle (run(): 5 keys across 4 modules; fillOne: 3 keys). The
 // loaders return one bundle per flow behind one batched get([keys...]) call.
 
@@ -34,7 +34,7 @@ const setup = (): void => {
 
 beforeEach(setup);
 
-describe('loadRunState (PBI-159)', () => {
+describe('loadRunState', () => {
   it('returns the flow bundle from one batched get call', async () => {
     const profile = { ...EMPTY_PROFILE, id: 'p1', label: '自宅', lastName: '山田' };
     store['jushoai:data'] = { profiles: [profile], addresses: [] };
@@ -89,7 +89,7 @@ describe('loadRunState (PBI-159)', () => {
   });
 });
 
-describe('loadFillOneState (PBI-159)', () => {
+describe('loadFillOneState', () => {
   it('returns the fill-one bundle from one batched get call', async () => {
     store['jushoai:data'] = { profiles: [{ ...EMPTY_PROFILE, id: 'p1' }], addresses: [] };
     store['jushoai:last'] = { profileId: 'p1' };

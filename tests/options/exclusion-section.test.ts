@@ -116,7 +116,7 @@ describe('mountExclusionSection', () => {
     expect(root.querySelector('.errors')?.textContent).toContain('読み込めませんでした');
     expect(items()).toEqual(['まだ登録されていません']);
     // Saving stays editable after the failed load, but the save-time re-read
-    // runs through the same unavailable storage (PBI-241): the merge cannot
+    // runs through the same unavailable storage: the merge cannot
     // be consistent, so the save is treated as a failure and writes nothing.
     type(ENTRY);
     click(buttonByText('追加'));
@@ -128,7 +128,7 @@ describe('mountExclusionSection', () => {
     expect(save).not.toHaveBeenCalled();
   });
 
-  it('merges a save over storage changed after boot instead of overwriting it (PBI-241)', async () => {
+  it('merges a save over storage changed after boot instead of overwriting it', async () => {
     let stored = [ENTRY];
     mountExclusionSection(root, {
       load: async () => [...stored],

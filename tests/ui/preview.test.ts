@@ -109,7 +109,7 @@ describe('showPreview', () => {
     const list = root.querySelector('ul')!;
     const status = root.querySelector('[role="status"]') as HTMLElement;
     expect(status.getAttribute('role')).toBe('status');
-    // PBI-157: busy is driven by the reanalyze flow only (setReanalyzing left
+    // busy is driven by the reanalyze flow only (setReanalyzing left
     // the public handle). The click locks the panel synchronously; the handler
     // runs on a microtask.
     buttonIn(root, 'AI で分析')!.click();
@@ -207,7 +207,7 @@ describe('showPreview select lock', () => {
   });
 });
 
-describe('showPreview coverage summary (PBI-143)', () => {
+describe('showPreview coverage summary', () => {
   it('shows the compatibility rate next to the per-field reasons', () => {
     const sh = open({ rows: [makeRow('ok'), makeRow('ok'), makeRow('warn-no-value', '')] });
     const coverage = sh.root.querySelector('.coverage') as HTMLElement;
@@ -361,7 +361,7 @@ describe('showPreview role selects', () => {
   });
 });
 
-describe('showResult (PBI-55)', () => {
+describe('showResult', () => {
   const summary = {
     filled: 1,
     unapplied: 2,
@@ -398,14 +398,14 @@ describe('showResult (PBI-55)', () => {
     expect(root.textContent).not.toContain('選択肢なし');
   });
 
-  it('moves focus to the report button (PBI-56)', () => {
+  it('moves focus to the report button', () => {
     const { handle, root } = open({ rows: [makeRow('ok')] });
     handle.showResult(summary, () => {});
     // Focus inside a shadow root surfaces as the shadow root's activeElement.
     expect(root.activeElement?.textContent).toBe('内訳をissueで報告');
   });
 
-  it('ignores setRows once in result mode (PBI-59)', () => {
+  it('ignores setRows once in result mode', () => {
     const { handle, root } = open({ rows: [makeRow('ok')] });
     handle.showResult(summary, () => {});
     handle.setRows([makeRow('filled')]);
@@ -413,7 +413,7 @@ describe('showResult (PBI-55)', () => {
     expect(root.textContent).not.toContain('上書きしません');
   });
 
-  it('renders labels from the shared fill-plan table (PBI-58)', () => {
+  it('renders labels from the shared fill-plan table', () => {
     const { handle, root } = open({ rows: [makeRow('ok')] });
     handle.showResult(summary, () => {});
     expect(root.textContent).toContain('適用済み');
@@ -421,7 +421,7 @@ describe('showResult (PBI-55)', () => {
   });
 });
 
-describe('showResult: undo (PBI-132)', () => {
+describe('showResult: undo', () => {
   const summary = {
     filled: 2,
     unapplied: 0,
@@ -469,7 +469,7 @@ describe('showResult: undo (PBI-132)', () => {
   });
 });
 
-describe('zip assist checkbox (PBI-125)', () => {
+describe('zip assist checkbox', () => {
   it('renders the 補助 checkbox only for assist rows', () => {
     const plain = open({ rows: [makeRow('ok')] });
     expect(plain.root.textContent).not.toContain('補助候補を入れる');

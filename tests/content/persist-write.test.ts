@@ -1,11 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
 import { persistWrite } from '../../src/content/persist-write';
 
-// PBI-153: the content script's fire-and-forget store writes used to be
+// the content script's fire-and-forget store writes used to be
 // `void write()` / `void (async () => ...)()` — a failure surfaced as an
 // unhandled rejection that nobody identified. persistWrite owns the catch and
 // reports through console.warn instead.
-describe('persistWrite (PBI-153)', () => {
+describe('persistWrite', () => {
   it('reports a failed write through console.warn instead of an unhandled rejection', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const failure = new Error('quota exceeded');

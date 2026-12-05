@@ -25,7 +25,7 @@ beforeEach(() => {
   document.body.innerHTML = '';
 });
 
-describe('PBI-11: LLM送信用はwire型のみで構築される', () => {
+describe('LLM送信用はwire型のみで構築される', () => {
   it('encodeFieldMeta は value キーを持たず allow-list キーのみを返す', () => {
     const meta = makeMeta({ id: 'a', value: 'SECRET-INPUT', label: 'メール' });
     const wire = encodeFieldMeta(meta);
@@ -53,7 +53,7 @@ describe('PBI-11: LLM送信用はwire型のみで構築される', () => {
   });
 });
 
-describe('PBI-11: fill判定の既存値参照は別経路で維持される', () => {
+describe('fill判定の既存値参照は別経路で維持される', () => {
   it('入力済み欄はプランで filled として上書き抑止される', () => {
     const filled = buildPlan(
       [{ meta: makeMeta({ id: 'f1', value: '入力済み' }), cls: { category: 'email', confidence: 0.9, source: 'rule' } }],

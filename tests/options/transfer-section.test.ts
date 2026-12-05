@@ -307,7 +307,7 @@ describe('backup nudge', () => {
 describe('defaultTransferDeps().pickFile', () => {
   const picker = () => defaultTransferDeps().pickFile();
 
-  // Firefox order, seen in the PBI-117 field check: the window regains focus
+  // Firefox order: the window regains focus
   // before the input change event, so a fallback that settles at the next
   // task must not beat the change.
   it('resolves with the picked file when the change lands after the window focus fired', async () => {

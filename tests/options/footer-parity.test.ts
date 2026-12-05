@@ -1,9 +1,9 @@
-// PBI-220 parity: the profile and address footers share one generator.
+// Parity: the profile and address footers share one generator.
 // Pins BDD scenario 1 (one change reaches both sides): both pages build their
 // footer with renderCardFooter, so their DOM is identical and a wording or
 // enabled change inside the generator reaches both sides at once. The oracle
 // below is the pre-refactor hand-written footer (verbatim from main.ts before
-// PBI-220); equality with it proves the bundling changed no pixels.
+// the extraction); equality with it proves the bundling changed no pixels.
 import { describe, it, expect, vi } from 'vitest';
 import {
   actionButton, el, renderCardFooter,
@@ -23,7 +23,7 @@ function oldHandWrittenFooter(onSave: () => void, onImport: () => void): HTMLDiv
 const FOOTER_HTML =
   '<div class="row"><button type="button">保存</button><button type="button">フォームから取り込む</button></div>';
 
-describe('renderCardFooter (PBI-220)', () => {
+describe('renderCardFooter', () => {
   it('matches the pre-refactor hand-written footer DOM', () => {
     const footer = renderCardFooter({ onSave: () => {}, onImport: () => {} });
     expect(footer.outerHTML).toBe(oldHandWrittenFooter(() => {}, () => {}).outerHTML);

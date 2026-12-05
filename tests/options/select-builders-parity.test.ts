@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { GENDERS } from '../../src/core/genders';
 import { PREFECTURES } from '../../src/core/prefectures';
 
-// PBI-19 parity: pins the exact option order/value/text/initial-selection and
+// Parity: pins the exact option order/value/text/initial-selection and
 // change-callback behavior of the three select builders before aggregation.
 vi.mock('../../src/storage', () => ({
   newId: () => 'test-id',

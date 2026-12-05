@@ -41,13 +41,13 @@ describe('collectAvoidRects', () => {
     otherInput.type = 'email';
     otherInput.getBoundingClientRect = () => domRect(110, 300, 500, 134);
     // The neighbour sits right of the anchor: the placement candidates must
-    // see it or the banner would cover it (PBI-161 scenario 1).
+    // see it or the banner would cover it (the placement scenarios).
     const rects = collectAvoidRects(document);
     expect(rects).toHaveLength(2);
     expect(rects[1]).toEqual({ top: 110, left: 300, right: 500, bottom: 134 });
   });
 
-  it('includes date fields (PBI-118 keeps the scan set and the blocker set one contract)', () => {
+  it('includes date fields (the scan set and the blocker set stay one contract)', () => {
     const container = document.body.appendChild(document.createElement('div'));
     const date = container.appendChild(document.createElement('input'));
     date.type = 'date';

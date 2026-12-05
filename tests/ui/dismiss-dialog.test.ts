@@ -143,7 +143,7 @@ describe('showDismissDialog auto-hide', () => {
     const onUndo = vi.fn();
     const { dialog, root } = showWithOpenRoot({ onClose, onUndo });
     expect(document.body.contains(dialog.host)).toBe(true);
-    // PBI-237: open moves focus to the first button. Step out to exercise the
+    // open moves focus to the first button. Step out to exercise the
     // no-interaction auto-close path.
     root.querySelector('button')?.blur();
     vi.advanceTimersByTime(15000);
@@ -301,7 +301,7 @@ describe('showDismissDialog register busy vs auto-hide', () => {
   it('busy 解除後に通常の自動クローズが再開する', () => {
     vi.useFakeTimers();
     const { dialog, root } = showRegisterDialog(vi.fn());
-    // PBI-237: open leaves focus inside the dialog. Step out before exercising
+    // open leaves focus inside the dialog. Step out before exercising
     // the busy scenarios, which assume no focus in the dialog.
     root.querySelector('button')?.blur();
     dialog.setRegisterBusy(true);
@@ -365,7 +365,7 @@ describe('showDismissDialog register flow keeps alert', () => {
   });
 });
 
-describe('showDismissDialog a11y focus and announce (PBI-237)', () => {
+describe('showDismissDialog a11y focus and announce', () => {
   it('開いたら最初のボタンへフォーカスが移る', () => {
     const { root } = showWithOpenRoot({ onClose: vi.fn(), onUndo: vi.fn() });
     const first = root.querySelector('button');
@@ -390,7 +390,7 @@ describe('showDismissDialog a11y focus and announce (PBI-237)', () => {
   });
 });
 
-describe('showDismissDialog Escape close (PBI-237)', () => {
+describe('showDismissDialog Escape close', () => {
   const pressEscape = (): void => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
   };
@@ -441,7 +441,7 @@ describe('showDismissDialog Escape close (PBI-237)', () => {
   });
 });
 
-describe('showDismissDialog focus restore (PBI-237)', () => {
+describe('showDismissDialog focus restore', () => {
   afterEach(() => {
     vi.useRealTimers();
   });
@@ -548,7 +548,7 @@ describe('showDismissDialog focus restore (PBI-237)', () => {
   });
 });
 
-describe('showDismissDialog theme tokens (PBI-238)', () => {
+describe('showDismissDialog theme tokens', () => {
   const SOURCE = readFileSync(
     `${import.meta.dirname}/../../src/ui/dismiss-dialog.ts`,
     'utf8',
@@ -572,7 +572,7 @@ describe('showDismissDialog theme tokens (PBI-238)', () => {
   });
 });
 
-describe('showDismissDialog register success view (PBI-244)', () => {
+describe('showDismissDialog register success view', () => {
   function showSuccessView(overrides: Partial<DismissDialogActions> = {}) {
     const onUndoRegistration = vi.fn();
     const { dialog, root } = showWithOpenRoot({
@@ -717,7 +717,7 @@ describe('showDismissDialog register success view (PBI-244)', () => {
   });
 });
 
-describe('showDismissDialog register success auto-close (PBI-244)', () => {
+describe('showDismissDialog register success auto-close', () => {
   afterEach(() => {
     vi.useRealTimers();
   });

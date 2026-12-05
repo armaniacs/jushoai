@@ -9,7 +9,7 @@ import type { FillBundle, FillFlowEnv } from '../../src/content/fill-flow';
 import { createFillFlow } from '../../src/content/fill-flow';
 import { makeMeta } from '../helpers';
 
-// PBI-178: fake-env table tests for the FillFlow transaction. The order and
+// fake-env table tests for the FillFlow transaction. The order and
 // conditions (consent→inject→persist→carryover→feedback→banner＋承認/割当/guest
 // 後処理) are pinned here so a reorder fails the suite, not a comment.
 const profile1: Profile = {
@@ -86,7 +86,7 @@ function setup(opts: {
   return { flow: createFillFlow(bundle), env, order };
 }
 
-describe('FillFlow transaction (PBI-178 fake-env table)', () => {
+describe('FillFlow transaction (fake-env table)', () => {
   it('consent拒否: 何も注入せず理由を返す', async () => {
     const { flow, order } = setup({ consent: false });
     const started = await flow.start();

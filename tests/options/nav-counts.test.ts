@@ -1,4 +1,4 @@
-// PBI-168: nav count badges. The badge rides the section label as a suffix
+// nav count badges. The badge rides the section label as a suffix
 // span, 0 stays visible (an explicit (0) is the signal that nothing is
 // registered), a section whose count was never set (a failed read) keeps the
 // bare label, and later setSectionCount calls update the badge in place.
@@ -20,7 +20,7 @@ const buildSideNav = (): void => {
 const anchorOf = (id: string): HTMLAnchorElement =>
   document.querySelector<HTMLAnchorElement>(`#side nav a[data-section="${id}"]`)!;
 
-describe('nav count badges (PBI-168)', () => {
+describe('nav count badges', () => {
   it('renders the count next to the label', () => {
     buildSideNav();
     setSectionCount(PROFILES_SECTION_ID, 2);

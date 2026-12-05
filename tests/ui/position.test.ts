@@ -72,7 +72,7 @@ describe('computeButtonPosition', () => {
   });
 });
 
-describe('computePlacement (PBI-161)', () => {
+describe('computePlacement', () => {
   it('returns the existing position with clear when nothing to avoid', () => {
     expect(computePlacement({ anchor, size, viewport: { width: 1000 }, scroll: { x: 0, y: 0 } })).toEqual({
       left: 258,

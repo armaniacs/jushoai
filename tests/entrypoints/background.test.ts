@@ -27,7 +27,7 @@ const setup = async () => {
       onMessage: { addListener: (fn: Listener) => { listeners.push(fn); } },
       onInstalled: { addListener: () => {} },
     },
-    // PBI-137: the fill-one menu registration runs inside defineBackground;
+    // the fill-one menu registration runs inside defineBackground;
     // the fake never fires a click, so no tabs fake is needed.
     contextMenus: {
       create: () => {},

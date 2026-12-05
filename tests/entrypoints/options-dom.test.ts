@@ -82,7 +82,7 @@ describe('buildSelect', () => {
   });
 });
 
-// PBI-151: the saved/errors notice vocabulary for all four options sections.
+// the saved/errors notice vocabulary for all four options sections.
 // The truncate rule lives in the module default, so no section can grow its own.
 describe('notice', () => {
   it('renders saved as a single p.saved line', () => {

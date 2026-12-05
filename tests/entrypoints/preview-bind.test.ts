@@ -13,7 +13,7 @@ import { FEEDBACK_REPO } from '../../src/feedback/issue-url';
 import { attachOpenShadow, buttonIn, makeRow, makeMeta } from '../helpers';
 import type { PreviewRow } from '../../src/ui/preview';
 
-// Wiring test for the preview binding extracted from run() (PBI-64): the real
+// Wiring test for the preview binding extracted from run(): the real
 // preview mounts in jsdom (same pattern as tests/ui/preview.test.ts) and a
 // fake flow / button pins the contract bindPreview owes each side — the
 // reanalyzable gate, the teardown paths, and the partial-apply result mode.
@@ -68,7 +68,7 @@ function bind(session: FillFlow, reanalyzable = true, profiles: Profile[] = []) 
 
 afterEach(() => { vi.restoreAllMocks(); document.body.innerHTML = ''; });
 
-describe('bindPreview (PBI-64 wiring)', () => {
+describe('bindPreview wiring', () => {
   it('wires the reanalyze path only when a classifier is present', () => {
     const withClassifier = bind(fakeSession(), true);
     expect(buttonIn(withClassifier.root, 'AI で分析')).toBeTruthy();
@@ -148,7 +148,7 @@ describe('bindPreview (PBI-64 wiring)', () => {
     });
     const { root, input } = bind(session, false);
     buttonIn(root, '入力する')!.click();
-    // Partial apply: result mode instead of close (PBI-55).
+    // Partial apply: result mode instead of close.
     await vi.waitFor(() => expect(buttonIn(root, '内訳をissueで報告')).toBeTruthy());
     expect(input.onClosed).not.toHaveBeenCalled();
     const report = buttonIn(root, '内訳をissueで報告');
@@ -159,7 +159,7 @@ describe('bindPreview (PBI-64 wiring)', () => {
     expect(`${url.origin}${url.pathname}`).toBe(`${FEEDBACK_REPO}/issues/new`);
     const body = url.searchParams.get('body') ?? '';
     expect(body).toContain('Applied: 1 / 2');
-    // The minimized public label (PBI-63), never the raw href with queries.
+    // The minimized public label, never the raw href with queries.
     expect(body).toContain('Page: https://example.com/form');
     expect(body).not.toContain('token=');
     expect(input.onClosed).toHaveBeenCalled();
