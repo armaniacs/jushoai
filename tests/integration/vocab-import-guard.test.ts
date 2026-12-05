@@ -36,8 +36,11 @@ async function makeTree(files: Record<string, string>): Promise<string> {
   return tmp;
 }
 
+// oxlint picks its output format from the environment (github annotations under
+// GITHUB_ACTIONS, an agent-specific format under agent env vars) and github drops
+// the help appendix carrying the config's custom message, so pin default here.
 const lint = (cwd: string) =>
-  spawnSync(OXLINT, ['--deny-warnings'], { cwd, encoding: 'utf8', timeout: 60_000 });
+  spawnSync(OXLINT, ['--format=default', '--deny-warnings'], { cwd, encoding: 'utf8', timeout: 60_000 });
 
 const output = (res: ReturnType<typeof lint>): string => res.stdout + res.stderr;
 
