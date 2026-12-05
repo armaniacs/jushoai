@@ -41,9 +41,9 @@ describe('exclusions store', () => {
     expect(await loadExcludedUrls()).toEqual(['https://b.example/']);
   });
 
-  // PBI-153: a failed write must surface as a typed error the caller can
+  // a failed write must surface as a typed error the caller can
   // identify, not a raw chrome.storage rejection.
-  it('reports a failed save as a typed error, not a raw rejection (PBI-153)', async () => {
+  it('reports a failed save as a typed error, not a raw rejection', async () => {
     vi.stubGlobal('chrome', {
       storage: {
         local: {

@@ -4,7 +4,7 @@ import {
   type KvSpec,
 } from '../src/kv-store';
 
-// PBI-153: the one store module for the small chrome.storage-backed stores.
+// the one store module for the small chrome.storage-backed stores.
 // It owns key -> load/save/upsert/parse/cap and the typed error mode; the
 // learning stores are adapters that supply key, cap, and parse.
 
@@ -42,7 +42,7 @@ beforeEach(() => {
   });
 });
 
-describe('kv-store typed error mode (PBI-153)', () => {
+describe('kv-store typed error mode', () => {
   it('reports a failed read as KvStoreReadError, not a raw rejection', async () => {
     getShouldFail = new Error('storage unavailable');
     await expect(readKv({ key: 'k', parse: parseList })).rejects.toBeInstanceOf(KvStoreReadError);
@@ -71,7 +71,7 @@ describe('kv-store typed error mode (PBI-153)', () => {
   });
 });
 
-describe('kv-store cap ownership (PBI-153)', () => {
+describe('kv-store cap ownership', () => {
   it('applies the cap before every write', async () => {
     const spec: KvSpec<Record<string, string>> = {
       key: 'k', parse: parseMap, cap: (value) => capKeys(value, 2),
@@ -98,7 +98,7 @@ describe('kv-store cap ownership (PBI-153)', () => {
   });
 });
 
-describe('cap helpers (PBI-153)', () => {
+describe('cap helpers', () => {
   it('capKeys keeps the last max keys in insertion order', () => {
     expect(capKeys({ a: 1, b: 2, c: 3 }, 2)).toEqual({ b: 2, c: 3 });
     expect(capKeys({ a: 1 }, 2)).toEqual({ a: 1 });
@@ -110,7 +110,7 @@ describe('cap helpers (PBI-153)', () => {
   });
 });
 
-describe('kv-store batch read (PBI-159)', () => {
+describe('kv-store batch read', () => {
   // The batch reader needs an array-aware get stub; the shared beforeEach stub
   // only answers single keys.
   const stubArrayGet = (calls: string[][]): void => {
@@ -164,7 +164,7 @@ describe('kv-store batch read (PBI-159)', () => {
     expect((err as KvStoreReadError).cause).toBe(getShouldFail);
   });
 
-  // PBI-148 review: the batch reader is one generic signature with a mapped
+  // The batch reader is one generic signature with a mapped
   // tuple, not tuple overloads — a six-spec read stays typed per position.
   it('returns a typed tuple for a six-spec batch read', async () => {
     const calls: string[][] = [];

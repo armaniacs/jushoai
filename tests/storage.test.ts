@@ -119,7 +119,7 @@ describe('migrateData', () => {
     expect(out.addresses[0]?.profileId).toBe('p1');
   });
 
-  it('derives stable ids for entries missing them instead of random UUIDs (PBI-35)', () => {
+  it('derives stable ids for entries missing them instead of random UUIDs', () => {
     const input = {
       profile: { lastName: '山田' },
       addresses: [{ label: '自宅' }],
@@ -212,7 +212,7 @@ describe('pre-role profiles ride the self path', () => {
   });
 });
 
-describe('migration id stability (PBI-35)', () => {
+describe('migration id stability', () => {
   const legacy = {
     profile: { lastName: '山田', firstName: '太郎' },
     addresses: [{ label: '自宅', zip: '1000001' }],
@@ -318,7 +318,7 @@ describe('resolveLastId', () => {
   });
 });
 
-describe('saveData guard (PBI-23)', () => {
+describe('saveData guard', () => {
   it('propagates QUOTA failures as StorageSaveError instead of succeeding silently', async () => {
     const quota = new Error('QUOTA_BYTES quota exceeded');
     vi.stubGlobal('chrome', {
@@ -399,7 +399,7 @@ describe('saveData guard (PBI-23)', () => {
   });
 });
 
-describe('coerceStrings warn (PBI-29)', () => {
+describe('coerceStrings warn', () => {
   it('warns the coerced keys when mistyped values fall back to defaults', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     try {
@@ -450,7 +450,7 @@ const validAddress = (n: number) => ({
   city: '千代田区', street: '千代田1-1',
 });
 
-describe('transfer (PBI-117)', () => {
+describe('transfer', () => {
   it('round-trips an export into an empty storage', async () => {
     await saveData(ready);
     const json = await exportTransferFile();
@@ -512,11 +512,11 @@ describe('transfer (PBI-117)', () => {
     expect((await loadData()).profiles).toHaveLength(10);
   });
 
-  // VULN-002 (CWE-400): the entry-count gate at the input boundary rejects a
+  // CWE-400: the entry-count gate at the input boundary rejects a
   // crafted file before any per-entry work, so the processing cost never scales
   // with attacker input. The saveImported capCheck stays the authoritative
   // correctness gate; this ceiling is the DoS guard.
-  it('rejects a crafted 200k-entry file before any per-entry processing (VULN-002)', async () => {
+  it('rejects a crafted 200k-entry file before any per-entry processing', async () => {
     await saveData(ready);
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const N = 200_000;
@@ -536,7 +536,7 @@ describe('transfer (PBI-117)', () => {
     }
   });
 
-  it('keeps a file at the ceiling reaching the merge cap instead of the boundary (VULN-002 no over-blocking)', async () => {
+  it('keeps a file at the ceiling reaching the merge cap instead of the boundary (no over-blocking)', async () => {
     const ten = Array.from({ length: 10 }, (_, i) => validProfile(i));
     await saveData({ profiles: ten, addresses: [validAddress(0)] });
     const thirty = Array.from({ length: 30 }, (_, i) => validProfile(i));
@@ -800,7 +800,7 @@ describe('transfer (PBI-117)', () => {
   });
 });
 
-describe('saveImported seam (PBI-117)', () => {
+describe('saveImported seam', () => {
   const noCap = () => {};
 
   it('merges by id like saveData and writes the merged payload', async () => {

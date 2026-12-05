@@ -10,7 +10,7 @@ import {
 } from '../../src/content/exclusion-register';
 import { loadExcludedUrls, saveExcludedUrls } from '../../src/exclusions-store';
 
-// PBI-244: the quick-register undo loop against one fake storage, wired like
+// the quick-register undo loop against one fake storage, wired like
 // content.ts: real dialog, real register/undo chains, real store adapter. The
 // banner restore is content-side (mounted banner), so the wiring reports it as
 // an onRestore callback the way content.ts would restore the banner.
@@ -113,7 +113,7 @@ const buttonByText = (root: ShadowRoot, text: string): HTMLButtonElement => {
   return found as HTMLButtonElement;
 };
 
-describe('quick-register undo (PBI-244)', () => {
+describe('quick-register undo', () => {
   it('Scenario 1: 登録成功の表示に解除先の文言が出る', async () => {
     await saveExcludedUrls([EXISTING]);
     const { dialog, root } = openWiredDialog(vi.fn());

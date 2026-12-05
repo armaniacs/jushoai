@@ -3,7 +3,7 @@ import { mountExclusionSection } from '../../src/entrypoints/options/exclusion-s
 import { registerExclusionChoice } from '../../src/content/exclusion-register';
 import { EXCLUDED_URLS_KEY, loadExcludedUrls, saveExcludedUrls } from '../../src/exclusions-store';
 
-// PBI-241: the exclusion list has two writers — the options page (edit list,
+// the exclusion list has two writers — the options page (edit list,
 // then 保存 overwrites the whole store) and the banner quick-register
 // (load → add → save). These tests run both against one fake storage, with the
 // real section, the real store adapter and the real register flow, so the
@@ -84,7 +84,7 @@ const failed = async (): Promise<void> => {
   await vi.waitFor(() => { if (!root().querySelector('.errors')) throw new Error('no error'); });
 };
 
-describe('exclusion list with two writers (PBI-241)', () => {
+describe('exclusion list with two writers', () => {
   it('Scenario 1: オプション保存がクイック登録を消さない', async () => {
     await saveExcludedUrls([EXISTING]);
     await mount();

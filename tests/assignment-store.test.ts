@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { parseAssignments } from '../src/assignment-store';
 
-describe('parseAssignments (PBI-141)', () => {
+describe('parseAssignments', () => {
   it('reads valid pairs and drops junk', () => {
     expect(parseAssignments({
       'e.com': 'p1',
@@ -19,7 +19,7 @@ describe('parseAssignments (PBI-141)', () => {
   });
 });
 
-describe('upsertAssignment (PBI-141)', () => {
+describe('upsertAssignment', () => {
   it('moves the host to the end and caps at ASSIGNMENTS_MAX', async () => {
     let store: Record<string, unknown> = {};
     globalThis.chrome = {
@@ -57,9 +57,9 @@ describe('upsertAssignment (PBI-141)', () => {
     expect(setCalls).toBe(0);
   });
 
-  // PBI-153: a failed write must surface as a typed error the caller can
+  // a failed write must surface as a typed error the caller can
   // identify, not a raw chrome.storage rejection.
-  describe('upsertAssignment write failure (PBI-153)', () => {
+  describe('upsertAssignment write failure', () => {
     it('reports a failed write as a typed error, not a raw rejection', async () => {
       globalThis.chrome = {
         storage: {

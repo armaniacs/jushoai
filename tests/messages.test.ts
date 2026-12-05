@@ -131,7 +131,7 @@ describe('audit-clear request', () => {
   });
 });
 
-describe('AiRequest message versioning (PBI-34)', () => {
+describe('AiRequest message versioning', () => {
   it('stamps v:1 on every variant via the builders', () => {
     expect(aiStatusRequest()).toEqual({ type: 'ai-status', v: 1 });
     expect(aiDownloadRequest()).toEqual({ type: 'ai-download', v: 1 });
@@ -160,7 +160,7 @@ describe('AiRequest message versioning (PBI-34)', () => {
     expect(parsed.fields).toHaveLength(1);
   });
 
-  it('keeps the ai-classify sender envelope byte-identical through the builder (PBI-54)', () => {
+  it('keeps the ai-classify sender envelope byte-identical through the builder', () => {
     const rows = [encodeFieldMeta(makeMeta({ id: 'a', value: 'SECRET' })), encodeFieldMeta(makeMeta({ id: 'b' }))];
     // What the gateway sent as a raw literal before the migration.
     const legacy = { type: 'ai-classify', v: 1, fields: rows };
@@ -227,7 +227,7 @@ describe('AiRequest message versioning (PBI-34)', () => {
   });
 });
 
-describe('wire codec (PBI-46)', () => {
+describe('wire codec', () => {
   it('hides versioning behind encode: every variant leaves with v:1 and no caller assembly', () => {
     expect(encodeRequest({ type: 'ai-status' })).toEqual({ type: 'ai-status', v: 1 });
     expect(encodeRequest({ type: 'ai-download' })).toEqual({ type: 'ai-download', v: 1 });

@@ -73,10 +73,10 @@ describe('scaffold-fixture', () => {
     ]);
   });
 
-  it('keeps date controls in scope and mirrors the live scan TEXT_TYPES (PBI-118)', async () => {
+  it('keeps date controls in scope and mirrors the live scan TEXT_TYPES', async () => {
     // The scaffold list must not drift from src/dom/scan-fields.ts TEXT_TYPES:
     // a type the live scan carries but the scaffold drops would produce a
-    // fixture silently missing the very field the PBI needs to verify.
+    // fixture silently missing the very field the target URL needs to verify.
     const { TEXT_TYPES } = await import('../../src/dom/scan-fields');
     expect([...IN_SCOPE_TYPES].sort()).toEqual([...TEXT_TYPES].sort());
     const { controls, skipped } = extractControls(html(

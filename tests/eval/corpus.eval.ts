@@ -2,12 +2,12 @@ import { describe, it, expect } from 'vitest';
 import { evalMetricsFor, reportLine, aggregate, p, type EvalMetrics, type PinRow } from '../../src/eval/metrics';
 import { scanFields } from '../../src/dom/scan-fields';
 // The corpus (name → html + per-fixture expectations) comes from the shared
-// ledger module (PBI-216): the glob lives there, once, so this file carries
+// ledger module: the glob lives there, once, so this file carries
 // no second registry and a fixture added via `make addurl` joins without a
 // list edit here.
 import { corpus } from '../corpus';
 
-// Per-fixture pin table (PBI-215): one row per corpus fixture. Row values are
+// Per-fixture pin table: one row per corpus fixture. Row values are
 // copied from the `make eval` reportLine output, never recomputed by hand.
 // Rows move only when fixtures or the pipeline change. A drift names its
 // fixture, the aggregate is read as the table's sums, and the row diff in git

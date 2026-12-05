@@ -3,7 +3,7 @@ import { evalMetricsFor, pinLine, type EvalMetrics } from '../../src/eval/metric
 import { scanFields } from '../../src/dom/scan-fields';
 import { corpus } from '../corpus';
 
-// make eval-pin generator (PBI-231): prints paste-ready PIN_TABLE rows built
+// make eval-pin generator: prints paste-ready PIN_TABLE rows built
 // from the measured metrics, never from reportLine's text (the two orders
 // differ on purpose). EVAL_PIN_FIXTURES (space/comma separated fixture names)
 // narrows the run; empty prints every fixture. Rows go through

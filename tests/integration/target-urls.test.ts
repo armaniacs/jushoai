@@ -15,7 +15,7 @@ describe('target-url registry', () => {
   });
   // make addurl edits the ledger module source only at its one interface
   // anchor, so the tool's LEDGER_ANCHOR (imported here, single source) must
-  // exist in the live corpus source or the wiring fails (PBI-216).
+  // exist in the live corpus source or the wiring fails.
   it('pins the corpus ledger anchor that make addurl edits', () => {
     expect(ledgerSource).toContain(LEDGER_ANCHOR);
   });
