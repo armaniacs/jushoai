@@ -58,7 +58,10 @@ export function showUndoChip(opts: {
   autoHideMs?: number;
   resultMs?: number;
 }): UndoChipHandle {
-  const { host, root } = createShadowHost({ position: 'fixed' });
+  const { host, root } = createShadowHost({ position: 'fixed', mountHook: false });
+  // バナー側のマウントフック属性を持たない: チップはバナーより先に現れ、
+  // パネルより長く生きるため、ホストを属性で探索する側 (同意ゲートの host
+  // 解決など) にチップをバナー類の 1 つとして見せてはいけない。
   // パネル類が占める右上の隅を避けて右下に置く。
   host.style.setProperty('bottom', '16px', 'important');
   host.style.setProperty('right', '16px', 'important');

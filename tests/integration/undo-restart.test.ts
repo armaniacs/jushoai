@@ -128,8 +128,12 @@ describe('再読み込み後もundoが届く（タブメモリ退避の統合）
     expect(chipHandle).not.toBeNull();
 
     // --- チップの undo 入口から実行 ---
-    const chipButton = [...document.querySelectorAll('[data-jushoai]')]
-      .flatMap((h) => [...((h as HTMLElement).shadowRoot?.querySelectorAll('button') ?? [])])
+    // チップのホストはバナー側のマウントフック属性を持たない。この配線には
+    // バナーがいないので、属性探索は 0 件であること自体が新不変条件の pin。
+    expect(document.querySelectorAll('[data-jushoai]')).toHaveLength(0);
+    // チップの中身は直接ホストを経由して探す (attachShadow は open に差し替え済み)。
+    const chipHost = document.body.lastElementChild as HTMLElement;
+    const chipButton = [...(chipHost.shadowRoot?.querySelectorAll('button') ?? [])]
       .find((b) => b.textContent === '元に戻す');
     expect(chipButton).toBeDefined();
     chipButton!.click();
