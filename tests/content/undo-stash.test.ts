@@ -164,7 +164,7 @@ describe('handleUndoStashMessage: 背景側の取り回し', () => {
   it('put→peek→clearを同じストアで回す', () => {
     const store = createUndoStashStore();
     expect(handleUndoStashMessage({ type: UNDO_STASH_PUT, payload }, 7, store)).toEqual({ ok: true });
-    expect(handleUndoStashMessage({ type: UNDO_STASH_PEEK }, 7, store))
+    expect(handleUndoStashMessage({ type: UNDO_STASH_PEEK, host: 'example.jp' }, 7, store))
       .toEqual({ ok: true, payload });
     expect(handleUndoStashMessage({ type: UNDO_STASH_CLEAR }, 7, store)).toEqual({ ok: true });
     expect(handleUndoStashMessage({ type: UNDO_STASH_PEEK }, 7, store))
@@ -181,7 +181,7 @@ describe('handleUndoStashMessage: 背景側の取り回し', () => {
     store.put(7, payload);
     expect(handleUndoStashMessage({ type: UNDO_STASH_PUT, payload: null }, 7, store))
       .toEqual({ ok: false });
-    expect(handleUndoStashMessage({ type: UNDO_STASH_PEEK }, 7, store))
+    expect(handleUndoStashMessage({ type: UNDO_STASH_PEEK, host: 'example.jp' }, 7, store))
       .toEqual({ ok: true, payload });
   });
 
@@ -208,6 +208,13 @@ describe('handleUndoStashMessage: 背景側の取り回し', () => {
       .toEqual({ ok: true, payload });
   });
 
+  it('peekにhostが載っていなければ退避を渡さない（hostなしの要求は既定で拒否）', () => {
+    const store = createUndoStashStore();
+    store.put(7, payload);
+    expect(handleUndoStashMessage({ type: UNDO_STASH_PEEK }, 7, store))
+      .toEqual({ ok: true, payload: null });
+  });
+
   it('wire型は互いに異なる', () => {
     expect(new Set([UNDO_STASH_PUT, UNDO_STASH_PEEK, UNDO_STASH_CLEAR]).size).toBe(3);
   });
@@ -222,7 +229,7 @@ describe('peek応答の復号', () => {
       entries: [{ fieldKey: 'last-name', value: '山田' }] satisfies StashedUndoEntry[],
     };
     handleUndoStashMessage({ type: UNDO_STASH_PUT, payload }, 7, store);
-    const reply = handleUndoStashMessage({ type: UNDO_STASH_PEEK }, 7, store);
+    const reply = handleUndoStashMessage({ type: UNDO_STASH_PEEK, host: 'example.jp' }, 7, store);
     expect(reply).toEqual({ ok: true, payload });
     expect(parseUndoStashPayload((reply as { payload: unknown }).payload)).toEqual(payload);
   });

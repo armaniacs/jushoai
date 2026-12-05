@@ -440,8 +440,8 @@ async function resolveCascadeStep(
 // counts — the page rendered its options through the user's own change), so a
 // dead predecessor stops the chain without burning a timeout per remaining
 // step, and a failure never touches the other chains or the already-filled
-// main rows. Steps that never resolve warn (no-option/cascade-timeout): no
-// wrong value, select untouched.
+// main rows. Steps that never resolve warn (no-option/cascade-mismatch/
+// cascade-timeout): no wrong value, select untouched.
 export async function fillPlanCascade(
   plan: PlanItem[],
   targets: Map<string, FillTarget>,

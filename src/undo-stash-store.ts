@@ -56,7 +56,7 @@ export function handleUndoStashMessage(
     if (tabId === undefined) return { ok: true, payload: null };
     const stored = store.peek(tabId);
     const host = (msg as { host?: unknown }).host;
-    if (typeof host === 'string' && stored && stored.host !== host) {
+    if (typeof host !== 'string' || (stored && stored.host !== host)) {
       return { ok: true, payload: null };
     }
     return { ok: true, payload: stored };
