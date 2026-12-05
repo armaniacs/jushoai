@@ -12,6 +12,14 @@
 - `2026-11-24-290-backlog-safari.md`（順位 16。RICE 2。将来の調査。289 に依存）
 - `2026-11-24-291-chore-a11y-result-announcement.md`（未採点。1.0 後でも可。PBI-285 の監査で分離。結果画面の件数の読み上げ。1.0 後。2026-11-24 ユーザー決定）
 
+## 進行中（2026-12-05・PR #55 フォローアップ起票ラウンド。レビューで記録された後続候補 5 件を RICE 順に起票。全候補が互いに独立・依存なし）
+
+- `2026-12-05-293-fix-apply-select-replan-skew.md`（順位 1。RICE 54。適用中・再分析中の select 変更で承認記録が注入内容とずれるのを防ぐ（無効化 or スナップショットの判断を実装記録に残す）。出どころ: S1+S2 修正 (1548898) のレビュー逸脱記録）
+- `2026-12-05-294-refactor-run-env-deps-shrink.md`（順位 2。RICE 34。PBI-252 第 2 ラウンド引き継ぎ。RunEnvDeps 33→約 10（副作用口のみ注入・port グループ化含む）+ 起動段分岐単体テスト 8-12 件 + 旧 parity テストの退手的集約。スパイク成果物の要点は PBI 本体に転記済み）
+- `2026-12-05-295-chore-test-name-task-id-sweep.md`（順位 3。RICE 25。tests/ のタスク ID トークン 429 件（テスト名約 204 + コメント）を PBI-249 方針の「理由だけが残る」形に掃除。`vitest -t` 参照の追従を含む）
+- `2026-12-05-296-fix-cascade-wait-fast-path.md`（順位 4。RICE 18。populated + 期待不一致の子 select を 10s 待たずに即時失敗させる fast-path（S3）。失敗ラベルの実態整合も含む）
+- `2026-12-05-297-feat-undo-stash-tab-memory.md`（順位 5。RICE 11。undo 履歴をタブメモリへ退避（案 C）。リロード後も undo が届く頑健性。undo 入口の製品判断は実装時確認。PBI-270 台帳の「後続作業として残す」の消化）
+
 ## 進行中からアーカイブ済み（2026-12-05・pbi-cleanup。監査 VULN-001 の修正 PBI。台帳登録漏れだったためインデックス登録とアーカイブを同時に実施（ドリフト解消））
 
 - `archived/2026-12-04-292-sec-feedback-intranet-host-disclosure.md`（RICE 540（参考値）。公開フィードバック Issue から内部ホスト名の開示を除去（監査 VULN-001 / CWE-328）。無塩 FNV-1a の hashedHost を削除し、非公開ホストクラス（IP リテラル・単一ラベル・予約 suffix・末尾ドット連続・空ラベル）をタイトルと本文の両方で定数ラベル intranet に統一。実装コミット fc147d6（ブランチ 1203a 上・main 取込前）。feature-dev の 3 視点レビューで末尾ドット連続の漏洩を発見・修正、テスト 42 本と make check が緑、監査エクスプロイトの再実行は逆引き不成立（exit 1）。diff 確認のうえユーザーがコミット承認。CHANGELOG は未記載（次回リリース時に記入）。serial 292 はアーカイブ済み 292-feat-site-redesign と重複したため、次回の採番は 293 から）
