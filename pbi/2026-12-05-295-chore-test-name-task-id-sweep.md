@@ -24,10 +24,10 @@ Scenario: 規約走査でトークンが検出されない
 ```
 
 ## 受け入れ基準
-- [ ] tests/ 内の PBI-XXX トークン 429 件 (2026-12-05 時点。テスト名約 204 件 + コメント残り) が、理由だけが残る形に書き直されている
-- [ ] テスト名変更に伴う `vitest run -t` 参照 (Makefile・scripts・README・docs サイト・AGENTS.md) の更新漏れがない
-- [ ] テストの実体 (assert・期待値・fixture) は変更しない
-- [ ] `make check` 緑 (コメントとテスト名のみの変更だが oxlint --deny-warnings を通す)
+- [x] tests/ 内の PBI-XXX トークン 429 件 (2026-12-05 時点。テスト名約 204 件 + コメント残り) が、理由だけが残る形に書き直されている
+- [x] テスト名変更に伴う `vitest run -t` 参照 (Makefile・scripts・README・docs サイト・AGENTS.md) の更新漏れがない
+- [x] テストの実体 (assert・期待値・fixture) は変更しない
+- [x] `make check` 緑 (コメントとテスト名のみの変更だが oxlint --deny-warnings を通す)
 
 ## テスト戦略
 - E2E: なし
@@ -61,9 +61,17 @@ grep -rn '"PBI-\|'"'"'PBI-' tests/ --include='*.ts' | head -20
 - コードコメントへのタスク ID 再混入を起こさない (本 PBI 自体のコメントにも ID を書かない)
 
 ## Definition of Done
-- [ ] 全BDDシナリオの機械確認 (grep 0 件化・`-t` 参照の整合) が済んでいる
-- [ ] コードレビュー完了（GitHub PR での approve を必須とする）
-- [ ] ドキュメント更新済み（`-t` 参照の改名追従。追従箇所がなければその確認を記録）
+- [x] 全BDDシナリオの機械確認 (grep 0 件化・`-t` 参照の整合) が済んでいる
+- [ ] コードレビュー完了（GitHub PR での approve を必須とする）→ タスクレビュー (spec ✅ / 品質 Approved) とブランチ全体レビュー (Ready to merge) は緑。PR #57 の approve で閉じる
+- [x] ドキュメント更新済み（`-t` 参照の改名追従。追従箇所がなければその確認を記録）
+
+## 実装記録 (2026-12-05)
+
+- 実測: `PBI-[0-9]+` トークン 427 件 (テスト名 約210 / コメント 約216 / data strings 7) を 0 件化。隣接する VULN-XXX 12 件も一緒に 0 化 (CWE-XXX・UTF-8・fixture の語は意味語として保持)。114 ファイル +442/−443 で、全差分が行単位でテスト名・コメントのみであることをレビューが行照合で確認 (assert・期待値・fixture 不変)
+- テスト名は行動の記述へ再構成 (空白削除ではなく文章の書き直し)。コメントは理由を残し ID と経緯への参照のみ除去。理由のないタスク参照だけのコメントは行ごと削除 (コミット 95a2b75〜9cdb31d の 6 本)
+- `-t` 参照監査: AGENTS.md の `npx vitest run -t "formats kana by kind"` は改名後も同名で有効、`.agents/skills/sample-corpus-gate/SKILL.md` の `-t "<fixture> fills"` も有効。Makefile・scripts・README・site に `-t` の絞り込み参照なし (追従箇所ゼロを確認して記録)
+- ブリーフの機械確認 (`--include='*.ts'`) の外だった tests/e2e/pages/two-column-form.html のコメントに残留した 1 件も解消し、tests/ 全ファイル種で 0 件
+- 詳細な実装記録はローカル `.superpowers/sdd/pbi-295-report.md` (git 管理外)
 
 ## 出どころ
 - PBI-249 (タスク ID・CONTEXT.md・コメント桁の規約整合) の実装記録「テスト名のタスク ID 約 204 件はしきい値超過のためフォローアップ候補として記録」(INDEX の 2026-11-21 節)

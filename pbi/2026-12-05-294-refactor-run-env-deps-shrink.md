@@ -34,14 +34,14 @@ Scenario: 挙動は縮小前と同一
 ```
 
 ## 受け入れ基準
-- [ ] RunEnvDeps のフィールド数が約 10 に減っている (副作用口のみ注入。port グループ化 storage 3→1・tabMemory 2→1・遅延 URL getter 2→1 を含む。グループ化しない場合の下限 13 を下回らない)
-- [ ] startRun が buildRunEnv を内部呼び出しし、純粋データ 19 フィールド (profiles / addresses / lastProfileId / lastAddressId / assignedProfileId / carryover / metas / englishPage / run / host / activeMappings / effectiveClassifier / llmSkip / activeGuest / controlsById / pageHref / provider / version 等) が interface を去っている (spike §2 分類表の「縮小後: interface から消える」グループ)
-- [ ] metasById と canReanalyze の派生フィールドが buildRunEnv 内の導出に置き換わっている (`metas` からの導出実例は旧 content.ts:323、canReanalyze は `effectiveClassifier !== null` と等価)
-- [ ] getSelection の遅延読みが startRun 内部配線に降格している (session 後発依存の mutable holder 内部化)
-- [ ] 起動段分岐の単体テスト 8-12 件 (AI 無効・プロバイダ切替・guest 有無・SPA 遷移) が startRun レベルで動く。SPA 遅延読みは run-env.test.ts:216-264 の env レベル pin を startRun レベルで再演する
-- [ ] 旧 parity テスト (send-set / pending-split / classify-once / egress-plan) の知見を維持した退手的集約を済ませている (spike §3 の集約先方針)
-- [ ] gate→send 不変条件を再構築しない (EgressPlan は alias のまま、再構築は不変条件の割れの再導入)
-- [ ] 挙動不変 (`make eval` 3 passed・e2e pin 維持)・`make check` 緑
+- [x] RunEnvDeps のフィールド数が約 10 に減っている (副作用口のみ注入。port グループ化 storage 3→1・tabMemory 2→1・遅延 URL getter 2→1 を含む。グループ化しない場合の下限 13 を下回らない)
+- [x] startRun が buildRunEnv を内部呼び出しし、純粋データ 19 フィールド (profiles / addresses / lastProfileId / lastAddressId / assignedProfileId / carryover / metas / englishPage / run / host / activeMappings / effectiveClassifier / llmSkip / activeGuest / controlsById / pageHref / provider / version 等) が interface を去っている (spike §2 分類表の「縮小後: interface から消える」グループ)
+- [x] metasById と canReanalyze の派生フィールドが buildRunEnv 内の導出に置き換わっている (`metas` からの導出実例は旧 content.ts:323、canReanalyze は `effectiveClassifier !== null` と等価)
+- [x] getSelection の遅延読みが startRun 内部配線に降格している (session 後発依存の mutable holder 内部化)
+- [x] 起動段分岐の単体テスト 8-12 件 (AI 無効・プロバイダ切替・guest 有無・SPA 遷移) が startRun レベルで動く。SPA 遅延読みは run-env.test.ts:216-264 の env レベル pin を startRun レベルで再演する
+- [x] 旧 parity テスト (send-set / pending-split / classify-once / egress-plan) の知見を維持した退手的集約を済ませている (spike §3 の集約先方針)
+- [x] gate→send 不変条件を再構築しない (EgressPlan は alias のまま、再構築は不変条件の割れの再導入)
+- [x] 挙動不変 (`make eval` 3 passed・e2e pin 維持)・`make check` 緑
 
 ## テスト戦略
 - E2E: 既存 pin の維持のみ (新規なし)
@@ -83,11 +83,20 @@ PBI-252 スパイク (ローカル `.superpowers/sdd/pbi-252-spike.md`、git 管
 - コードコメントにタスク ID (PBI 番号等) を書かない (リポジトリ規約)
 
 ## Definition of Done
-- [ ] 全BDDシナリオが自動テストとして実装されパスする
-- [ ] コードレビュー完了（GitHub PR での approve を必須とする）
-- [ ] fill-types.ts 昇格の再判定の結論が実装記録に残っている
-- [ ] ドキュメント更新済み（AGENTS.md のアーキテクチャ節の RunEnvDeps 記載があれば現状に整合）
-- [ ] リファクタリング完了（旧 parity テストの退手的集約まで）
+- [x] 全BDDシナリオが自動テストとして実装されパスする
+- [ ] コードレビュー完了（GitHub PR での approve を必須とする）→ タスクレビュー (spec ✅ / 品質 Approved) とブランチ全体レビュー (Ready to merge) は緑。PR #57 の approve で閉じる
+- [x] fill-types.ts 昇格の再判定の結論が実装記録に残っている（見送り。下記実装記録）
+- [x] ドキュメント更新済み（AGENTS.md のアーキテクチャ節に RunEnvDeps 記載がないことを確認・現状と整合）
+- [x] リファクタリング完了（旧 parity テストの退手的集約まで）
+
+## 実装記録 (2026-12-05)
+
+- RunEnvDeps 33 → 9 フィールド (すべて副作用口): fillField / cascade / isExcluded / openUrl / persist / storage / tab / url / checkConsent。グループ化は storage 3→1・tabMemory 2→1・遅延 URL getter 2→1・cascade 2→1。グループ化しない換算で 14 となり下限 13 を満たす。純粋データ 19 フィールドは新設の RunEnvInput へ移り、startRun が buildRunEnv を内部呼び出しする (実装コミット 26cb280)
+- metasById と canReanalyze は buildRunEnv 内の導出に置き換え、getSelection の遅延読みは startRun 内部配線 (session 後発依存の holder 内部化) に降格した
+- テスト: run-env.test.ts の 6 builder を (input, deps) 形へ改修、startRun レベルの起動段分岐 12 件 (AI 無効・プロバイダ切替・guest 有無・SPA 遷移 9 + gate 判断 3) を新設、SPA 遅延読みの pin を startRun レベルで再演 (783b7d1)。旧 parity (send-set / pending-split / classify-once / egress-plan) は startRun 統合テストへ退手的集約し、純粋境界の pin として core 4 件は保持 (3e206b3・spike §3 方針)
+- fill-types.ts 昇格の再判定: 見送り。SessionEnv は DOM 隣接契約で、本縮小で seam の形が変わったため再度の移設は行わない (結論は fill-types.ts のコメントに記載。e03cbaf)
+- getHref port の遅延読み・closeOpenPanels の呼び順・download の fire-and-forget・tabMemory 参照渡しは pin として維持。make check 緑・make eval 3 passed
+- 詳細な実装記録はローカル `.superpowers/sdd/pbi-294-report.md` (git 管理外)
 
 ## 出どころ
 - PBI-252 の受け入れ基準 2・テスト戦略の単体部分 (第 2 ラウンドへの引き継ぎとして実装記録に明記。台帳 `pbi/archived/2026-11-21-252-refactor-run-spine-startrun.md` の「第 2 ラウンドへの引き継ぎ」節)

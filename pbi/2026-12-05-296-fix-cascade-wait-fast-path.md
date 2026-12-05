@@ -29,11 +29,11 @@ Scenario: 待ちの中で期待どおりの選択肢が現れた場合は今ま�
 ```
 
 ## 受け入れ基準
-- [ ] `DEFAULT_CASCADE_WAIT` (src/dom/fill-plan.ts:358) が、開始時 read の結果が populated かつ期待不一致のときに待ちを挟まず失敗を返す (planner と同じ基準で不一致を判定)
-- [ ] 空 select の既存有界待ち (10 秒 / 200ms) と、待ち中に選択肢が現れた場合の成功経路は不変
-- [ ] 失敗ラベルが不一致ケースで実態に合う文言になる (文言は実装時に確定し、実装記録に残す)
-- [ ] special codes 48 / 99 の除外 (planner の isSpecialCascadeOption) との整合を崩さない
-- [ ] `make check` 緑・`make eval` 3 passed (分類 pin 不変)
+- [x] `DEFAULT_CASCADE_WAIT` (src/dom/fill-plan.ts:358) が、開始時 read の結果が populated かつ期待不一致のときに待ちを挟まず失敗を返す (planner と同じ基準で不一致を判定)
+- [x] 空 select の既存有界待ち (10 秒 / 200ms) と、待ち中に選択肢が現れた場合の成功経路は不変
+- [x] 失敗ラベルが不一致ケースで実態に合う文言になる (文言は実装時に確定し、実装記録に残す)
+- [x] special codes 48 / 99 の除外 (planner の isSpecialCascadeOption) との整合を崩さない
+- [x] `make check` 緑・`make eval` 3 passed (分類 pin 不変)
 
 ## テスト戦略
 - E2E: なし (samples の adachi fixture で JSF 連動の手動確認に含める)
@@ -70,10 +70,19 @@ grep -n "cascadeWait" src/content/run-env.ts
 - コードコメントにタスク ID (PBI 番号等) を書かない (リポジトリ規約)
 
 ## Definition of Done
-- [ ] 全BDDシナリオが自動テストとして実装されパスする
-- [ ] コードレビュー完了（GitHub PR での approve を必須とする）
-- [ ] 失敗ラベルの文言確定が実装記録に残っている
-- [ ] ドキュメント更新済み（CHANGELOG の Fixed 節に要否を判断。利用者から見える挙動の変化なので原則記載）
+- [x] 全BDDシナリオが自動テストとして実装されパスする
+- [ ] コードレビュー完了（GitHub PR での approve を必須とする）→ タスクレビュー (spec ✅ / 品質 Approved) とブランチ全体レビュー (Ready to merge) は緑。PR #57 の approve で閉じる
+- [x] 失敗ラベルの文言確定が実装記録に残っている（下記実装記録）
+- [x] ドキュメント更新済み（CHANGELOG [Unreleased] の Fixed 節に記載。利用者から見える挙動の変化のため）
+
+## 実装記録 (2026-12-05)
+
+- 失敗ラベル: 新結果 `cascade-mismatch` で「選択肢が一致しませんでした」。旧 `cascade-timeout` の「選択肢が現れませんでした」は「待ったが現れない」の説明で、値入りの不一致 (描画済みだが一致なし) とは逆方向の説明だったため分離。パネル内訳と issue 報告文は FILL_RESULT_LABELS を機械的に読むため追加コード不要 (実装コミット 9c3ff68)
+- 不一致判定の共通化: `isPlaceholderOnlyOptions` を `src/core/cascade.ts` に抽出し planner 側の `isPlaceholderOnlySelect` が委譲 (意味論は同値・レビュー確認済み)。不一致判定は既存共有の `matchOption` を再利用。special codes 48/99 のみの描画は不一致と読まず有界待ちを維持
+- fast-path の位置: ブリーフの実装手順は DEFAULT_CASCADE_WAIT 内を想定していたが、待ち seam は category / value を知らないため、1 度目の read を消費する `resolveCascadeStep` 側に実装 (port 再展開を避ける正しい位置。レビュー確認済み)。空 select の 1 度目の read では発火しない (遅延描画ページの従来経路は不変)
+- トレードオフ: 親変更時に既定選択肢を同期的に描画し後続 ajax で差し替えるページでは、旧実装の「待って差し替え後を拾う」成功経路が失われる。planner 基準との一致と誤値注入なしを優先して受入れた (コードコメントにも記載)
+- テスト: fast-path 3 経路 (開始不一致で待ち seam 不呼び / 空から出現で成功 / 有界タイムアウト) を待ち seam spy で pin
+- 詳細な実装記録はローカル `.superpowers/sdd/pbi-296-report.md` (git 管理外)
 
 ## 出どころ
 - PR #55 全体再レビューの指摘 S3 (2026-12-05、`.superpowers/sdd/progress.md` に記録。git 管理外): 「populated-but-mismatched child select still waits the full 10s before cascade-timeout; a read()-first populated+mismatch fast-path would fail fast like the planner does; label 選択肢が現れませんでした slightly inaccurate for that case. Bounded, no wrong value.」
