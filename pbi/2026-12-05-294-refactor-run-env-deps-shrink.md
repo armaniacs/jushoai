@@ -84,7 +84,7 @@ PBI-252 スパイク (ローカル `.superpowers/sdd/pbi-252-spike.md`、git 管
 
 ## Definition of Done
 - [x] 全BDDシナリオが自動テストとして実装されパスする
-- [ ] コードレビュー完了（GitHub PR での approve を必須とする）→ タスクレビュー (spec ✅ / 品質 Approved) とブランチ全体レビュー (Ready to merge) は緑。PR #57 の approve で閉じる
+- [x] コードレビュー完了（GitHub PR での approve を必須とする）→ タスクレビュー (spec ✅ / 品質 Approved) とブランチ全体レビュー (Ready to merge) は緑。PR #57 でマージ済み (777da9b)
 - [x] fill-types.ts 昇格の再判定の結論が実装記録に残っている（見送り。下記実装記録）
 - [x] ドキュメント更新済み（AGENTS.md のアーキテクチャ節に RunEnvDeps 記載がないことを確認・現状と整合）
 - [x] リファクタリング完了（旧 parity テストの退手的集約まで）

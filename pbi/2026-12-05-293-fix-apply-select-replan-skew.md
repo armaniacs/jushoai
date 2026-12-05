@@ -73,7 +73,7 @@ PR #55 の修正報告 (ローカル `.superpowers/sdd/s12-fix-report.md` §5、
 
 ## Definition of Done
 - [x] 全BDDシナリオが自動テストとして実装されパスする
-- [ ] コードレビュー完了（GitHub PR での approve を必須とする）→ タスクレビュー (spec ✅ / 品質 Approved) とブランチ全体レビュー (Ready to merge) は緑。PR #57 の approve で閉じる
+- [x] コードレビュー完了（GitHub PR での approve を必須とする）→ タスクレビュー (spec ✅ / 品質 Approved) とブランチ全体レビュー (Ready to merge) は緑。PR #57 でマージ済み (777da9b)
 - [x] 方針 (案 A / 案 B) の決定と理由が実装記録に残っている（案 A。下記実装記録）
 - [x] ドキュメント更新済み（CHANGELOG [Unreleased] の Fixed 節に記載）
 

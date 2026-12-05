@@ -82,7 +82,7 @@ PBI-270 の台帳注記 (コミット 92455c6) と現行コードによる現状
 
 ## Definition of Done
 - [x] 全BDDシナリオが自動テストとして実装されパスする
-- [ ] コードレビュー完了（GitHub PR での approve を必須とする）→ タスクレビュー (spec ✅ / 品質 Approved) とブランチ全体レビュー (Ready to merge) は緑。PR #57 の approve で閉じる
+- [x] コードレビュー完了（GitHub PR での approve を必須とする）→ タスクレビュー (spec ✅ / 品質 Approved) とブランチ全体レビュー (Ready to merge) は緑。PR #57 でマージ済み (777da9b)
 - [x] undo 入口の製品判断 (設計論点 1) がユーザー確認済みで、実装記録に判断と理由が残っている（フローティングチップ。2026-12-05 にユーザー確定。下記実装記録）
 - [x] ドキュメント更新済み（AGENTS.md の undo 記載を現行実装に更新。CHANGELOG [Unreleased] には Added として記載）
 

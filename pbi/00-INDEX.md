@@ -19,7 +19,7 @@
 - `2026-12-05-295-chore-test-name-task-id-sweep.md`（順位 3。RICE 25。実装完了 (95a2b75〜9cdb31d): PBI-XXX 427 件 + VULN-XXX 12 件を 0 件化、テスト名は行動の記述へ再構成、`-t` 参照の追従箇所なしを確認、114 ファイルで行照合済み (assert・fixture 不変)。タスクレビュー Approved）
 - `2026-12-05-296-fix-cascade-wait-fast-path.md`（順位 4。RICE 18。実装完了 (9c3ff68): 値入り不一致の子 select を待たずに即時失敗。新結果 cascade-mismatch「選択肢が一致しませんでした」、判定は core/cascade.ts へ共通化、special codes は有界待ち維持。タスクレビュー Approved）
 - `2026-12-05-297-feat-undo-stash-tab-memory.md`（順位 5。RICE 11。実装完了 (f8bceba): undo 履歴 (直近 1・値コピー) を背景の揮発メモリへタブ単位退避、リロード後は右下の「元に戻す」チップ (60 秒 auto-hide) から undo。undo 入口はフローティングチップでユーザー確定済み。タスクレビュー Approved。PBI-270 台帳の「後続作業として残す」の消化）
-- 上記 5 件は 2026-12-05 に followup/293-297 ブランチで実装 (SDD: 実装者+タスクレビューを各 PBI に、最後にブランチ全体レビューで Ready to merge・修正波 8ecb527)。PR #57 で審査中。マージ後にアーカイブと box 閉鎖を行う
+- 上記 5 件は 2026-12-05 に followup/293-297 ブランチで実装 (SDD: 実装者+タスクレビューを各 PBI に、最後にブランチ全体レビューで Ready to merge・修正波 8ecb527)。PR #57 でマージ済み (777da9b)。受け入れ基準の box はすべて閉鎖済み
 
 ## 進行中からアーカイブ済み（2026-12-05・pbi-cleanup。監査 VULN-001 の修正 PBI。台帳登録漏れだったためインデックス登録とアーカイブを同時に実施（ドリフト解消））
 

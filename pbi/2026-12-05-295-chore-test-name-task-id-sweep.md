@@ -62,7 +62,7 @@ grep -rn '"PBI-\|'"'"'PBI-' tests/ --include='*.ts' | head -20
 
 ## Definition of Done
 - [x] 全BDDシナリオの機械確認 (grep 0 件化・`-t` 参照の整合) が済んでいる
-- [ ] コードレビュー完了（GitHub PR での approve を必須とする）→ タスクレビュー (spec ✅ / 品質 Approved) とブランチ全体レビュー (Ready to merge) は緑。PR #57 の approve で閉じる
+- [x] コードレビュー完了（GitHub PR での approve を必須とする）→ タスクレビュー (spec ✅ / 品質 Approved) とブランチ全体レビュー (Ready to merge) は緑。PR #57 でマージ済み (777da9b)
 - [x] ドキュメント更新済み（`-t` 参照の改名追従。追従箇所がなければその確認を記録）
 
 ## 実装記録 (2026-12-05)
