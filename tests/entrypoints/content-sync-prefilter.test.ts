@@ -24,7 +24,7 @@ const attr = (target: Element, attributeName: string | null) => ({
   target,
 });
 
-describe('shouldSyncForMutations (PBI-21 prefilter)', () => {
+describe('shouldSyncForMutations (prefilter)', () => {
   it('syncs on an empty batch (initial start)', () => {
     expect(shouldSyncForMutations([])).toBe(true);
   });

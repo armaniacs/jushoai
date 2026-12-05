@@ -14,11 +14,12 @@
 
 ## 進行中（2026-12-05・PR #55 フォローアップ起票ラウンド。レビューで記録された後続候補 5 件を RICE 順に起票。全候補が互いに独立・依存なし）
 
-- `2026-12-05-293-fix-apply-select-replan-skew.md`（順位 1。RICE 54。適用中・再分析中の select 変更で承認記録が注入内容とずれるのを防ぐ（無効化 or スナップショットの判断を実装記録に残す）。出どころ: S1+S2 修正 (1548898) のレビュー逸脱記録）
-- `2026-12-05-294-refactor-run-env-deps-shrink.md`（順位 2。RICE 34。PBI-252 第 2 ラウンド引き継ぎ。RunEnvDeps 33→約 10（副作用口のみ注入・port グループ化含む）+ 起動段分岐単体テスト 8-12 件 + 旧 parity テストの退手的集約。スパイク成果物の要点は PBI 本体に転記済み）
-- `2026-12-05-295-chore-test-name-task-id-sweep.md`（順位 3。RICE 25。tests/ のタスク ID トークン 429 件（テスト名約 204 + コメント）を PBI-249 方針の「理由だけが残る」形に掃除。`vitest -t` 参照の追従を含む）
-- `2026-12-05-296-fix-cascade-wait-fast-path.md`（順位 4。RICE 18。populated + 期待不一致の子 select を 10s 待たずに即時失敗させる fast-path（S3）。失敗ラベルの実態整合も含む）
-- `2026-12-05-297-feat-undo-stash-tab-memory.md`（順位 5。RICE 11。undo 履歴をタブメモリへ退避（案 C）。リロード後も undo が届く頑健性。undo 入口の製品判断は実装時確認。PBI-270 台帳の「後続作業として残す」の消化）
+- `2026-12-05-293-fix-apply-select-replan-skew.md`（順位 1。RICE 54。適用中・再分析中の select 変更で承認記録が注入内容とずれるのを防ぐ。実装完了 (be86e18): 案 A (select を busy / applying ロックへ追加・syncButtons に乗せる最小差分)。タスクレビュー Approved。出どころ: S1+S2 修正 (1548898) のレビュー逸脱記録）
+- `2026-12-05-294-refactor-run-env-deps-shrink.md`（順位 2。RICE 34。PBI-252 第 2 ラウンド引き継ぎ。実装完了 (26cb280〜8b225e9): RunEnvDeps 33→9 (副作用口のみ・グループ化換算 14 で下限 13 以上)、純粋データ 19 フィールドは RunEnvInput へ、起動段分岐 12 件新設、parity は退手的集約、fill-types 昇格は見送り判定。タスクレビュー Approved）
+- `2026-12-05-295-chore-test-name-task-id-sweep.md`（順位 3。RICE 25。実装完了 (95a2b75〜9cdb31d): PBI-XXX 427 件 + VULN-XXX 12 件を 0 件化、テスト名は行動の記述へ再構成、`-t` 参照の追従箇所なしを確認、114 ファイルで行照合済み (assert・fixture 不変)。タスクレビュー Approved）
+- `2026-12-05-296-fix-cascade-wait-fast-path.md`（順位 4。RICE 18。実装完了 (9c3ff68): 値入り不一致の子 select を待たずに即時失敗。新結果 cascade-mismatch「選択肢が一致しませんでした」、判定は core/cascade.ts へ共通化、special codes は有界待ち維持。タスクレビュー Approved）
+- `2026-12-05-297-feat-undo-stash-tab-memory.md`（順位 5。RICE 11。実装完了 (f8bceba): undo 履歴 (直近 1・値コピー) を背景の揮発メモリへタブ単位退避、リロード後は右下の「元に戻す」チップ (60 秒 auto-hide) から undo。undo 入口はフローティングチップでユーザー確定済み。タスクレビュー Approved。PBI-270 台帳の「後続作業として残す」の消化）
+- 上記 5 件は 2026-12-05 に followup/293-297 ブランチで実装 (SDD: 実装者+タスクレビューを各 PBI に、最後にブランチ全体レビューで Ready to merge・修正波 8ecb527)。PR #57 で審査中。マージ後にアーカイブと box 閉鎖を行う
 
 ## 進行中からアーカイブ済み（2026-12-05・pbi-cleanup。監査 VULN-001 の修正 PBI。台帳登録漏れだったためインデックス登録とアーカイブを同時に実施（ドリフト解消））
 

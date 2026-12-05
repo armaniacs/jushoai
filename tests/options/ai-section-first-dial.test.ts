@@ -1,4 +1,4 @@
-// Pins the first-dial confirmation block copy (VULN-001): the unconfirmed block
+// Pins the first-dial confirmation block copy: the unconfirmed block
 // must name the origin and explain what the address list is (the DNS-resolved
 // IPs of the saved hostname), so a bare IP never stands alone.
 import { describe, it, expect, vi, beforeEach } from 'vitest';

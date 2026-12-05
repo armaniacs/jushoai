@@ -12,7 +12,7 @@ describe('confirmFillOne', () => {
     expect(await pending).toEqual({ mode: 'fill', value: '山田' });
   });
 
-  // Escape → cancel is verified once in confirm-dialog.test.ts (PBI-155).
+  // Escape → cancel is verified once in confirm-dialog.test.ts.
   it('resolves cancel on the cancel button', async () => {
     const first = attachOpenShadow();
     const cancelPending = confirmFillOne('姓', '山田');

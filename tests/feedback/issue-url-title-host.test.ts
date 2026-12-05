@@ -57,7 +57,7 @@ const NON_PUBLIC_HREFS = [
   'http://wiki.local./x', 'http://wiki.local../x', 'http://a..b/',
 ];
 
-describe('titleHostLabel (PBI-17)', () => {
+describe('titleHostLabel', () => {
   it('通常ホストはそのまま残す', () => {
     expect(titleHostLabel('https://example.com/form')).toBe('example.com');
   });
@@ -99,7 +99,7 @@ describe('titleHostLabel (PBI-17)', () => {
   });
 });
 
-describe('buildFeedbackIssueUrl title (PBI-17 BDD)', () => {
+describe('buildFeedbackIssueUrl title', () => {
   it('題名から完全ホスト名とポートが除去される', () => {
     const title = titleOf('https://app.team.example.com:8443/entry/abc');
     expect(title).toContain('example.com');

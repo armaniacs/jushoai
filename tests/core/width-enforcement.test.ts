@@ -26,7 +26,7 @@ const item = (category: Category, meta: Partial<FieldMeta> = {}): Item => ({
   cls: { category, confidence: 0.8, source: 'rule' },
 });
 
-describe('width claim detection (PBI-120)', () => {
+describe('width claim detection', () => {
   it('reads a full-width claim from the pattern attribute', () => {
     expect(detectWidthKind('[０-９]{7}')).toBe('full');
     expect(detectWidthKind('[Ａ-Ｚａ-ｚ]+')).toBe('full');
@@ -82,7 +82,7 @@ describe('width claim detection: class-interior scan (review)', () => {
   });
 });
 
-describe('half/full width conversion (PBI-120)', () => {
+describe('half/full width conversion', () => {
   it('converts half-width digits, letters, and symbols to full-width', () => {
     expect(toFullWidth('1000001')).toBe('１０００００１');
     expect(toFullWidth('100-0001')).toBe('１００－０００１');
@@ -119,7 +119,7 @@ describe('half/full width conversion (PBI-120)', () => {
   });
 });
 
-describe('planner width wiring (PBI-120)', () => {
+describe('planner width wiring', () => {
   it('fills a full-width-forcing zip field with the converted value', () => {
     const plan = buildPlan([item('zip', { pattern: '[０-９]{7}' })], { profile, address });
     expect(plan[0]).toMatchObject({ value: '１０００００１', display: '１０００００１', status: 'ok' });

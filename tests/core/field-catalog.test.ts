@@ -1,4 +1,4 @@
-// PBI-158: pure-data invariants of the field catalog — the single vocabulary
+// pure-data invariants of the field catalog — the single vocabulary
 // table for the Profile/Address inputs the options cards and the guest panel
 // both render. DOM-free assertions only; the guest-panel side is pinned in
 // tests/ui/guest-panel.test.ts.
@@ -13,7 +13,7 @@ import {
   PROFILE_FIELD_CATALOG,
 } from '../../src/core/field-catalog';
 
-describe('field catalog (PBI-158)', () => {
+describe('field catalog', () => {
   it('keeps one row per key with label/placeholder/guest on every row', () => {
     for (const table of [PROFILE_FIELD_CATALOG, ADDRESS_FIELD_CATALOG]) {
       const keys = table.map((f) => f.key);
@@ -47,7 +47,7 @@ describe('field catalog (PBI-158)', () => {
     expect(GUEST_PROFILE_FIELDS.find((f) => f.key === 'lastNameKana')!.label).toBe('セイ');
   });
 
-  // PBI-160: 会社名フリガナは options のみに載り、guest には載らない。
+  // 会社名フリガナは options のみに載り、guest には載らない。
   it('carries the company-kana row for options only, not guest', () => {
     const row = PROFILE_FIELD_CATALOG.find((f) => f.key === 'companyNameKana')!;
     expect(row.label).toBe('会社名（フリガナ・任意）');

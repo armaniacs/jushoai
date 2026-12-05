@@ -1,4 +1,4 @@
-// Ported from the audit exploit test for VULN-001 (CWE-918/CWE-367), inverted to expect
+// Ported from the audit exploit test (CWE-918/CWE-367), inverted to expect
 // rejection: a nip.io name that resolves to a private address must be rejected by the
 // resolved-address gate at save time and at dial time, offline via a fake DoH fetch.
 // Fail-closed: a resolver that cannot confirm the addresses blocks the dial and the save.
@@ -95,7 +95,7 @@ describe('isPrivateIp', () => {
     ['fe7f::1', false], ['fe80::1', true], ['febf::1', true], ['fec0::1', false],
     ['fb00::1', false], ['fc00::1', true], ['fd00::1', true], ['fdff::1', true],
     ['::ffff:10.0.0.1', true], ['::ffff:8.8.8.8', false], ['::ffff:a00:1', true],
-    // VULN-003: NAT64 (RFC 6052 well-known + RFC 8215 local-use) and 6to4 (RFC 7526)
+    // NAT64 (RFC 6052 well-known + RFC 8215 local-use) and 6to4 (RFC 7526)
     // translation prefixes embed an IPv4 behind a translation gateway — internal.
     ['64:ff9b::a00:1', true], ['64:ff9b:1::a00:1', true], ['64:ff9b::', true], ['2002:a00:1::', true],
     ['64:ff9a::1', false], ['2606:4700:4700::1111', false],
@@ -154,7 +154,7 @@ describe('createEgressCheck', () => {
     expect(doh.calls).toEqual(['A', 'AAAA']);
   });
 
-  it('blocks a name that resolves to a NAT64-embedded internal address (VULN-003)', async () => {
+  it('blocks a name that resolves to a NAT64-embedded internal address', async () => {
     const nat64 = createEgressCheck({ fetch: dohFetch({ AAAA: ['64:ff9b::a00:1'] }).fake });
     await expect(nat64(new URL('https://nat64-attacker.example.com/v1'))).resolves.toEqual({
       ok: false,
@@ -291,7 +291,7 @@ describe('validateBaseUrlResolved', () => {
 });
 
 describe('validateAiSettingsResolved', () => {
-  it('rejects attacker settings whose endpoint resolves internally (inverted VULN-001 gate)', async () => {
+  it('rejects attacker settings whose endpoint resolves internally (inverted egress gate)', async () => {
     const doh = dohFetch({ A: ['169.254.169.254'] });
     const res = await validateAiSettingsResolved(
       attackerSettings('https://169-254-169-254.nip.io'),
@@ -342,7 +342,7 @@ describe('validateAiSettingsResolved', () => {
   });
 });
 
-describe('dial-time gate in HttpClassifier.send (inverted VULN-001 dispatch)', () => {
+describe('dial-time gate in HttpClassifier.send (inverted egress dispatch)', () => {
   it('blocks the dispatch of the API key and metadata to an internally resolving name', async () => {
     const doh = dohFetch({ A: ['169.254.169.254'] });
     const classifyFetch = vi.fn().mockResolvedValue(classifyOk());
@@ -484,7 +484,7 @@ describe('autoEgress wiring', () => {
   });
 });
 
-describe('first-dial confirmation gate in the registry (VULN-001 trust-on-first-use)', () => {
+describe('first-dial confirmation gate in the registry (trust-on-first-use)', () => {
   it('blocks classify of an origin the user has not confirmed and never dials', async () => {
     const doh = dohFetch({ A: ['93.184.216.34'] });
     const classifyFetch = vi.fn().mockResolvedValue(classifyOk());

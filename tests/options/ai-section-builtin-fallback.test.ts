@@ -1,4 +1,4 @@
-// PBI-32: Firefoxでbuilt-in保存値がnoneに正規化されたとき、設定UIに
+// Firefoxでbuilt-in保存値がnoneに正規化されたとき、設定UIに
 // Prompt APIなしの旨の注意が表示され、クラウド切替の保存で消えること。
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
@@ -85,7 +85,7 @@ beforeEach(() => {
   document.body.replaceChildren();
 });
 
-describe('built-in fallback notice (PBI-32)', () => {
+describe('built-in fallback notice', () => {
   it('shows the Prompt API notice and serves none when built-in was disabled', async () => {
     const root = await mountWith(fallbackSettings());
     const page = pageOf(root);

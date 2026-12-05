@@ -61,7 +61,7 @@ describe('provider registry: memory lifetime', () => {
   });
 });
 
-describe('provider registry: route-specific unknown mapping (PBI-192)', () => {
+describe('provider registry: route-specific unknown mapping', () => {
   const builtInSettings = {
     ...DEFAULT_AI_SETTINGS,
     provider: 'built-in' as const,

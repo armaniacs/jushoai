@@ -2,7 +2,7 @@
 // (callers pass process.env; there is no default) so the produced argument
 // list can be asserted in unit tests without launching a browser; the real
 // launch stays covered by the Chrome E2E (tests/e2e/chrome.e2e.ts).
-// PBI 49 decision (plan A): the former `= process.env` default was removed so
+// Design decision (plan A): the former `= process.env` default was removed so
 // the env source is always visible at the call site. An explicit `{}` means a
 // local run with the sandbox kept enabled; only the harness passes the real
 // process.env.

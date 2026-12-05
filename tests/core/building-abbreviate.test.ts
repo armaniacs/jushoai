@@ -24,7 +24,7 @@ const item = (category: Category, meta: Partial<FieldMeta> = {}): Item => ({
   cls: { category, confidence: 0.8, source: 'rule' },
 });
 
-describe('building abbreviation rules (PBI-122)', () => {
+describe('building abbreviation rules', () => {
   it('shortens residence suffixes to 邸', () => {
     expect(abbreviateBuilding('サンプルパークマンション')).toBe('サンプルパーク邸');
     expect(abbreviateBuilding('グリーンハイツ')).toBe('グリーン邸');
@@ -65,7 +65,7 @@ describe('building abbreviation rules (PBI-122)', () => {
   });
 });
 
-describe('planner abbreviation candidate (PBI-122)', () => {
+describe('planner abbreviation candidate', () => {
   it('offers a fitting abbreviation on an overflowing building field', () => {
     // raw is 12 chars, the shortened form 8: overflow at 10, candidate fits.
     const plan = buildPlan([item('building', { maxLength: 10 })], { profile, address });
@@ -142,7 +142,7 @@ describe('planner abbreviation candidate (PBI-122)', () => {
   });
 });
 
-describe('abbreviation approval boundary (PBI-122)', () => {
+describe('abbreviation approval boundary', () => {
   const overflowing = () => buildPlan([item('building', { maxLength: 10 })], { profile, address });
 
   it('injects nothing without approval: the row keeps its empty value', () => {

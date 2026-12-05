@@ -6,7 +6,7 @@ import type { ClassifyFailure } from '../../src/core/classifier-failures';
 import { makeMeta } from '../helpers';
 
 // The attempt seam's reason binding, moved from the removed content-session
-// facade to the pipeline that owns the run boundary (PBI-42/45): the map and
+// facade to the pipeline that owns the run boundary: the map and
 // the failure reason travel together on the return value, sub-threshold
 // fields only reach the attempt, and no failure path throws.
 function metas(): FieldMeta[] {
@@ -16,7 +16,7 @@ function metas(): FieldMeta[] {
   ].map((i) => i.meta);
 }
 
-describe('runClassifyPipeline: seam-owned reason binding (PBI-42/45)', () => {
+describe('runClassifyPipeline: seam-owned reason binding', () => {
   const stubClassifier = (outcome: { map: Map<string, 'email'>; failureReason: ClassifyFailure | null }): FieldClassifier => ({
     classify: async () => outcome.map,
     attempt: async () => ({ map: outcome.map, failureReason: outcome.failureReason }),
@@ -63,7 +63,7 @@ describe('runClassifyPipeline: seam-owned reason binding (PBI-42/45)', () => {
     expect(got.items).toHaveLength(1);
   });
 
-  it('keeps the error-tagged partial map without throwing (PBI-48 non-throwing contract)', async () => {
+  it('keeps the error-tagged partial map without throwing (non-throwing contract)', async () => {
     const pending = makeMeta({ id: 'p-pend', label: 'xxx-unknown-field-zzz' });
     // A traced failure carries both the partial map and the error; the seam's
     // classify returns the map instead of rethrowing, unlike a raw classifier.

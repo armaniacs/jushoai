@@ -261,7 +261,7 @@ describe('saveSettings: permission rollback', () => {
   });
 
   it('removes only the newly granted origin, keeping a pre-existing DoH permission', async () => {
-    // PBI-18: connection origin ungranted + DoH origin pre-granted. The combined
+    // connection origin ungranted + DoH origin pre-granted. The combined
     // contains is false, but rollback must delete only the false→true transition.
     permMocks.contains.mockImplementation(async (origins: string[]) => {
       if (origins.length !== 1) return false;
@@ -276,7 +276,7 @@ describe('saveSettings: permission rollback', () => {
   });
 
   it('removes nothing when every origin was already granted per-origin', async () => {
-    // PBI-18: all origins pre-granted — the per-origin snapshot has no
+    // all origins pre-granted — the per-origin snapshot has no
     // false→true transition, so a failed save keeps the working setup intact.
     permMocks.contains.mockImplementation(async (origins: string[]) => {
       expect(origins.length).toBeGreaterThan(0);

@@ -88,7 +88,7 @@ describe('buildPartialIssueUrl', () => {
   });
 });
 
-describe('PublicUrl (PBI-63)', () => {
+describe('PublicUrl', () => {
   it('rejects raw hrefs and audit-style strings at compile time', () => {
     const raw = 'https://example.com/form?token=secret';
     // @ts-expect-error: raw hrefs must go through publicPageLabel first

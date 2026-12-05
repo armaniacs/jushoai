@@ -12,7 +12,7 @@ const filled = (category: Category, value: string, meta: Partial<FieldMeta> = {}
 const empty = (category: Category, meta: Partial<FieldMeta> = {}): Item =>
   filled(category, '', meta);
 
-describe('draftFromPage (PBI-127)', () => {
+describe('draftFromPage', () => {
   it('maps filled confident fields onto the profile keys', () => {
     const draft = draftFromPage([
       filled('lastName', ' 山田 '), filled('firstName', '太郎'),
@@ -56,7 +56,7 @@ describe('draftFromPage (PBI-127)', () => {
   });
 });
 
-describe('draftFromMetas via the pipeline entry (PBI-150)', () => {
+describe('draftFromMetas via the pipeline entry', () => {
   it('reaches the kana profile keys from a filled furigana pair', () => {
     // 本番ハンドラ（content.ts）と同一の入口: resolveKana が挟まれるので、
     // filled なフリガナ欄 2 欄が lastNameKana/firstNameKana に分かれ、
@@ -83,7 +83,7 @@ describe('draftFromMetas via the pipeline entry (PBI-150)', () => {
     expect(draft.profile.firstNameKana).toBeUndefined();
   });
 
-  it('reaches the company-kana profile key from a filled company-kana field (PBI-160)', () => {
+  it('reaches the company-kana profile key from a filled company-kana field', () => {
     // fixture 形状（name + th 見出し）: 会社カナ欄の値が companyNameKana に載り、
     // 人名カナや会社名（漢字）のキーに混入しない。
     const draft = draftFromMetas([
@@ -96,7 +96,7 @@ describe('draftFromMetas via the pipeline entry (PBI-150)', () => {
   });
 });
 
-describe('import message shape (PBI-127)', () => {
+describe('import message shape', () => {
   it('shares one chrome-free type between the options sender and content receiver', () => {
     expect(IMPORT_DRAFT_MESSAGE).toEqual({ type: 'import-draft' });
     expect(IMPORT_DRAFT_MESSAGE.type).toBe(IMPORT_DRAFT_MESSAGE_TYPE);

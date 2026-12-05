@@ -4,7 +4,7 @@ import { attachOpenShadow, buttonIn } from '../helpers';
 
 afterEach(() => { vi.restoreAllMocks(); document.body.innerHTML = ''; });
 
-describe('confirmDialog (PBI-155)', () => {
+describe('confirmDialog', () => {
   // The safe-side invariant collected here from the four panels: closing the
   // dialog without a choice (Escape included) settles the call site's
   // defaultOnClose exactly once, and nothing can re-decide afterwards.

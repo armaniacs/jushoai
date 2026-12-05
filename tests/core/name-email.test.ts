@@ -1,5 +1,5 @@
-// PBI-229: label空 × text/tel/email型 × name に mail/email を含む欄は
-// email 確定（confident: LLMに回さない）。PBI-225（name完全一致ゲート）と同型の
+// label空 × text/tel/email型 × name に mail/email を含む欄は
+// email 確定（confident: LLMに回さない）。name完全一致ゲートと同型の
 // label空・name基準ゲートだが、一致条件は部分一致（mail を含めば email も含む）。
 // 確認系派生名（mailconf / email_confirm 等）は同じ email 値が入ることを
 // planner まで固定する。fixture 先行（AGENTS.md）。
@@ -10,7 +10,7 @@ import { buildPlan } from '../../src/core/planner';
 import { EMPTY_ADDRESS, EMPTY_PROFILE } from '../../src/core/types';
 import { makeMeta } from '../helpers';
 
-describe('classifyField: email by bare name (PBI-229)', () => {
+describe('classifyField: email by bare name', () => {
   // BDD: ラベルなし・name="item_mail_1" は email 確定（LLMに回さない）。
   it.each([
     { name: 'item_mail_1' },
@@ -98,7 +98,7 @@ describe('classifyField: email by bare name (PBI-229)', () => {
     expect(classifyField(makeMeta(p))?.category ?? null).not.toBe('email');
   });
 
-  // PBI-233 BDD: derived postal names keep the mail reading of the word, not
+  // BDD: derived postal names keep the mail reading of the word, not
   // the user's address column, so they must fall back to the traditional path.
   it.each([
     { name: 'mailingaddress' },
@@ -120,7 +120,7 @@ describe('classifyField: email by bare name (PBI-229)', () => {
     expect(classifyField(makeMeta({ name: 'mailto' }))).toBeNull();
   });
 
-  // htmlId だけの mail 信号は対象外（name 基準。PBI-225 と同型の適用範囲）。
+  // htmlId だけの mail 信号は対象外（name 基準。完全一致ゲートと同型の適用範囲）。
   it('ignores a mail word carried by htmlId alone', () => {
     expect(classifyField(makeMeta({ name: 'contact', htmlId: 'form_mail' }))?.category ?? null).not.toBe(
       'email',
@@ -137,20 +137,20 @@ describe('classifyField: email by bare name (PBI-229)', () => {
   });
 
   // EXCLUDE との相互作用：mail_company は company 語を含むが、name ゲートが
-  // EXCLUDE より先に email 確定する（PBI-225 の会社ゲートと同型の順序）。
+  // EXCLUDE より先に email 確定する（会社の完全一致ゲートと同型の順序）。
   it('wins over the EXCLUDE gate for a bare mail_company name', () => {
     const c = classifyField(makeMeta({ name: 'mail_company' }));
     expect(c).toMatchObject({ category: 'email', confidence: 0.7 });
   });
 
-  // PBI-225 との相互作用：name=company は company のまま（email ゲートは
+  // 完全一致会社ゲートとの相互作用：name=company は company のまま（email ゲートは
   // company ゲートの後に置く）。companyEmail は company ではなく email になる
-  // （company ゲートは完全一致のため開かず、email ゲートが拾う。PBI-229 で更新）。
+  // （company ゲートは完全一致のため開かず、email ゲートが拾う）。
   it('leaves the bare company name to the company gate', () => {
     expect(classifyField(makeMeta({ name: 'company' }))).toMatchObject({ category: 'company' });
   });
 
-  it('reads companyEmail as email, not company (PBI-229 updates PBI-225)', () => {
+  it('reads companyEmail as email, not company', () => {
     expect(classifyField(makeMeta({ name: 'companyEmail' }))).toMatchObject({
       category: 'email',
       source: 'rule',

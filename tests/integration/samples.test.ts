@@ -74,7 +74,7 @@ describe('sample forms end to end', () => {
       );
     const llm: FieldClassifier = {
       classify,
-      // PBI-42: fakes speak the unified seam too.
+      // fakes speak the unified seam too.
       attempt: async (metas) => ({ map: await classify(metas), failureReason: null }),
     };
     expect(await planFor('demo-ai-ambiguous.html', undefined, llm)).toEqual({
@@ -725,7 +725,7 @@ describe('sample forms end to end', () => {
     document.body.innerHTML = '';
   });
 
-  // PBI-211: the corpus fixtures carry their real-page radio groups again
+  // the corpus fixtures carry their real-page radio groups again
   // (formmailer-anketo-gender.html shape). One field per name; each group
   // pins its option count and its rule category. Non-gender groups stay
   // unclassified and never reach a plan row, so the classified results above

@@ -7,7 +7,7 @@ import {
 import { planChunks, scheduleFor } from '../../src/classify-pipeline/chunks';
 import { makeMeta } from '../helpers';
 
-// PBI-174: run(metas, {force, llmSkip, signal}) の条件組み合わせテスト。
+// run(metas, {force, llmSkip, signal}) の条件組み合わせテスト。
 // 受け入れ基準「force・skip・途中失敗・全skip の表駆動テスト」をここで担う。
 // 振る舞いの正準は固定: radio ゲート・resolveKana→refine 順序・失敗語彙の
 // 外部振る舞いを変えない。
@@ -194,7 +194,7 @@ describe('runClassifyPipeline: chunk schedule handoff', () => {
   });
 });
 
-describe('runClassifyPipeline: run budget and non-retryable stop (PBI-240)', () => {
+describe('runClassifyPipeline: run budget and non-retryable stop', () => {
   afterEach(() => vi.useRealTimers());
   const manyPending = (n: number) => Array.from({ length: n }, (_, i) => pendingMeta(`f${i}`));
 
@@ -247,7 +247,7 @@ describe('runClassifyPipeline: run budget and non-retryable stop (PBI-240)', () 
     expect(result.failureReason).toBe('unavailable');
   });
 
-  it('debug-logs a contract-external throw with counts only (PBI-240)', async () => {
+  it('debug-logs a contract-external throw with counts only', async () => {
     const debug = vi.spyOn(console, 'debug').mockImplementation(() => {});
     const throwing: FieldClassifier = {
       classify: async () => { throw new Error('down'); },
@@ -284,9 +284,9 @@ describe('mergeClassified: merge-only contract (order unchanged)', () => {
   });
 });
 
-describe('mergeClassified: kanaKind attribution (PBI-197)', () => {
+describe('mergeClassified: kanaKind attribution', () => {
   it('backs a direct LLM kana category with the resolveKana suffix rule', async () => {
-    // The LLM branch carries no kanaKind of its own (PBI-197): the suffix
+    // The LLM branch carries no kanaKind of its own: the suffix
     // rule inside resolveKana is the single owner, so a direct LLM answer
     // like lastNameKana still gets its kind.
     const items = mergeClassified([pendingMeta('p')], new Map([['p', 'lastNameKana']]));
@@ -296,7 +296,7 @@ describe('mergeClassified: kanaKind attribution (PBI-197)', () => {
 
   it('keeps the kana flip owned by resolveKana for plain LLM name bases', async () => {
     // With kana evidence on the field, the conversion loop flips the plain
-    // LLM name base and assigns the kind in one seam (PBI-197 keeps it).
+    // LLM name base and assigns the kind in one seam.
     const items = mergeClassified(
       [makeMeta({ id: 'p', name: 'xyz-p', placeholder: 'せい' })],
       new Map([['p', 'lastName']]),

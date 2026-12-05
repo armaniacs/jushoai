@@ -3,7 +3,7 @@ import {
   driverVersionFailureMessage, driverVersionStatus, parseMajorVersion,
 } from './driver-version';
 
-// Pure unit tests for the Chrome/ChromeDriver version preflight (PBI-204).
+// Pure unit tests for the Chrome/ChromeDriver version preflight.
 // The environment is never read: callers pass the raw `--version` outputs in,
 // so the match / mismatch / unavailable decision is pinned without spawning a
 // binary. The real launch stays covered by the Chrome E2E (chrome.e2e.ts).

@@ -40,7 +40,7 @@ const setup = (opts?: { excluded?: boolean }) => {
   return { deps, calls };
 };
 
-describe('fillOneEntry (PBI-137)', () => {
+describe('fillOneEntry', () => {
   it('fills nothing on an excluded URL — the gate rides the entry', async () => {
     const { deps, calls } = setup({ excluded: true });
     await fillOneEntry(document.createElement('input'), deps);

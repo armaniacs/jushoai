@@ -12,7 +12,7 @@ const profile = (id: string, label: string): Profile => ({
 
 const profiles = [profile('p1', '自宅'), profile('p2', '会社')];
 
-describe('assignedFirst (PBI-141)', () => {
+describe('assignedFirst', () => {
   it('moves the assigned profile to the front', () => {
     expect(assignedFirst(profiles, 'p2').map((p) => p.id)).toEqual(['p2', 'p1']);
     expect(assignedFirst(profiles, 'p1').map((p) => p.id)).toEqual(['p1', 'p2']);
@@ -24,7 +24,7 @@ describe('assignedFirst (PBI-141)', () => {
   });
 });
 
-describe('assignmentFor (PBI-141)', () => {
+describe('assignmentFor', () => {
   it('reads the host assignment and fails safe', () => {
     const assignments = { 'e.com': 'p2' };
     expect(assignmentFor('https://e.com/form', assignments, ['p1', 'p2'])).toBe('p2');

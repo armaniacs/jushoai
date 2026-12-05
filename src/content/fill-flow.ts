@@ -12,6 +12,8 @@ import { buildFeedbackIssueUrl, FEEDBACK_REPO } from '../feedback/issue-url';
 import { resolveAddressId, resolveLastId } from '../core/selection';
 import { shouldWarn, undoFill, type FillReport, type FillSummary, type UndoEntry, type UndoReport } from '../dom/fill-plan';
 import { fieldKeyFor } from '../core/domain-mapping';
+import { serializeUndoEntries } from '../undo-stash';
+import type { StashedUndoEntry } from '../undo-stash';
 import type { PreviewRow } from '../ui/preview';
 import type { BannerNotice } from '../ui/button';
 import type { SessionEnv, SessionInput, SessionPanel } from './fill-types';
@@ -34,6 +36,10 @@ export interface FillFlowEnv extends SessionEnv {
   // a one-shot value is consumed with the fill. Folded in from
   // PreviewBindInput.
   onApplied?(): void;
+  // 直近の適用履歴の値コピーをタブメモリの退避口へ載せる (再起動後の undo 用)。
+  stashUndo?(entries: readonly StashedUndoEntry[]): void;
+  // undo 実行時に退避も一緒に消費する (one-shot)。
+  dropStashedUndo?(): void;
 }
 
 // Everything apply() needs, assembled once by the caller: the fill-session
@@ -150,6 +156,14 @@ export async function runApplyTransaction(
       if (!key) return [];
       return [{ key, value: p.value }];
     }));
+  }
+  // 直近の適用履歴の値コピーを退避口へ流す: content script の再起動 (ページ
+  // 再読み込み) をまたいで 元に戻す を届かせるため。wire に載るのは署名と
+  // 値だけ (closure や要素参照は載らない)、署名を持たない欄は退避から外れる
+  // (recordCarryover と同じ方針)。空履歴の適用でも呼ぶ: 現行メモリ版と同じく、
+  // 次の適用が前の履歴を置き換える。
+  if (env.stashUndo) {
+    env.stashUndo(serializeUndoEntries(state.lastUndo, state.metasById));
   }
   const ctx = env.feedbackContext();
   const feedbackInput = buildFeedbackInput({
@@ -328,11 +342,14 @@ export function createFillFlow(bundle: FillBundle) {
     // One-shot 直後のundo: fields still holding exactly what JushoAI filled go
     // back to their empty state; user-edited fields are skipped (never wiped).
     // The entries are consumed, so a second click finds nothing and a later
-    // apply overwrites the history anyway.
+    // apply overwrites the history anyway. The stashed copy (the restart-
+    // surviving one) is consumed together with the live history — one undo
+    // never leaves a half-consumed history behind.
     undoLast(): UndoReport | null {
       if (state.lastUndo.length === 0) return null;
       const report = undoFill(state.lastUndo);
       state.lastUndo = [];
+      env.dropStashedUndo?.();
       return report;
     },
   };

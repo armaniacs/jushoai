@@ -18,10 +18,17 @@ export const CASCADE_SELECT_CATEGORIES: ReadonlySet<Category> = new Set<Category
 // now, so it can head a chain.
 const isPopulatedSelect = (m: FieldMeta): boolean => m.tag === 'select' && m.options.length > 1;
 
+// The options-only core of the placeholder test, shared with the fill-time
+// continuation: a select resting on its placeholder (or still empty) holds at
+// most one option. The planner reads it through FieldMeta; the continuation
+// reads it through the live option list — one criterion, two readers.
+export const isPlaceholderOnlyOptions = (options: readonly SelectOption[]): boolean =>
+  options.length <= 1;
+
 // A select resting on its placeholder only: its real options must be rendered
 // by the parent's change before any value can match.
 export const isPlaceholderOnlySelect = (m: FieldMeta): boolean =>
-  m.tag === 'select' && m.options.length <= 1;
+  m.tag === 'select' && isPlaceholderOnlyOptions(m.options);
 
 export interface CascadeStep {
   // the chain this step belongs to; steps of one chain share the id.

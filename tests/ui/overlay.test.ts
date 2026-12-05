@@ -61,8 +61,8 @@ describe('OVERLAY_CSS', () => {
     }
   });
 
-  it('declares the theme tokens on :host with the light defaults and a dark override (PBI-209)', () => {
-    // Light defaults keep the pre-PBI hexes: light OS appearance is unchanged.
+  it('declares the theme tokens on :host with the light defaults and a dark override', () => {
+    // Light defaults keep the original hexes: light OS appearance is unchanged.
     expect(OVERLAY_CSS).toMatch(/:host \{[^}]*--jushoai-panel-bg: #fff;/);
     expect(OVERLAY_CSS).toMatch(/:host \{[^}]*--jushoai-panel-fg: #1a1a1a;/);
     // The dark override lives in the same <style> block: the host's
@@ -74,7 +74,7 @@ describe('OVERLAY_CSS', () => {
     expect(dark).toMatch(/--jushoai-panel-fg: #e8eaf0;/);
   });
 
-  it('overrides every dark token in the dark palette (PBI-209)', () => {
+  it('overrides every dark token in the dark palette', () => {
     const dark = OVERLAY_CSS.slice(OVERLAY_CSS.indexOf('@media (prefers-color-scheme: dark)'));
     // The full dark palette is pinned token by token: a silent hex drift in
     // one entry must fail instead of shipping a half-updated panel.
@@ -96,7 +96,7 @@ describe('OVERLAY_CSS', () => {
     }
   });
 
-  it('puts the dark color-scheme override after the light .panel rule (PBI-209)', () => {
+  it('puts the dark color-scheme override after the light .panel rule', () => {
     // Cascade order: both .panel rules have specificity (0,1,0) and the same
     // origin, so the later one wins in BOTH modes. A dark override placed
     // before the main rule would pin color-scheme to light even on dark OS,

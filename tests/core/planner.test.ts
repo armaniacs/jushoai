@@ -333,7 +333,7 @@ describe('birthday', () => {
     }
   });
 
-  it('fills a single birthday field with ISO and warns on uninterpretable values (PBI-118)', () => {
+  it('fills a single birthday field with ISO and warns on uninterpretable values', () => {
     expect(datedValues([item('birthday')])).toEqual(['1990-05-07']);
     const plan = buildPlan([item('birthday')], { profile: { ...profile, birthday: '1990/5/7' }, address });
     expect(plan).toEqual([
@@ -353,11 +353,11 @@ describe('birthday', () => {
   });
 });
 
-// PBI-210: the value-pattern-fit axis. The planner checks the value against the
+// the value-pattern-fit axis. The planner checks the value against the
 // page's own pattern attribute (anchored full match, HTML spec) at the same
 // position as the maxlength axis: a violating value becomes a warn row with an
 // empty value (never injected, even on approval), a matching one stays ok.
-describe('value pattern fit (PBI-210)', () => {
+describe('value pattern fit', () => {
   // The nishimachi Date of Birth field's own pattern (samples/nishimachi-inquiry.html).
   const mmdd = '[0-9]{1,2}/[0-9]{1,2}/[0-9]{4}';
 
@@ -400,13 +400,13 @@ describe('value pattern fit (PBI-210)', () => {
   // form-mailer.jp pages ship pattern="1"/"5"/"6" as internal check-type codes on
   // novalidate forms (the real pages do not enforce them): a bare literal with no
   // regex structure is page noise, so the fit check skips it and the fill keeps working.
-  // fail-open は意図（PBI-213 で B 採択、2026-11-01）
+  // fail-open は意図
   it('skips a bare-literal pattern with no regex structure (fail-open)', () => {
     const plan = buildPlan([item('lastName', { pattern: '1' })], { profile, address });
     expect(plan).toEqual([expect.objectContaining({ value: '山田', status: 'ok' })]);
   });
 
-  // PBI-213: the same fail-open intent for the other shipped codes. "5"/"6" are
+  // the same fail-open intent for the other shipped codes. "5"/"6" are
   // the bare literals the form-mailer.jp fixtures carry (12fc22bc297429 /
   // 2dd1c663300469), pinned so the no-structure skip covers every shipped
   // variant instead of "1" only.
@@ -419,10 +419,10 @@ describe('value pattern fit (PBI-210)', () => {
     ]);
   });
 
-  // PBI-213: the tel fields on the form-mailer.jp fixtures carry pattern="^\d+$"
+  // the tel fields on the form-mailer.jp fixtures carry pattern="^\d+$"
   // (structural, so the fit check runs on them even though the novalidate pages
   // never enforce it). A hyphenated tel violates it, which pins the checked side
-  // of the gate for tel — none of the PBI-210 tests above cover the tel type.
+  // of the gate for tel — none of the pattern tests above cover the tel type.
   it('checks a tel field with a structural pattern (warns on a violating value)', () => {
     const plan = buildPlan(
       [item('tel', { type: 'tel', pattern: '^\\d+$' })],
@@ -443,7 +443,7 @@ describe('value pattern fit (PBI-210)', () => {
 // The pattern attribute is page-controlled, so a crafted nested-quantifier
 // pattern must fall open (check skipped, no warn) instead of being compiled
 // and tested against profile values.
-describe('value pattern fall-open (PBI-243)', () => {
+describe('value pattern fall-open', () => {
   // The BDD crafted pattern. Without the fall-open lint this value exhausts
   // exponentially against the anchored `^(?:a|aa)+$` (every split of the 40
   // a's into 1s and 2s is retried before the b fails the match). The RED run
@@ -458,7 +458,7 @@ describe('value pattern fall-open (PBI-243)', () => {
     expect(plan).toEqual([expect.objectContaining({ value, status: 'ok' })]);
   });
 
-  // BDD scenario 2: an ordinary pattern keeps the PBI-210 warn judgment.
+  // BDD scenario 2: an ordinary pattern keeps the warn-pattern judgment.
   it('keeps warning on an ordinary pattern (\\d{3}-\\d{4})', () => {
     const plan = buildPlan([item('zip', { pattern: '\\d{3}-\\d{4}' })], { profile, address });
     expect(plan).toEqual([expect.objectContaining({ value: '', display: '1000001', status: 'warn-pattern' })]);
@@ -614,7 +614,7 @@ describe('school grade and juku', () => {
   });
 });
 
-describe('company (PBI-119)', () => {
+describe('company', () => {
   it('fills company name and department, marks warn-no-value when blank', () => {
     const vals = buildPlan([item('company'), item('companyDepartment')], { profile, address }).map((p) => p.value);
     expect(vals).toEqual(['株式会社サンプル', '開発部']);
@@ -624,7 +624,7 @@ describe('company (PBI-119)', () => {
   });
 });
 
-describe('company name kana (PBI-160)', () => {
+describe('company name kana', () => {
   it('fills the company kana with formatKana, marks warn-no-value when blank', () => {
     expect(values([item('companyNameKana')])).toEqual(['カブシキガイシャサンプル']);
     expect(buildPlan([item('companyNameKana')], { profile: { ...profile, companyNameKana: '' }, address })).toEqual([
@@ -644,7 +644,7 @@ describe('company name kana (PBI-160)', () => {
   });
 });
 
-describe('zip dictionary assist (PBI-125)', () => {
+describe('zip dictionary assist', () => {
   const emptyAddress: Address = {
     ...address, id: 'a3', label: '郵便番号のみ',
     zip: '100-0001', prefecture: '', city: '', street: '', building: '',
@@ -686,7 +686,7 @@ describe('zip dictionary assist (PBI-125)', () => {
   });
 });
 
-describe('zip dictionary nationwide (PBI-286)', () => {
+describe('zip dictionary nationwide', () => {
   // The checked-in seed holds 48 hand-picked ranges; a real KEN_ALL run
   // produces hundreds of 3-digit prefixes. The count separates the two
   // states: below the threshold the nationwide data is not checked in yet,
@@ -732,7 +732,7 @@ describe('zip dictionary nationwide (PBI-286)', () => {
   });
 });
 
-describe('name reading assist (PBI-133)', () => {
+describe('name reading assist', () => {
   const noKana: Profile = { ...profile, lastNameKana: '', firstNameKana: '' };
 
   it('rides the reading candidate onto empty kana rows in the field width', () => {
@@ -846,7 +846,7 @@ describe('radio groups', () => {
   });
 });
 
-describe('warn-no-value (PBI-10)', () => {
+describe('warn-no-value', () => {
   it('keeps a missing-value row with the reason while normal values apply as before', () => {
     const bare = { ...profile, firstName: '' };
     const plan = buildPlan([item('firstName'), item('lastName')], { profile: bare, address });
@@ -878,7 +878,7 @@ describe('warn-no-value (PBI-10)', () => {
   });
 });
 
-describe('carryover (PBI-142)', () => {
+describe('carryover', () => {
   const bare = { ...profile, firstName: '', email: '' };
 
   it('fills an empty profile field with the carried value', () => {
@@ -914,11 +914,11 @@ describe('carryover (PBI-142)', () => {
   });
 });
 
-// PBI-218: the value-row table pins. The golden test enumerates every row's
+// the value-row table pins. The golden test enumerates every row's
 // resolved value for the shared domestic fixtures, so adding a row forces
 // exactly one pin addition here; the structural test pins that the read,
 // assist and abbreviatable columns drive the plan (not parallel switches).
-describe('value row table (PBI-218)', () => {
+describe('value row table', () => {
   const goldenToday = new Date(2026, 9, 5);
 
   it('resolves the golden value for every row (pin; record a reason when changing it)', () => {

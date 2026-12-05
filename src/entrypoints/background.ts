@@ -9,6 +9,7 @@ import { registerFillOneMenu } from '../context-menu';
 import { getLanguageModel } from '../llm/availability';
 import { handleMessage } from '../llm/handle-message';
 import { ProviderRegistry } from '../llm/provider-registry';
+import { createUndoStashStore, handleUndoStashMessage } from '../undo-stash-store';
 
 export default defineBackground(() => {
   const keyStore = new IdbKeyStore();
@@ -46,6 +47,14 @@ export default defineBackground(() => {
   let secretsPromise: Promise<{ openai?: string; gemini?: string }> | null = null;
   const loadSecrets = () => (secretsPromise ??= loadAiSecrets(cachedKeyStore));
 
+  // undo 履歴のタブ別退避 (content script が直列化した値コピーのみ)。
+  // 永続化しない揮発メモリで、SW の休止/再起動で消える (best-effort: その
+  // 場合は復元側がチップを出さないだけ)。タブが閉じたら即座に落とす —
+  // これがタブスコープの寿命の実装。
+  const undoStash = createUndoStashStore({
+    onRemoved: (cb) => chrome.tabs.onRemoved.addListener(cb),
+  });
+
   // Changing the settings (a new key, another provider) gives a failed or compat-mode provider a fresh start.
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === 'local' && AI_SETTINGS_KEY in changes) {
@@ -62,6 +71,14 @@ export default defineBackground(() => {
     // clearAudit bound to the same AuditStore the registry records through so
     // record and clear keep one write queue across contexts.
     if (sender.id !== chrome.runtime.id) return false;
+    // undo 退避の要求は AI 経路の前で処理して同期的に応答する (値コピーの
+    // 往復だけ)。stash 以外の形は handleUndoStashMessage が null を返すので
+    // 従来どおり handleMessage へ流れる。
+    const stashReply = handleUndoStashMessage(msg, sender.tab?.id, undoStash);
+    if (stashReply) {
+      sendResponse(stashReply);
+      return false;
+    }
     void handleMessage(msg, {
       registry,
       loadSettings: loadPublicAiSettings,

@@ -3,7 +3,7 @@ import { showPreview } from '../../src/ui/preview';
 import type { PreviewRow } from '../../src/ui/preview';
 import { attachOpenShadow, buttonIn, makeRow } from '../helpers';
 
-// PBI-122: the abbreviation candidate renders as an opt-in checkbox (default
+// the abbreviation candidate renders as an opt-in checkbox (default
 // unchecked = not injected). Checking it is the explicit approval the fill
 // needs; the approved field ids travel to the apply callback.
 
@@ -26,7 +26,7 @@ function open(rows: PreviewRow[], onApply = vi.fn()) {
   return { handle, root: sh.root, onApply };
 }
 
-describe('preview abbreviation choice (PBI-122)', () => {
+describe('preview abbreviation choice', () => {
   it('renders the opt-in checkbox only for abbreviation rows', () => {
     const { root } = open([makeRow('ok'), abbrevRow]);
     const boxes = root.querySelectorAll('li input[type="checkbox"]');
@@ -77,10 +77,10 @@ describe('preview abbreviation choice (PBI-122)', () => {
   });
 });
 
-// PBI-157: the opt-in candidates ride PreviewRow.candidates as one structure,
+// the opt-in candidates ride PreviewRow.candidates as one structure,
 // and the row renders them through a single block — the twin abbrev/assist
 // blocks are gone (deletion test: dropping renderRow would bring them back).
-describe('opt-in candidates in one structure (PBI-157)', () => {
+describe('opt-in candidates in one structure', () => {
   it('renders both candidate kinds through the single block', () => {
     const { root } = open([{
       ...makeRow('warn-no-value', '候補: 東京都'),

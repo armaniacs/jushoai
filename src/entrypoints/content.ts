@@ -38,6 +38,10 @@ import { createExclusionGate } from '../content/exclusion-gate';
 import { createTabDispatcher } from '../content/tab-dispatch';
 import { persistWrite } from '../content/persist-write';
 import { createTabScopeMemory } from '../content/tab-scope';
+import {
+  createBackgroundUndoStash, restoreStashedUndoChip, type UndoChipActions,
+} from '../content/undo-restore';
+import { showUndoChip, type UndoChipHandle } from '../ui/undo-chip';
 
 // --- sync prefilter ---------------------------------------------------------
 // sync() is debounced off the MutationObserver, but even a skipped sync pays a
@@ -159,13 +163,26 @@ export default defineContentScript({
     }, true);
 
     // --- tab-scoped memory ------------------------------------------------------
-    // The one-shot guest, the wizard carryover and the
-    // last AI failure live behind one owner (../content/tab-scope). Tab
-    // memory only: a tab close destroys them, and they never reach
-    // chrome.storage, the audit log or the export/import — the lifetime
-    // rules (one-shot consumption, snapshot-at-run-start) live in that
-    // module's doc comment.
-    const tabMemory = createTabScopeMemory();
+    // The one-shot guest, the wizard carryover, the last AI failure and the
+    // undo stash live behind one owner (../content/tab-scope). Tab memory
+    // only: a tab close destroys them, and they never reach chrome.storage,
+    // the audit log or the export/import — the lifetime rules (one-shot
+    // consumption, snapshot-at-run-start, one-history stash) live in that
+    // module's doc comment. The undo stash rides an injected backing (the
+    // background's per-tab memory), which is what lets 元に戻す survive a
+    // content-script restart (page reload); the backing only ever carries
+    // the value copies (field signature + value), never a closure.
+    const tabMemory = createTabScopeMemory(createBackgroundUndoStash());
+
+    // Single owner of the floating undo chip (bottom-right corner, bounded
+    // lifetime). Both entry points — a successful apply and the startup
+    // restore of a stashed history — replace it; the panel's undo row keeps
+    // consuming the same one-shot history as before.
+    let openUndoChip: UndoChipHandle | null = null;
+    const showChip = (actions: UndoChipActions): void => {
+      openUndoChip?.close();
+      openUndoChip = showUndoChip(actions);
+    };
 
     // Rule-only for one field: no LLM, no egress gate. The same planner
     // guards as the full preview (入力済み・readonly/disabled・maxlength超過は
@@ -240,6 +257,8 @@ export default defineContentScript({
         mergeCarryover: (entries) => { tabMemory.mergeCarryover(entries); },
         consumeGuest: (snapshot) => { tabMemory.consumeGuest(snapshot); },
         setLastFailure: (failure) => { tabMemory.setLastFailure(failure); },
+        stashUndo: (entries, host) => { tabMemory.stashUndo(entries, host); },
+        dropStashedUndo: () => { tabMemory.dropUndo(); },
         closePanels: closeOpenPanels,
         isExcluded: () => gate.isExcluded(),
       });
@@ -300,6 +319,20 @@ export default defineContentScript({
         )
           ? startedRun.priorApproval
           : null,
+        // 適用成功後のフローティングチップ。パネルの undo 行と同じ one-shot
+        // の履歴を session.undoLast で消費する追加の入口。
+        showUndoChip: () => {
+          const session = startedRun.session;
+          showChip({
+            onUndo: () => {
+              const r = session.undoLast();
+              if (!r) return null;
+              // ライブの履歴は要素再解決を伴わない (closure が生きている):
+              // 取り消せない行は発生しないため 0 を報告する。
+              return { restored: r.restored.length, skipped: r.skipped.length, unresolved: 0 };
+            },
+          });
+        },
       });
       openPreview = preview;
     }
@@ -575,5 +608,19 @@ export default defineContentScript({
     });
 
     await gate.init();
+
+    // 起動時の復元: 直前の適用の undo 履歴が退避されていれば、フローティング
+    // チップを通して 元に戻す を届かせる (ページ再読み込みで content script
+    // が作り直されても)。要素の再解決はクリック時点のスキャンに対して行われ、
+    // 除外ページでは出ない。失敗 (読めない・空) はチップを出さないだけ。
+    void restoreStashedUndoChip({
+      peek: (host) => tabMemory.restoreUndo(host),
+      host: () => hostOf(location.href),
+      isExcluded: () => gate.isExcluded(),
+      consume: () => { tabMemory.dropUndo(); },
+      showChip,
+      scan: () => scanFields(document.body),
+      fill: fillField,
+    });
   },
 });

@@ -159,7 +159,7 @@ describe('classifyField: birth, school, department', () => {
     expect(cat({ label: '生年月日の日' })).toBe('birthDay');
   });
 
-  // PBI-119: 会社語は company/companyDepartment だけ EXCLUDE から通す。会社名 が
+  // 会社語は company/companyDepartment だけ EXCLUDE から通す。会社名 が
   // school に、部署 が department にならない既存ガードはこの positive と下の
   // negatives 拡張（Company Department・昭和区）で維持する。
   it('classifies company and office-department fields to the new categories', () => {
@@ -176,7 +176,7 @@ describe('classifyField: birth, school, department', () => {
     expect(cat({ label: '昭和区' })).toBeNull();
   });
 
-  // PBI-118: 単一 birthday カテゴリ。1 欄型 text・type=date とも生年月日全体が注入対象になり、
+  // 単一 birthday カテゴリ。1 欄型 text・type=date とも生年月日全体が注入対象になり、
   // 部分値（birthYear/Month/Day）を注入させない旧ガードの意図は planner の ISO 注入が引き継ぐ。
   it('classifies bare birth-phrase fields as the single birthday category', () => {
     expect(cat({ label: '生年月日' })).toBe('birthday');
@@ -198,7 +198,7 @@ describe('classifyField: birth, school, department', () => {
     expect(cat({ label: 'Department' })).toBe('department');
   });
 
-  // PBI-119: 緩和境界。ご担当者名（名前系）・会社の生年月日（誕生文脈）、
+  // 緩和境界。ご担当者名（名前系）・会社の生年月日（誕生文脈）、
   // そしてカナ欄（会社名（フリガナ））・会社電話・役職・店舗・法人種別は
   // 従来どおり company/companyDepartment にならない。T2: 単独の部署名は
   // companyDepartment の語彙になったため negatives から外す（T2 の positive
@@ -345,7 +345,7 @@ describe('classifyField: standalone role wording (T3)', () => {
     expect(cat({ label: '会社名・役職名' })).not.toBe('jobTitle');
   });
 
-  // PBI-232 equivalence pin: the job joint guard must share the COMPANY_WORD
+  // Equivalence pin: the job joint guard must share the COMPANY_WORD
   // vocabulary, so company-word joints other than 会社名 keep the company
   // reading and never fall to jobTitle.
   it.each([
@@ -504,10 +504,10 @@ describe('classifyField: company legend and 応募文脈 (review)', () => {
   });
 });
 
-// PBI-160: 会社名フリガナは専用カテゴリ companyNameKana で開く。own-text の
+// 会社名フリガナは専用カテゴリ companyNameKana で開く。own-text の
 // 連言（会社・法人系語彙 AND カナ注記）で tight に、誕生文脈は除外する。
 // fixture 先行: 先に失敗させてから直す。
-describe('classifyField: company name kana (PBI-160)', () => {
+describe('classifyField: company name kana', () => {
   it.each([
     // th ラベル（own 側 0.7）。全角括弧は norm で半角化されるため括弧に依存しない。
     { label: '会社名（フリガナ）' },
@@ -550,7 +550,7 @@ describe('classifyField: company name kana (PBI-160)', () => {
   });
 });
 
-describe('companyNameKana pipeline guards (PBI-160)', () => {
+describe('companyNameKana pipeline guards', () => {
   const fixturePair: Parameters<typeof makeMeta>[0][] = [
     { id: 'c1', name: 'company_kana', nearby: '会社名（フリガナ）' },
     { id: 's1', name: 'yomiSei', label: 'セイ', placeholder: 'ヤマダ', nearby: 'フリガナ' },
@@ -663,7 +663,7 @@ describe('refineClassifications', () => {
         nearby: '電話番号',
       }),
     }));
-    // PBI-09: 同ラベル重複ペア（市外×2）はunknown化され、完全値の複製対象にならない。
+    // 同ラベル重複ペア（市外×2）はunknown化され、完全値の複製対象にならない。
     expect(cats(refineClassifications(items))).toEqual(['unknown', 'unknown', 'tel']);
   });
 
@@ -733,7 +733,7 @@ describe('refineClassifications', () => {
     expect(cats(refineClassifications([item('addressFull', 'a')]))).toEqual(['addressFull']);
   });
 
-  it('narrows addressFull within the same nearby block only (PBI-12)', () => {
+  it('narrows addressFull within the same nearby block only', () => {
     const scoped = (category: Category, id: string, nearby: string) => ({
       meta: makeMeta({ id, nearby }),
       cls: { category, confidence: 0.8, source: 'rule' } as Classification,
@@ -750,7 +750,7 @@ describe('refineClassifications', () => {
     ]);
   });
 
-  it('keeps single-block narrowing (PBI-12 regression guard)', () => {
+  it('keeps single-block narrowing (regression guard)', () => {
     const scoped = (category: Category, id: string, nearby: string) => ({
       meta: makeMeta({ id, nearby }),
       cls: { category, confidence: 0.8, source: 'rule' } as Classification,
@@ -772,7 +772,7 @@ describe('refineClassifications', () => {
   });
 });
 
-describe('refineClassifications: PBI-09 split-mismatchは複製しない', () => {
+describe('refineClassifications: split-mismatchは複製しない', () => {
   const item = (category: Category, id: string) => ({
     meta: makeMeta({ id }),
     cls: { category, confidence: 0.8, source: 'rule' } as Classification,
@@ -996,7 +996,7 @@ describe('classifyField: Japanese labels', () => {
   const positives: [Parameters<typeof makeMeta>[0], string][] = [
     [{ label: 'お名前' }, 'fullName'],
     [{ label: '氏名' }, 'fullName'],
-    // PBI-203: (01)参加者名 は 名前 語彙に無い WPForms の参加者名ラベル。
+    // (01)参加者名 は 名前 語彙に無い WPForms の参加者名ラベル。
     [{ label: '(01)参加者名 *' }, 'fullName'],
     [{ label: '姓' }, 'lastName'],
     [{ label: '名' }, 'firstName'],
@@ -1022,10 +1022,10 @@ describe('classifyField: Japanese labels', () => {
     expect(cat(p)).toBe(expected);
   });
 
-  // PBI-203: 参加者名 を FULL_NAME に足しても、(02)参加者名フリガナ の kana 欄は
+  // 参加者名 を FULL_NAME に足しても、(02)参加者名フリガナ の kana 欄は
   // resolveKana の帰属で fullNameKana のまま残る（classifyField は kana-blind のため
   // pipeline 経由で確かめる）。
-  it('keeps the participant-kana sibling on the fullNameKana route (PBI-203)', () => {
+  it('keeps the participant-kana sibling on the fullNameKana route', () => {
     const items = classifyRulePipeline([
       makeMeta({ id: 'a', label: '(01)参加者名 *' }),
       makeMeta({ id: 'b', label: '(02)参加者名フリガナ *' }),
@@ -1037,7 +1037,7 @@ describe('classifyField: Japanese labels', () => {
   const negatives: Parameters<typeof makeMeta>[0][] = [
     { label: '件名' }, { label: '題名' }, { label: '商品名' }, { label: '品名' },
     { label: '店名' }, { label: '国名' }, { label: 'ユーザー名' }, { label: 'お届け先名' },
-    // 会社名は PBI-119 で company に分類されるため negatives から外れ、
+    // 会社名は company に分類されるため negatives から外れ、
     // 単独の部署名は T2 で companyDepartment に分類されるため negatives から
     // 外れる（T2 の positive が所有する）。
     { label: 'ご担当者名' }, { label: '備考' },
@@ -1074,7 +1074,7 @@ describe('classifyField: gender', () => {
   it.each([
     { name: 'essex' }, { name: 'essex_county' }, { label: 'Essex' },
     { label: 'Essex address' }, { name: 'sussex' }, { nearby: 'Essex' },
-  ] as Parameters<typeof makeMeta>[0][])('does not misread %j as gender (PBI-20 word boundary)', (p) => {
+  ] as Parameters<typeof makeMeta>[0][])('does not misread %j as gender (word boundary)', (p) => {
     expect(cat(p)).not.toBe('gender');
   });
 
@@ -1083,7 +1083,7 @@ describe('classifyField: gender', () => {
     [{ name: 'sex' }, 'gender'],
     [{ label: 'Sex' }, 'gender'],
     [{ label: 'gender' }, 'gender'],
-  ] as [Parameters<typeof makeMeta>[0], string][])('keeps %j as %s (PBI-20 standalone)', (p, expected) => {
+  ] as [Parameters<typeof makeMeta>[0], string][])('keeps %j as %s (standalone)', (p, expected) => {
     expect(cat(p)).toBe(expected);
   });
 });
@@ -1267,11 +1267,11 @@ describe('classifyField: bounded input after scan cap', () => {
   });
 });
 
-// PBI-212: 英語フォームの語彙。教育機関名欄（Institution/Institute）は school 前処理の
+// 英語フォームの語彙。教育機関名欄（Institution/Institute）は school 前処理の
 // 語彙で先に判定し、氏名（FULL_NAME の name 語）に拾わせない。website 欄（School Website）は
 // 学校名欄より先に判定して分類から外す（URL を入れたい欄に学校名が入る誤補完より不注入が
-// 安全。PBI-208 実装記録の誤解釈候補）。fixture 先行: 先に失敗させてから語彙を足す。
-describe('classifyField: English form vocabulary (PBI-212)', () => {
+// 安全。実装記録に残った誤解釈候補）。fixture 先行: 先に失敗させてから語彙を足す。
+describe('classifyField: English form vocabulary', () => {
   it('classifies the English institution label as school, not fullName', () => {
     // gis-intl-admission.html:82-83 の [15] 欄（name="name-institution"）。
     expect(cat({

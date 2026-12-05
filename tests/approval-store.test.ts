@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { parseApprovals } from '../src/approval-store';
 
-describe('parseApprovals (PBI-128)', () => {
+describe('parseApprovals', () => {
   it('reads valid records and drops non-string junk', () => {
     expect(parseApprovals({
       'e.com': {
@@ -62,9 +62,9 @@ describe('parseApprovals (PBI-128)', () => {
     expect(parseApprovals(['array'])).toEqual({});
   });
 
-  // PBI-153: a failed write must surface as a typed error the caller can
+  // a failed write must surface as a typed error the caller can
   // identify, not a raw chrome.storage rejection.
-  describe('upsertApproval write failure (PBI-153)', () => {
+  describe('upsertApproval write failure', () => {
     it('reports a failed write as a typed error, not a raw rejection', async () => {
       globalThis.chrome = {
         storage: {

@@ -1,4 +1,4 @@
-// PBI-44: text→category入口seamの段階別契約を一箇所で検証する。
+// text→category入口seamの段階別契約を一箇所で検証する。
 // - seamの段階順序（norm→DISPATCH→sources→resolveKana→refine→englishPage）が
 //   一箇所で読める。
 // - seam経由の分類が束ね前（classifyAllのルール経路）と同一になる
@@ -36,7 +36,7 @@ const MIXED: FieldMeta[] = [
   makeMeta({ id: 'u1', label: '備考' }),
 ];
 
-describe('PBI-44 pipeline entry seam', () => {
+describe('pipeline entry seam', () => {
   it('exposes the stage contract in one place, in call order', () => {
     expect(TEXT_TO_CATEGORY_STAGES.map((s) => s.name)).toEqual([
       'normalize', 'dispatch', 'sources', 'resolveKana', 'refine', 'englishPage',

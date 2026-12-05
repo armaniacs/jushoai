@@ -24,7 +24,7 @@ function depsWith(overrides: Partial<ExclusionRegisterDeps> = {}): ExclusionRegi
 }
 
 describe('registerExclusionChoice', () => {
-  it('成功すると登録済みエントリを伴う成功表示に切り替える (PBI-244)', async () => {
+  it('成功すると登録済みエントリを伴う成功表示に切り替える', async () => {
     const deps = depsWith();
     await registerExclusionChoice('exact', deps);
     expect(deps.saveExcluded).toHaveBeenCalledWith(['https://example.com/form']);

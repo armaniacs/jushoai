@@ -71,7 +71,7 @@ describe('planOneField', () => {
   });
 
   it('plans the same kana attribution and value as the full preview for a kana field', async () => {
-    // PBI-150: label「フリガナ」は kana-blind 契約で classifyField が 'fullName'
+    // label「フリガナ」は kana-blind 契約で classifyField が 'fullName'
     // を返す。kana 帰属は resolveKana が持つため、入口がパイプラインを迂回すると
     // 漢字氏名が plan になり、フルプレビューと同じ欄で異なる値が注入される。
     const profile = {

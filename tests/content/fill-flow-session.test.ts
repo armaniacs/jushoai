@@ -47,7 +47,8 @@ const fullSummary = (filled: number, unapplied: number): FillSummary => ({
   total: filled + unapplied,
   byResult: {
     filled, 'skipped-status': 0, 'missing-target': 0, detached: 0,
-    'already-filled': 0, 'no-option': 0, 'cascade-wait': 0, 'cascade-timeout': 0, error: 0,
+    'already-filled': 0, 'no-option': 0, 'cascade-wait': 0, 'cascade-timeout': 0,
+    'cascade-mismatch': 0, error: 0,
   },
 });
 
@@ -104,13 +105,13 @@ describe('fill flow: start and replan', () => {
     if (!started.excluded) expect(started.rows.length).toBeGreaterThan(0);
   });
 
-  it('prefers the per-site assignment over the last-used selection (PBI-141)', async () => {
+  it('prefers the per-site assignment over the last-used selection', async () => {
     const { session } = setup({ lastProfileId: 'p2', assignedProfileId: 'p1' });
     await session.start();
     expect(session.selectedProfileId).toBe('p1');
   });
 
-  it('falls back to the last-used selection when the assigned profile is gone (PBI-141)', async () => {
+  it('falls back to the last-used selection when the assigned profile is gone', async () => {
     const { session } = setup({ lastProfileId: 'p2', assignedProfileId: 'gone' });
     await session.start();
     expect(session.selectedProfileId).toBe('p2');
@@ -231,7 +232,7 @@ describe('fill flow: apply', () => {
   });
 });
 
-describe('fill flow: aggregated apply ordering (PBI-45)', () => {
+describe('fill flow: aggregated apply ordering', () => {
   it('runs consent→inject→persist→feedback in one flow-owned order', async () => {
     const order: string[] = [];
     const ms = metas();
@@ -327,7 +328,7 @@ describe('fill flow: aggregated apply ordering (PBI-45)', () => {
 });
 
 // レビュー指摘: apply の承認（approvedAbbrevs）が全テストで未テストだった。
-describe('fill flow: apply approval seam (PBI-122 review #9)', () => {
+describe('fill flow: apply approval seam', () => {
   const buildingAddress: Address = {
     ...EMPTY_ADDRESS, id: 'a1', label: '自宅', zip: '1000001',
     prefecture: '東京都', city: '千代田区', street: '千代田1-1',
@@ -396,7 +397,7 @@ describe('fill flow: apply approval seam (PBI-122 review #9)', () => {
   });
 });
 
-describe('undoLast (PBI-132)', () => {
+describe('undoLast', () => {
   const undoEntry = (fieldId: string, value: string, snapshot: string, restoreEmpty = vi.fn()): UndoEntry => ({
     fieldId, value, snapshot: () => snapshot, restoreEmpty,
   });

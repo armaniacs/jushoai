@@ -112,12 +112,12 @@ export function runFillFlow(adapter: BrowserAdapter, label: string): void {
   });
 }
 
-// Keyboard-only end to end (PBI-285): the whole flow without a single click.
+// Keyboard-only end to end: the whole flow without a single click.
 // Tab reaches the banner from the page, Enter opens the preview, Tab moves
 // inside the trapped panel and back, Enter applies, Tab wraps through the
 // result actions to 元に戻す, and Escape closes the confirmation.
 export function runKeyboardOnlyFlow(adapter: BrowserAdapter, label: string): void {
-  describe(`${label}: keyboard-only flow (PBI-285)`, () => {
+  describe(`${label}: keyboard-only flow`, () => {
     it('tabs to the banner, applies through the preview, and undoes from the result', async () => {
       const { driver, pages } = adapter;
       await driver.get(`${pages.origin}/split-form.html`);
@@ -179,7 +179,7 @@ export function runKeyboardOnlyFlow(adapter: BrowserAdapter, label: string): voi
 }
 
 export function runPartialNoticeFlow(adapter: BrowserAdapter, label: string): void {
-  describe(`${label}: partial fill notice (PBI-82, PBI-55)`, () => {
+  describe(`${label}: partial fill notice`, () => {
     it('guards unfillable fields and keeps the result with a report button', async () => {
       const { driver, pages } = adapter;
       await driver.get(`${pages.origin}/partial-notice.html`);
@@ -189,7 +189,7 @@ export function runPartialNoticeFlow(adapter: BrowserAdapter, label: string): vo
       expect(await valueOf(driver, 'ln')).toBe('佐藤');
       expect(await valueOf(driver, 'fn')).toBe('');
       expect(await valueOf(driver, 'em')).toBe('taro@example.com');
-      // PBI-55 + PBI-60: the report click must reach the content-script
+      // The report click must reach the content-script
       // handler. window.open cannot be stubbed from the page world (content
       // scripts run isolated), so the click-through is proven by the tab it
       // opens: the new tab carries the prefilled issue URL, then it is closed
@@ -239,7 +239,7 @@ export function runPartialNoticeFlow(adapter: BrowserAdapter, label: string): vo
 }
 
 export function runFillOneKana(adapter: BrowserAdapter, label: string): void {
-  describe(`${label}: fill-one kana (PBI-150)`, () => {
+  describe(`${label}: fill-one kana`, () => {
     it('fills the kana value through Alt+J with the heading-first confirm dialog', async () => {
       const { driver, pages } = adapter;
       await driver.get(`${pages.origin}/single-field-form.html`);
@@ -256,7 +256,7 @@ export function runFillOneKana(adapter: BrowserAdapter, label: string): void {
       expect(tags[tags.length - 1]).toBe('div.actions');
       await clickApplyButton(driver);
       // The full-name join follows the fixture placeholder's separator
-      // (detectNameSeparator): "ヤマダ" + 全角スペース + "タロウ" here. The PBI-150 point is that a
+      // (detectNameSeparator): "ヤマダ" + 全角スペース + "タロウ" here. The point is that a
       // kana value lands in the kana field, never the kanji name.
       expect(await furigana.getAttribute('value')).toBe('ヤマダ　タロウ');
     });
@@ -264,7 +264,7 @@ export function runFillOneKana(adapter: BrowserAdapter, label: string): void {
 }
 
 export function runPartialBannerPersistence(adapter: BrowserAdapter, label: string): void {
-  describe(`${label}: partial banner persistence (PBI-152)`, () => {
+  describe(`${label}: partial banner persistence`, () => {
     it('keeps the partial notice instead of rewriting it after seconds', async () => {
       const { driver, pages } = adapter;
       await driver.get(`${pages.origin}/split-form.html`);
@@ -309,7 +309,7 @@ export function runSettingsPage(
       expect(values).toContain('gemini');
     });
 
-    // PBI-168: the nav shows the saved counts next to each label. This runs
+    // the nav shows the saved counts next to each label. This runs
     // before runExcludedPages, so the learning stores are still empty here.
     it('shows the saved counts in the nav', async () => {
       await adapter.seed(PROFILE_DATA);
@@ -362,7 +362,7 @@ export function runExcludedPages(adapter: BrowserAdapter, label: string): void {
 }
 
 export function runButtonPlacement(adapter: BrowserAdapter, label: string): void {
-  describe(`${label}: button placement (PBI-161)`, () => {
+  describe(`${label}: button placement`, () => {
     it('places the banner where it covers no input field on a dense two-column form', async () => {
       const { driver, pages } = adapter;
       // The reported bug: anchored right of the 姓 column, the banner covered the
@@ -383,7 +383,7 @@ export function runButtonPlacement(adapter: BrowserAdapter, label: string): void
 export function runBannerDrag(
   adapter: BrowserAdapter, label: string, includeTouchPointer: boolean,
 ): void {
-  describe(`${label}: banner drag (PBI-163)`, () => {
+  describe(`${label}: banner drag`, () => {
     it('moves the banner by dragging and keeps the manual position on scroll', async () => {
       const { driver, pages } = adapter;
       await driver.get(`${pages.origin}/split-form.html`);
@@ -446,7 +446,7 @@ export function runBannerDrag(
 }
 
 export function runTranslucentBanner(adapter: BrowserAdapter, label: string): void {
-  describe(`${label}: translucent banner (PBI-162)`, () => {
+  describe(`${label}: translucent banner`, () => {
     it('renders the banner background translucent so covered fields stay readable', async () => {
       const { driver, pages } = adapter;
       await driver.get(`${pages.origin}/split-form.html`);
@@ -477,7 +477,7 @@ export function runTranslucentBanner(adapter: BrowserAdapter, label: string): vo
 // block sets --jushoai-banner-bg rgba(28, 45, 100, 0.9) with the
 // theme-invariant white text (--jushoai-banner-fg #fff).
 export function runDarkColorScheme(adapter: BrowserAdapter, label: string): void {
-  describe(`${label}: dark color scheme (PBI-209)`, () => {
+  describe(`${label}: dark color scheme`, () => {
     it('renders the preview panel with the dark tokens and AA contrast', async () => {
       const { driver, pages } = adapter;
       await driver.get(`${pages.origin}/split-form.html`);
@@ -528,13 +528,13 @@ export function runDarkColorScheme(adapter: BrowserAdapter, label: string): void
   });
 }
 
-// Options save split and trial (PBI-161/162/163): the settings page is light
+// Options save split and trial: the settings page is light
 // DOM, so buttons and notices are reachable with plain selectors through the
 // harness dictionary. Save buttons exist on both pages with the same label, so
 // every xpath is scoped to its section (the hidden page's button is not
 // interactable).
 export function runOptionsSaveSplit(adapter: BrowserAdapter, label: string): void {
-  describe(`${label}: options save split (PBI-161)`, () => {
+  describe(`${label}: options save split`, () => {
     it('saves a profile alone without address errors', async () => {
       // The reported bug: saving with only a profile showed address errors
       // from the invisible address section.
@@ -550,7 +550,7 @@ export function runOptionsSaveSplit(adapter: BrowserAdapter, label: string): voi
 }
 
 export function runOptionsTrialInput(adapter: BrowserAdapter, label: string): void {
-  describe(`${label}: options trial input (PBI-162/163/166)`, () => {
+  describe(`${label}: options trial input`, () => {
     it('registers on one trial press without a manual save', async () => {
       await adapter.seed({ profiles: [], addresses: [] });
       await adapter.withOptionsPage('#profiles', async () => {
@@ -623,7 +623,7 @@ export function runOptionsTrialInput(adapter: BrowserAdapter, label: string): vo
 }
 
 export function runFloatNotice(adapter: BrowserAdapter, label: string): void {
-  describe(`${label}: float notice behavior (PBI-165)`, () => {
+  describe(`${label}: float notice behavior`, () => {
     it('auto-dismisses the success toast', async () => {
       await adapter.seed(PROFILE_DATA);
       await adapter.withOptionsPage('#profiles', async () => {
@@ -671,7 +671,7 @@ export function runFloatNotice(adapter: BrowserAdapter, label: string): void {
 }
 
 export function runOptionsZeroCountTrial(adapter: BrowserAdapter, label: string): void {
-  describe(`${label}: options zero-count error trial (PBI-167)`, () => {
+  describe(`${label}: options zero-count error trial`, () => {
     it('offers a trial address from the empty-address error', async () => {
       await adapter.seed({ profiles: PROFILE_DATA.profiles, addresses: [] });
       await adapter.withOptionsPage('#addresses', async () => {
@@ -689,7 +689,7 @@ export function runOptionsZeroCountTrial(adapter: BrowserAdapter, label: string)
 }
 
 export function runOptionsPerSideGuide(adapter: BrowserAdapter, label: string): void {
-  describe(`${label}: options per-side guide (PBI-167)`, () => {
+  describe(`${label}: options per-side guide`, () => {
     it('offers a trial address when only the address is missing', async () => {
       await adapter.seed({ profiles: PROFILE_DATA.profiles, addresses: [] });
       await adapter.withOptionsPage('#profiles', async () => {

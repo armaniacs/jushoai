@@ -137,7 +137,7 @@ describe('mountButton', () => {
     expect(onBadgeClick).toHaveBeenCalledWith({ status: 'downloadable', provider: 'built-in' });
   });
 
-  describe('isTrusted guard (PBI-02)', () => {
+  describe('isTrusted guard', () => {
     it('starts the analyze flow on a trusted button click', () => {
       const { onClick, fireButton } = mount();
       fireButton(true);
@@ -163,7 +163,7 @@ describe('mountButton', () => {
     });
   });
 
-  describe('error announcement (PBI-83)', () => {
+  describe('error announcement', () => {
     it('announces a consent-gate failure reason politely without changing the wording', () => {
       const { handle, badge } = mount();
       handle.setStatus({ status: 'available', provider: 'built-in' });
@@ -220,7 +220,7 @@ describe('mountButton', () => {
     });
   });
 
-  describe('banner kind (PBI-152)', () => {
+  describe('banner kind', () => {
     it('keeps a partial banner after 4s without depending on the wording', () => {
       vi.useFakeTimers();
       const { handle, badge } = mount();
@@ -283,14 +283,14 @@ describe('mountButton', () => {
     });
   });
 
-  describe('translucent banner (PBI-162)', () => {
+  describe('translucent banner', () => {
     it('keeps the banner background translucent with opaque text and badge', () => {
       const { css } = mount();
       // Background only: the banner lets a still-covered field show through.
       // 0.9 keeps the page visible while the blended background over a white
       // form measures 5.0:1 against the white text (WCAG AA). The color rides
-      // the --jushoai-banner-bg token (PBI-209); its light default keeps the
-      // PBI-162 value, so the light banner is unchanged.
+      // the --jushoai-banner-bg token; its light default keeps the
+      // translucent value, so the light banner is unchanged.
       expect(css()).toMatch(/\.wrap \{[^}]*background: var\(--jushoai-banner-bg\)/);
       expect(css()).toMatch(/--jushoai-banner-bg: rgba\(36, 87, 214, 0\.9\)/);
       // The text color rides its token too (theme-invariant, no dark entry).
@@ -313,10 +313,10 @@ describe('mountButton', () => {
     });
   });
 
-  describe('dark banner tokens (PBI-209)', () => {
+  describe('dark banner tokens', () => {
     it('declares the banner tokens on :host with the light defaults and a dark override', () => {
       const { css } = mount();
-      // Light defaults keep the PBI-162 banner colors: light OS is unchanged.
+      // Light defaults keep the translucent banner colors: light OS is unchanged.
       expect(css()).toMatch(/:host \{[^}]*--jushoai-banner-bg: rgba\(36, 87, 214, 0\.9\)/);
       expect(css()).toMatch(/:host \{[^}]*--jushoai-banner-bg-active: #1c46b3;/);
       // The banner has its own shadow root (no OVERLAY_CSS), so the dark
@@ -419,7 +419,7 @@ describe('mountButton', () => {
       expect(host.style.top).toBe('42px');
     });
 
-    it('keeps the last position when every placement would cover a field (PBI-161)', () => {
+    it('keeps the last position when every placement would cover a field', () => {
       vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(1000);
       vi.spyOn(window, 'scrollX', 'get').mockReturnValue(0);
       vi.spyOn(window, 'scrollY', 'get').mockReturnValue(0);
@@ -437,7 +437,7 @@ describe('mountButton', () => {
       expect(host.style.top).toBe(`${100 + (24 - 32) / 2}px`);
     });
 
-    it('converts cached document rects to viewport space before avoiding (PBI-161)', () => {
+    it('converts cached document rects to viewport space before avoiding', () => {
       vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(1000);
       vi.spyOn(window, 'scrollX', 'get').mockReturnValue(0);
       vi.spyOn(window, 'scrollY', 'get').mockReturnValue(300);
@@ -456,7 +456,7 @@ describe('mountButton', () => {
     });
   });
 
-  describe('drag (PBI-163)', () => {
+  describe('drag', () => {
     function rect(top: number, left: number, right: number, bottom: number) {
       return { top, left, right, bottom, width: right - left, height: bottom - top, x: left, y: top, toJSON() {} } as DOMRect;
     }

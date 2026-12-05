@@ -1,4 +1,4 @@
-// PBI-224: サイト内検索窓の除外。label空 × name in {q, query, keyword, kw, s}
+// サイト内検索窓の除外。label空 × name in {q, query, keyword, kw, s}
 // × text/search の欄は送付対象外（confident unknown）かつ fill 対象外にする。
 // 派生名（companyEmail 等）は完全一致リストのため除外しない。
 import { describe, it, expect } from 'vitest';
@@ -10,7 +10,7 @@ import { makeMeta } from '../helpers';
 
 const SEARCH_NAMES = ['q', 'query', 'keyword', 'kw', 's'];
 
-describe('search-box exclusion (PBI-224)', () => {
+describe('search-box exclusion', () => {
   it.each(SEARCH_NAMES)('labels name=%s as confident unknown (no LLM send, no fill)', (name) => {
     for (const type of ['text', 'search']) {
       const meta = makeMeta({ id: `f-${name}-${type}`, name, type });
@@ -31,9 +31,9 @@ describe('search-box exclusion (PBI-224)', () => {
     expect(plan).toEqual([]);
   });
 
-  // PBI-229 で更新：companyEmail は email ゲートが拾うため email になる。
+  // companyEmail は email ゲートが拾うため email になる。
   // 検索窓除外の対象でないこと（本テストの意図）は不変。
-  it('does not exclude derived names such as companyEmail (email since PBI-229)', () => {
+  it('does not exclude derived names such as companyEmail (read as email)', () => {
     expect(classifyField(makeMeta({ name: 'companyEmail' }))).toMatchObject({
       category: 'email',
       source: 'rule',
@@ -41,7 +41,7 @@ describe('search-box exclusion (PBI-224)', () => {
   });
 
   it('does not exclude a labeled search box', () => {
-    // ラベル付きは対象外（従来どおり。PBI-224の適用範囲外）。
+    // ラベル付きは対象外（従来どおり）。
     expect(classifyField(makeMeta({ name: 's', type: 'search', label: 'サイト内検索' }))).toBeNull();
   });
 

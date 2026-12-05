@@ -29,6 +29,9 @@ export interface PreviewBindInput {
   // a matching per-site approval record shortens the preview to the
   // changed rows; the record save runs after a successful apply.
   approval?: ApprovalRecord | null;
+  // 適用成功後にフローティングチップを出す入口。undo 履歴がある適用のあとに
+  // 呼ぶ (パネルの undo 行と同じ履歴を消費する追加の入口)。
+  showUndoChip?(): void;
   // Post-apply writes (recordApproval/recordAssignment/onApplied) ride the
   // FillFlow transaction; this view only shortens rows via approval.
 }
@@ -172,6 +175,9 @@ export function bindPreview(input: PreviewBindInput): PreviewHandle {
             // reachable right after the injection. The banner above still fires
             // for true runtime failures independently of this view.
             const undoCount = session.undoCount;
+            // 適用成功後、フローティングチップも undo の入口として出す
+            // (パネルの undo 行と同じ履歴。パネルが閉じられても入口が残る)。
+            if (undoCount > 0) input.showUndoChip?.();
             if (result.summary.filled < result.summary.total || undoCount > 0) {
               const ctx = input.feedbackContext();
               const onReport = () => {

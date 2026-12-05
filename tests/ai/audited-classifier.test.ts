@@ -11,7 +11,7 @@ const emptyTrace = (): AttemptTrace => ({ status: null, retried: false, request:
 
 function traced(trace: Partial<AttemptTrace> = {}, map = new Map(), error?: unknown): TracedClassifier {
   return {
-    // PBI-42: fakes speak the unified seam too — the reason mirrors the error.
+    // fakes speak the unified seam too — the reason mirrors the error.
     attempt: async () => ({
       map,
       failureReason: error === undefined ? null : 'network',

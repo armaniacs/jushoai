@@ -11,7 +11,7 @@ const type = (root: ShadowRoot, index: number, value: string): void => {
   boxes[index]!.dispatchEvent(new Event('input', { bubbles: true }));
 };
 
-describe('confirmGuest (PBI-144)', () => {
+describe('confirmGuest', () => {
   it('keeps the use button disabled while every field is empty', () => {
     const sh = attachOpenShadow();
     const pending = confirmGuest();
@@ -25,7 +25,7 @@ describe('confirmGuest (PBI-144)', () => {
     return pending.then((d) => expect(d).toMatchObject({ profile: { lastName: '山田' } }));
   });
 
-  // Escape → null is verified once in confirm-dialog.test.ts (PBI-155).
+  // Escape → null is verified once in confirm-dialog.test.ts.
   it('resolves null on 使わない', async () => {
     const first = attachOpenShadow();
     const cancelPending = confirmGuest();
@@ -57,11 +57,11 @@ describe('confirmGuest (PBI-144)', () => {
   });
 });
 
-// PBI-158: the guest panel is the field catalog's guest subset and nothing
+// the guest panel is the field catalog's guest subset and nothing
 // else. Keys are not rendered, so the pin walks the label/placeholder/type
 // sequence: membership, order, and the base (non-options-note) wording all
 // come from the catalog, so a one-sided edit in the panel fails here.
-describe('confirmGuest vs the field catalog (PBI-158)', () => {
+describe('confirmGuest vs the field catalog', () => {
   it('renders exactly the catalog guest subset in order', async () => {
     const sh = attachOpenShadow();
     const pending = confirmGuest();

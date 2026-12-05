@@ -29,10 +29,10 @@ Scenario: 再分析中の select 変更でも記録はずれない
 ```
 
 ## 受け入れ基準
-- [ ] 適用トランザクションの待ち (applying) と再分析 (busy) の間に select を変更しても、`recordApproval` / `recordCarryover` が記録する行が `injectPlan` に渡した plan と同じ時点の行である
-- [ ] 方針は「select を無効化する」か「トランザクション開始時に承認行をスナップショットする」のどちらかとし、選んだ理由を実装記録に残す (両方の長所短所は実装者向け注記に記載済み)
-- [ ] 待ちがなく再分析もない通常操作の挙動は不変
-- [ ] `make check` 緑・`make eval` 3 passed (分類 pin 不変)
+- [x] 適用トランザクションの待ち (applying) と再分析 (busy) の間に select を変更しても、`recordApproval` / `recordCarryover` が記録する行が `injectPlan` に渡した plan と同じ時点の行である
+- [x] 方針は「select を無効化する」か「トランザクション開始時に承認行をスナップショットする」のどちらかとし、選んだ理由を実装記録に残す (両方の長所短所は実装者向け注記に記載済み)
+- [x] 待ちがなく再分析もない通常操作の挙動は不変
+- [x] `make check` 緑・`make eval` 3 passed (分類 pin 不変)
 
 ## テスト戦略
 - E2E: なし (samples の adachi fixture で連動待ち中の select 操作を手動確認)
@@ -72,10 +72,18 @@ PR #55 の修正報告 (ローカル `.superpowers/sdd/s12-fix-report.md` §5、
 - コードコメントにタスク ID (PBI 番号等) を書かない (リポジトリ規約)
 
 ## Definition of Done
-- [ ] 全BDDシナリオが自動テストとして実装されパスする
-- [ ] コードレビュー完了（GitHub PR での approve を必須とする）
-- [ ] 方針 (案 A / 案 B) の決定と理由が実装記録に残っている
-- [ ] ドキュメント更新済み（CHANGELOG の Fixed 節に要否を判断。ユーザーから見える挙動が変わる場合のみ記載）
+- [x] 全BDDシナリオが自動テストとして実装されパスする
+- [ ] コードレビュー完了（GitHub PR での approve を必須とする）→ タスクレビュー (spec ✅ / 品質 Approved) とブランチ全体レビュー (Ready to merge) は緑。PR #57 の approve で閉じる
+- [x] 方針 (案 A / 案 B) の決定と理由が実装記録に残っている（案 A。下記実装記録）
+- [x] ドキュメント更新済み（CHANGELOG [Unreleased] の Fixed 節に記載）
+
+## 実装記録 (2026-12-05)
+
+- 方針: 案 A (select を busy / applying のロックへ追加)。`syncButtons` でボタンと同じ式に選択欄の disabled を乗せる最小差分 + CSS。案 B (承認行スナップショット) は「表示と注入の乖離が利用者に見えたまま残る」ため却下。実装コミット be86e18
+- テスト: `tests/entrypoints/preview-bind.test.ts` に手動解決 promise で待ちを作り、待ち中の select 変更が `recordApproval` / `recordCarryover` に波及しないことを主張する統合テストと、`tests/ui/preview.test.ts` の lock セット検証を追加 (Red → Green 確認済み)
+- S1+S2 修正のロック前提 (teardown ガード・解放タイミング) は未変更。タスクレビューで解放経路 3 つすべての選択欄再有効化を確認
+- 実装中に発見したスコープ外の課題 (フォローアップ候補として台帳に記録): 再分析の busy ロックが onReanalyze が promise を返さないためにクリック直後のマイクロタスクで解放される潜在不具合 / 待ちの間に行内「直す」ボタンと候補 checkbox が有効のまま
+- 詳細な実装記録はローカル `.superpowers/sdd/pbi-293-report.md` (git 管理外)
 
 ## 出どころ
 - PR #55 全体再レビューの S1+S2 修正 (コミット 1548898・台帳注記 92455c6) のレビュー逸脱記録「selects-interactive-mid-apply gap is pre-existing (window created by 270 base)」

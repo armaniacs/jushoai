@@ -8,7 +8,7 @@ import {
   TRANSFER_STATUS_TIMEOUT_MS,
 } from '../../src/llm/transfer-contract';
 
-describe('transfer contract values (PBI-43)', () => {
+describe('transfer contract values', () => {
   it('owns the agreed numbers in one place', () => {
     expect(TRANSFER_TOTAL_CAP).toBe(60);
     expect(TRANSFER_BACKSTOP_CAP).toBe(30);

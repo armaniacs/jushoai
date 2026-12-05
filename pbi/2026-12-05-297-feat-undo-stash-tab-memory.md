@@ -32,12 +32,12 @@ Scenario: undo できない行は正直に報告する
 ```
 
 ## 受け入れ基準
-- [ ] undo 履歴 (UndoEntry) が content script メモリに加えてタブメモリへ退避され、content script 再起動後に復元される
-- [ ] undo の入口がパネル表示に依存しない (案 C の趣旨: 可到性をパネル存続から切る)
-- [ ] 永続化 (storage) には置かない (AGENTS.md の「undo は送信・永続化なし」の前提を維持。タブメモリはタブのセッション範囲)
-- [ ] tab-scope 規約 (snapshot の扱い・consumeGuest 等の既存約束) を破らない
-- [ ] undo 履歴の上限は現行メモリ版と同一
-- [ ] `make check` 緑・`make eval` 3 passed
+- [x] undo 履歴 (UndoEntry) が content script メモリに加えてタブメモリへ退避され、content script 再起動後に復元される
+- [x] undo の入口がパネル表示に依存しない (案 C の趣旨: 可到性をパネル存続から切る)
+- [x] 永続化 (storage) には置かない (AGENTS.md の「undo は送信・永続化なし」の前提を維持。タブメモリはタブのセッション範囲)
+- [x] tab-scope 規約 (snapshot の扱い・consumeGuest 等の既存約束) を破らない
+- [x] undo 履歴の上限は現行メモリ版と同一
+- [x] `make check` 緑・`make eval` 3 passed
 
 ## テスト戦略
 - E2E: なし (samples で再読み込み後の undo を手動確認)
@@ -81,10 +81,19 @@ PBI-270 の台帳注記 (コミット 92455c6) と現行コードによる現状
 - コードコメントにタスク ID (PBI 番号等) を書かない (リポジトリ規約)
 
 ## Definition of Done
-- [ ] 全BDDシナリオが自動テストとして実装されパスする
-- [ ] コードレビュー完了（GitHub PR での approve を必須とする）
-- [ ] undo 入口の製品判断 (設計論点 1) がユーザー確認済みで、実装記録に判断と理由が残っている
-- [ ] ドキュメント更新済み（AGENTS.md の undo 記載 (メモリだけ置き) が現状に整合するよう更新。CHANGELOG の Added / Fixed 判断も含む）
+- [x] 全BDDシナリオが自動テストとして実装されパスする
+- [ ] コードレビュー完了（GitHub PR での approve を必須とする）→ タスクレビュー (spec ✅ / 品質 Approved) とブランチ全体レビュー (Ready to merge) は緑。PR #57 の approve で閉じる
+- [x] undo 入口の製品判断 (設計論点 1) がユーザー確認済みで、実装記録に判断と理由が残っている（フローティングチップ。2026-12-05 にユーザー確定。下記実装記録）
+- [x] ドキュメント更新済み（AGENTS.md の undo 記載を現行実装に更新。CHANGELOG [Unreleased] には Added として記載）
+
+## 実装記録 (2026-12-05)
+
+- 退避先: ブリーフの「タブメモリ」を content script 内の tabScopeMemory と読むと content script 再起動で一緒に消えるため、**背景の揮発メモリ** (`src/undo-stash-store.ts`) への退避とした。タブ単位 (sender.tab.id)・host フィルタと拡張自身からの要求のみ受付・chrome.storage 不使用・ネットワーク不使用・タブ閉じで破棄。背景の休止で消える best-effort は限界として実装記録に明記。tab-scope.ts が規約の所有者のまま backing を注入する構成。AGENTS.md の undo 文を現行実装へ更新済み (実装コミット f8bceba)
+- 退避は値コピー (欄の署名 + 注入値の 2 キーのみ・追加キーを拒否する parser)。署名のない欄は退避から外す。上限は現行メモリ版と同一 (現行は lastUndo の置換 semantics で実質直近 1 履歴。新実装も同じ置換 semantics)
+- undo 入口: フローティングチップ (右下・閉じた Shadow DOM・自動消去 60 秒・結果表示 8 秒。ユーザー確定の製品判断)。適用成功後 (undoCount > 0 のとき・既存 undo 行と同一条件) と再起動後の復元後の 2 入口が同じ one-shot 履歴を消費。パネルの undo 行は現行どおり
+- 消えた欄は「取り消せない」と件数報告、追記欄は snapshot 不一致で触らない (既存規約どおり)。undoCount の所有整理は行わず、表示条件の共通化に留めた (既存条件と同一のため)
+- 最終レビューで host なし peek を既定拒否へ強化 (到達経路のない防御・8ecb527)
+- 詳細な実装記録はローカル `.superpowers/sdd/pbi-297-report.md` (git 管理外)
 
 ## 出どころ
 - PBI-270 全体再レビュー後修正 (コミット 1548898・台帳注記 92455c6) の記録「undo の履歴はこのパネルからしか届かない。履歴をタブメモリへ退避する案は後続作業として残し、本修正では実装しない」(S1+S2 修正時のコントローラ裁定で案 C として退避されたもの)

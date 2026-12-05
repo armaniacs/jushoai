@@ -9,7 +9,7 @@ import type { FillBundle, FillFlowEnv } from '../../src/content/fill-flow';
 import { createFillFlow } from '../../src/content/fill-flow';
 import { makeMeta } from '../helpers';
 
-// PBI-178: fake-env table tests for the FillFlow transaction. The order and
+// fake-env table tests for the FillFlow transaction. The order and
 // conditions (consent→inject→persist→carryover→feedback→banner＋承認/割当/guest
 // 後処理) are pinned here so a reorder fails the suite, not a comment.
 const profile1: Profile = {
@@ -34,7 +34,8 @@ const fullSummary = (filled: number, unapplied: number): FillSummary => ({
   total: filled + unapplied,
   byResult: {
     filled, 'skipped-status': 0, 'missing-target': 0, detached: 0,
-    'already-filled': 0, 'no-option': 0, 'cascade-wait': 0, 'cascade-timeout': 0, error: 0,
+    'already-filled': 0, 'no-option': 0, 'cascade-wait': 0, 'cascade-timeout': 0,
+    'cascade-mismatch': 0, error: 0,
   },
 });
 
@@ -49,6 +50,7 @@ function setup(opts: {
   undo?: UndoEntry[];
 } = {}) {
   const order: string[] = [];
+  const stashed: { fieldKey: string; value: string }[][] = [];
   const ms: FieldMeta[] = baseItems().map((i) => i.meta);
   const env: FillFlowEnv = {
     classify: async (): Promise<SessionClassifyResult> => ({ items: baseItems(), failureReason: null }),
@@ -71,9 +73,11 @@ function setup(opts: {
     },
     isExcluded: () => false,
     recordCarryover: () => { order.push('recordCarryover'); },
+    stashUndo: (entries) => { order.push('stashUndo'); stashed.push([...entries]); },
     recordApproval: () => { order.push('recordApproval'); },
     recordAssignment: () => { order.push('recordAssignment'); },
     onApplied: () => { order.push('onApplied'); },
+    dropStashedUndo: () => { order.push('dropStashedUndo'); },
   };
   const bundle: FillBundle = {
     input: {
@@ -83,10 +87,10 @@ function setup(opts: {
     },
     env,
   };
-  return { flow: createFillFlow(bundle), env, order };
+  return { flow: createFillFlow(bundle), env, order, stashed };
 }
 
-describe('FillFlow transaction (PBI-178 fake-env table)', () => {
+describe('FillFlow transaction (fake-env table)', () => {
   it('consent拒否: 何も注入せず理由を返す', async () => {
     const { flow, order } = setup({ consent: false });
     const started = await flow.start();
@@ -117,7 +121,7 @@ describe('FillFlow transaction (PBI-178 fake-env table)', () => {
       display: { banner: { kind: 'partial', text: '一部のみ適用（1/2件）' } },
     });
     expect(order).toEqual([
-      'checkConsent', 'inject', 'persist', 'recordCarryover',
+      'checkConsent', 'inject', 'persist', 'recordCarryover', 'stashUndo',
       'feedbackContext', 'openUrl',
       'recordApproval', 'recordAssignment', 'onApplied',
     ]);
@@ -138,6 +142,91 @@ describe('FillFlow transaction (PBI-178 fake-env table)', () => {
     expect(restore).toHaveBeenCalledOnce();
     expect(flow.undoCount).toBe(0);
     expect(flow.undoLast()).toBeNull();
+  });
+
+  it('適用のあと、undo履歴の値コピー（署名と値）を退避口へ流す', async () => {
+    const ms: FieldMeta[] = [
+      makeMeta({ id: 'f-last', label: '氏名（姓）', name: 'last-name' }),
+      makeMeta({ id: 'f-first', label: '氏名（名）', htmlId: 'firstName' }),
+    ];
+    const stashedCapture: { fieldKey: string; value: string }[][] = [];
+    const undo: UndoEntry[] = [
+      { fieldId: 'f-last', value: '山田', snapshot: () => '山田', restoreEmpty: () => {} },
+      { fieldId: 'f-first', value: '太郎', snapshot: () => '太郎', restoreEmpty: () => {} },
+    ];
+    const env: FillFlowEnv = {
+      classify: async () => ({ items: baseItems(), failureReason: null }),
+      checkConsent: () => ({ ok: true as const }),
+      injectPlan: () => reportOf(fullSummary(2, 0), undo),
+      persistSelection: () => {},
+      openUrl: () => {},
+      feedbackContext: () => ({ pageHref: 'https://example.jp/form', provider: 'none', version: '0.0.0-test' }),
+      isExcluded: () => false,
+      stashUndo: (entries) => { stashedCapture.push([...entries]); },
+    };
+    const bundle: FillBundle = {
+      input: {
+        profiles: [profile1], addresses: [address1],
+        metas: ms, metasById: new Map(ms.map((m) => [m.id, m])),
+        englishPage: false, canReanalyze: true,
+      },
+      env,
+    };
+    const flow = createFillFlow(bundle);
+    await flow.start();
+    await flow.apply({ sendFeedback: false, panel });
+    expect(stashedCapture).toEqual([[
+      { fieldKey: 'last-name', value: '山田' },
+      { fieldKey: 'firstName', value: '太郎' },
+    ]]);
+  });
+
+  it('name/htmlIdの無い欄は退避に載せない（再起動後に再解決できない）', async () => {
+    const stashedCapture: { fieldKey: string; value: string }[][] = [];
+    const ms: FieldMeta[] = [
+      makeMeta({ id: 'f-last', label: '氏名（姓）', name: 'last-name' }),
+      makeMeta({ id: 'f-anon', label: '署名を持たない欄', name: '', htmlId: '' }),
+    ];
+    const undo: UndoEntry[] = [
+      { fieldId: 'f-last', value: '山田', snapshot: () => '山田', restoreEmpty: () => {} },
+      { fieldId: 'f-anon', value: 'x', snapshot: () => 'x', restoreEmpty: () => {} },
+    ];
+    const env: FillFlowEnv = {
+      classify: async () => ({ items: baseItems(), failureReason: null }),
+      checkConsent: () => ({ ok: true as const }),
+      injectPlan: () => reportOf(fullSummary(2, 0), undo),
+      persistSelection: () => {},
+      openUrl: () => {},
+      feedbackContext: () => ({ pageHref: 'https://example.jp/form', provider: 'none', version: '0.0.0-test' }),
+      isExcluded: () => false,
+      stashUndo: (entries) => { stashedCapture.push([...entries]); },
+    };
+    const bundle: FillBundle = {
+      input: {
+        profiles: [profile1], addresses: [address1],
+        metas: ms, metasById: new Map(ms.map((m) => [m.id, m])),
+        englishPage: false, canReanalyze: true,
+      },
+      env,
+    };
+    const flow = createFillFlow(bundle);
+    await flow.start();
+    await flow.apply({ sendFeedback: false, panel });
+    expect(stashedCapture).toEqual([[{ fieldKey: 'last-name', value: '山田' }]]);
+  });
+
+  it('undoの実行は退避も一緒に消費し、2回目のundoでは消費しない', async () => {
+    const undo: UndoEntry[] = [
+      { fieldId: 'f-last', value: '山田', snapshot: () => '山田', restoreEmpty: () => {} },
+    ];
+    const { flow, order } = setup({ undo });
+    await flow.start();
+    await flow.apply({ sendFeedback: false, panel });
+    expect(flow.undoLast()).not.toBeNull();
+    expect(order.filter((step) => step === 'dropStashedUndo')).toHaveLength(1);
+    // 2回目のundoは履歴なし: 退避ももう消さない。
+    expect(flow.undoLast()).toBeNull();
+    expect(order.filter((step) => step === 'dropStashedUndo')).toHaveLength(1);
   });
 });
 
@@ -247,5 +336,52 @@ describe('FillFlow role selection', () => {
     expect(recorded[0]).toEqual(replanned);
     expect(recorded[0]!.map((r) => r.display)).toEqual(['鈴木', '山田']);
     expect(recorded[0]![0]).toMatchObject({ role: 'child', profileId: 'p-child' });
+  });
+});
+
+describe('FillFlow profile selection', () => {
+  const profile2: Profile = {
+    ...EMPTY_PROFILE, id: 'p2', label: '会社', lastName: '鈴木', firstName: '次郎',
+  };
+
+  function captureSetup() {
+    const injected: PlanItem[][] = [];
+    const recorded: PreviewRow[][] = [];
+    const ms: FieldMeta[] = baseItems().map((i) => i.meta);
+    const env: FillFlowEnv = {
+      classify: async (): Promise<SessionClassifyResult> => ({ items: baseItems(), failureReason: null }),
+      checkConsent: () => ({ ok: true as const }),
+      injectPlan: (plan) => {
+        injected.push([...plan]);
+        return reportOf(fullSummary(2, 0));
+      },
+      persistSelection: () => {},
+      openUrl: () => {},
+      feedbackContext: () => ({ pageHref: 'https://example.jp/form', provider: 'none', version: '0.0.0-test' }),
+      isExcluded: () => false,
+      recordApproval: (rows) => { recorded.push(rows); },
+    };
+    const bundle: FillBundle = {
+      input: {
+        profiles: [profile1, profile2], addresses: [address1],
+        metas: ms, metasById: new Map(ms.map((m) => [m.id, m])),
+        englishPage: false, canReanalyze: false,
+      },
+      env,
+    };
+    return { flow: createFillFlow(bundle), injected, recorded };
+  }
+
+  it('通常の適用: select を変更してから適用すると変更後の plan を注入し、同じ行を記録する', async () => {
+    const { flow, injected, recorded } = captureSetup();
+    const started = await flow.start();
+    if (started.excluded) throw new Error('unexpected exclusion');
+    const replanned = flow.selectProfile('p2');
+    expect(replanned.map((r) => r.display)).toEqual(['鈴木', '次郎']);
+    await flow.apply({ sendFeedback: false, panel });
+    const byId = new Map(injected[0]!.map((p) => [p.fieldId, p]));
+    expect(byId.get('f-last')!.value).toBe('鈴木');
+    expect(recorded).toHaveLength(1);
+    expect(recorded[0]).toEqual(replanned);
   });
 });

@@ -1,8 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   DEFAULT_CASCADE_WAIT, fillPlan, fillPlanCascade, targetsFromControls, undoFill,
+  type FillTarget,
 } from '../../src/dom/fill-plan';
 import type { PlanItem } from '../../src/core/planner';
+import type { SelectOption } from '../../src/core/types';
 import { fillField } from '../../src/dom/fill';
 
 beforeEach(() => {
@@ -35,6 +37,29 @@ const targets = () => targetsFromControls(
 
 const byId = (plan: PlanItem[], report: Awaited<ReturnType<typeof fillPlanCascade>>) =>
   Object.fromEntries(plan.map((p) => [p.fieldId, report.byId.get(p.fieldId)]));
+
+// A select target whose option list the test rewrites in place: the live read
+// is counted, so the wait-start pins can show one read and no polling. The
+// fill is a recorder — the native-setter discipline is fill's own test's job.
+const scriptedSelect = (initial: SelectOption[]) => {
+  let current = initial;
+  const liveOptions = vi.fn(() => current);
+  const filled: string[] = [];
+  const target: FillTarget = {
+    get connected() { return true; },
+    get empty() { return filled.length === 0; },
+    liveOptions,
+    fill: (v) => { filled.push(v); },
+    snapshot: () => filled[filled.length - 1] ?? '',
+    restoreEmpty: () => { filled.length = 0; },
+  };
+  return {
+    target,
+    reads: () => liveOptions.mock.calls.length,
+    render: (next: SelectOption[]) => { current = next; },
+    value: () => filled[filled.length - 1] ?? '',
+  };
+};
 
 // A wait seam that simulates the page's ajax: the response lands between the
 // snapshot and the first poll, so the fake renders the options and resolves.
@@ -141,6 +166,42 @@ describe('fillPlanCascade', () => {
     expect((document.getElementById('child') as HTMLSelectElement).value).toBe('中央区');
   });
 
+  it('fails a child whose rendered options hold no expected one, reading once and never waiting', async () => {
+    const wait = vi.fn(async () => true);
+    // 待ち開始時点で子の選択肢が描画済みだが、期待値 (千代田区) はこの描画に
+    // 現れない。planner が計画時に warn-no-option に落とすのと同じ形なので、
+    // 待ちに意味はない。
+    const child = scriptedSelect([{ value: '', text: '選んでください' }, { value: '大阪市', text: '大阪市' }]);
+    const head = scriptedSelect([{ value: '', text: '選んでください' }, { value: '東京都', text: '東京都' }]);
+    const t = new Map([['head', head.target], ['child', child.target]]);
+    const plan = [ok('head', 'prefecture', '東京都'), step('child', 'city', '千代田区', 'head')];
+    const report = await fillPlanCascade(plan, t, { wait });
+    expect(byId(plan, report)).toEqual({ head: 'filled', child: 'cascade-mismatch' });
+    expect(wait).not.toHaveBeenCalled();
+    // 開始時の 1 読みで判定が終わる: polling の追加読みは起きない。
+    expect(child.reads()).toBe(1);
+    expect(child.value()).toBe('');
+    expect(report.summary.byResult['cascade-mismatch']).toBe(1);
+  });
+
+  it('keeps the bounded wait when the rendered options are only the manual-choice codes', async () => {
+    const wait = vi.fn(async () => false);
+    // 海外/その他 (特殊コード) だけが並んだ描画は不一致の確定ではない:
+    // planner が特殊コードを候補外に置くのと同じで、待ち側の判定からも外す。
+    const child = scriptedSelect([
+      { value: '', text: '選んでください' },
+      { value: '48', text: '海外（日本人学校・在外教育施設）' },
+      { value: '99', text: 'その他（２段目も選択してください）' },
+    ]);
+    const head = scriptedSelect([{ value: '', text: '選んでください' }, { value: '東京都', text: '東京都' }]);
+    const t = new Map([['head', head.target], ['child', child.target]]);
+    const plan = [ok('head', 'prefecture', '東京都'), step('child', 'city', '千代田区', 'head')];
+    const report = await fillPlanCascade(plan, t, { wait });
+    expect(byId(plan, report)).toEqual({ head: 'filled', child: 'cascade-timeout' });
+    expect(wait).toHaveBeenCalledOnce();
+    expect(child.value()).toBe('');
+  });
+
   it('keeps two chains independent: a failing chain never touches the other', async () => {
     document.body.innerHTML = `
       <select id="a1"><option value="">選んでください</option><option value="東京都">東京都</option></select>
@@ -238,6 +299,70 @@ describe('DEFAULT_CASCADE_WAIT', () => {
       const calls = read.mock.calls.length;
       await vi.advanceTimersByTimeAsync(1_000);
       expect(read.mock.calls.length).toBe(calls);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+// The production wiring: fillPlanCascade with no injected seam runs the
+// bounded poll. The three wait-start shapes pin the same verdicts the
+// planner makes at plan time — mismatched-and-rendered fails without the
+// poll, an empty child keeps the bounded wait either way.
+describe('fillPlanCascade with the default wait', () => {
+  const placeholder = { value: '', text: '選んでください' };
+  const tokyo = { value: '東京都', text: '東京都' };
+  const chiyoda = { value: '千代田区', text: '千代田区' };
+  const osaka = { value: '大阪市', text: '大阪市' };
+
+  const chain = (head: ReturnType<typeof scriptedSelect>, child: ReturnType<typeof scriptedSelect>) =>
+    new Map([['head', head.target], ['child', child.target]]);
+
+  it('fails a populated mismatched child without ever starting the poll', async () => {
+    vi.useFakeTimers();
+    try {
+      // 待ちに入るとタイマーを進めるまで解決しない。進めずに解決するのは、
+      // 待ちが始まっていないことの証拠になる。
+      const child = scriptedSelect([placeholder, osaka]);
+      const head = scriptedSelect([placeholder, tokyo]);
+      const plan = [ok('head', 'prefecture', '東京都'), step('child', 'city', '千代田区', 'head')];
+      const report = await fillPlanCascade(plan, chain(head, child));
+      expect(byId(plan, report)).toEqual({ head: 'filled', child: 'cascade-mismatch' });
+      expect(child.reads()).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('fills a child whose options land while the default poll waits', async () => {
+    vi.useFakeTimers();
+    try {
+      const child = scriptedSelect([placeholder]);
+      const head = scriptedSelect([placeholder, tokyo]);
+      const plan = [ok('head', 'prefecture', '東京都'), step('child', 'city', '千代田区', 'head')];
+      const p = fillPlanCascade(plan, chain(head, child));
+      // 待ち開始後に ajax 応答が選択肢を描画する (jsdom に ajax は無い)。
+      child.render([placeholder, chiyoda]);
+      await vi.advanceTimersByTimeAsync(200);
+      const report = await p;
+      expect(byId(plan, report)).toEqual({ head: 'filled', child: 'filled' });
+      expect(child.value()).toBe('千代田区');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('reports cascade-timeout when the bound elapses with the child still empty', async () => {
+    vi.useFakeTimers();
+    try {
+      const child = scriptedSelect([placeholder]);
+      const head = scriptedSelect([placeholder, tokyo]);
+      const plan = [ok('head', 'prefecture', '東京都'), step('child', 'city', '千代田区', 'head')];
+      const p = fillPlanCascade(plan, chain(head, child));
+      await vi.advanceTimersByTimeAsync(10_000);
+      const report = await p;
+      expect(byId(plan, report)).toEqual({ head: 'filled', child: 'cascade-timeout' });
+      expect(child.value()).toBe('');
     } finally {
       vi.useRealTimers();
     }

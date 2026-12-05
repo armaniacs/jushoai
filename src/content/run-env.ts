@@ -15,16 +15,21 @@ import { persistWrite } from './persist-write';
 import { saveLastUsed } from '../storage';
 import { upsertApproval } from '../approval-store';
 import { upsertAssignment } from '../assignment-store';
+import type { StashedUndoEntry } from '../undo-stash';
 import type { FillBundle } from './fill-flow';
 
-// run() 内で毎回組み立てていた FillBundle (input + env クロージャ群)
-// の純粋な組み立て。組み立て時に DOM・chrome・tabMemory を読まない: 呼び出し
-// 元 (content.ts の run()) が解決済みの値を deps に渡し、副作用は返した
-// クロージャの呼び出し時にだけ走る。既定の副作用口は元の run() と同一の実
-// モジュールで、テストだけが fake を注入する。
-export interface RunEnvDeps {
-  // session 由来: FillBundle input の解決済み値。guest 上書き・割当先頭・
-  // carryover snapshot の解決は run() 側に残し、ここでは field pass する。
+// run 起動段 (startRun) が解決した値 (input) と副作用口 (deps) を受けて、
+// FillBundle (input + env クロージャ群) を組み立てる純粋な組み立て。組み立て
+// 時に DOM・chrome・tabMemory を読まない: 副作用は返したクロージャの呼び出し
+// 時にだけ走る。deps は副作用口だけの注入面 (storage・UI・遅延 URL・
+// tabMemory・DOM 注入・gate 読み) で、起動段が自前で解決する値は input の方
+// に現れる。既定の副作用口は元の run() と同一の実モジュールで、テストだけが
+// fake を注入する。
+
+// startRun が解決して渡す値。guest 上書き・割当先頭・carryover snapshot の解
+// 決は startRun 側で済んでおり、ここは値の受け渡しのみ。派生値 (metasById・
+// canReanalyze) は buildRunEnv が導出するため載せない。
+export interface RunEnvInput {
   profiles: Profile[];
   addresses: Address[];
   lastProfileId?: string;
@@ -35,59 +40,78 @@ export interface RunEnvDeps {
   // この値は build 時のまま変わらない。
   carryover: Record<string, string> | undefined;
   metas: FieldMeta[];
-  metasById: Map<string, FieldMeta>;
   englishPage: boolean;
-  canReanalyze: boolean;
   // run の共有 pass。env.classify が first-class で受け渡す。
   run: RunContext;
-  // tabMemory・run 由来: env クロージャが閉じる値。
-  host: string;
   activeMappings: MappingEntry[];
   effectiveClassifier: FieldClassifier | null;
   llmSkip?: ReadonlySet<string>;
   // run が snapshot した guest。apply が消費するのはこの snapshot。
   activeGuest: GuestValues | null;
   controlsById: Map<string, { el: Control; radioInputs?: HTMLInputElement[] }>;
+  // 構築時 snapshot。遅延 URL 口 (deps.url) が未指定のときだけ使う。
   pageHref: string;
+  host: string;
   provider: string;
   version: string;
-  // 旧実装 (content.ts の feedbackCtx / recordApproval / recordAssignment /
-  // classify の applyMapping) はいずれも location.href を呼出時に読む遅延
-  // クロージャだった。preview 表示中の SPA 遷移でも呼出時点の URL が使わ
-  // れる意味論を復元するため、呼出元は読み取り口を渡す。未指定時は構築時
-  // snapshot (pageHref / host) に落ちるため既存テストはそのまま通る。
-  getPageHref?: () => string;
-  getHost?: () => string;
-  // FillFlow が apply 後に読む選択 (session.selectedProfileId/AddressId)。
-  // session は bundle の後に作られるため late-bound getter で受け取る。
-  getSelection: () => { profileId: string; addressId: string };
-  // 副作用口。既定は元の run() と同一 (未指定 = 実モジュール)。
+  // apply 後に読む選択 (session.selectedProfileId/AddressId)。session は
+  // bundle の後に作られるため、startRun が持つ mutable holder を閉じた
+  // 遅延 getter を渡す。
+  selection: () => { profileId: string; addressId: string };
+}
+
+// 副作用口だけの注入面。既定は元の run() と同一 (未指定 = 実モジュール)。
+export interface RunEnvDeps {
+  // DOM 注入: prototype の value setter 経由の値注入。
   fillField?: (el: Control, value: string) => void;
   // The wait seam for parent-child selects. Bounded polling by default;
   // jsdom tests cannot fire ajax, so they inject a fake that rewrites
   // the options and resolves immediately.
-  cascadeWait?: CascadeWait;
-  // The wait's ceiling in milliseconds. Defaults to fill-plan's default.
-  cascadeTimeoutMs?: number;
+  cascade?: { wait?: CascadeWait; timeoutMs?: number };
+  // gate 読み: 除外ページでは panel を開かない。
   isExcluded: () => boolean;
+  // UI: フィードバック URL を開く。
   openUrl?: (url: string) => void;
+  // 書き込み報告ラッパ (失敗を unhandled rejection にしない)。
   persist?: (what: string, write: () => Promise<void>) => void;
-  saveLastUsed?: (sel: { profileId: string; addressId: string }) => Promise<void>;
-  upsertApproval?: (record: ApprovalRecord) => Promise<void>;
-  upsertAssignment?: (host: string, profileId: string) => Promise<void>;
-  mergeCarryover?: (entries: readonly CarryEntry[]) => void;
-  consumeGuest?: (snapshot: GuestValues | null) => void;
+  // storage 3 口 (最終使用・承認・割当) を 1 つの port に束ねる。
+  storage?: {
+    saveLastUsed?: (sel: { profileId: string; addressId: string }) => Promise<void>;
+    upsertApproval?: (record: ApprovalRecord) => Promise<void>;
+    upsertAssignment?: (host: string, profileId: string) => Promise<void>;
+  };
+  // tabMemory 3 口 (carryover merge・guest 消費・undo 退避)。所有は
+  // content.ts のまま、渡すのは参照 (fillOne とメッセージハンドラが同一
+  // インスタンスを共有)。
+  tab?: {
+    mergeCarryover?: (entries: readonly CarryEntry[]) => void;
+    consumeGuest?: (snapshot: GuestValues | null) => void;
+    // undo 履歴の退避 (再起動をまたぐタブメモリ) と undo 実行時の消費。
+    stashUndo?: (entries: readonly StashedUndoEntry[]) => void;
+    dropStashedUndo?: () => void;
+  };
+  // 遅延 URL 読み。旧実装の feedbackCtx / recordApproval / recordAssignment /
+  // classify は location.href を呼出時に読む遅延クロージャだった。preview 表
+  // 示中の SPA 遷移でも呼出時点の URL が使われる意味論を保つため、呼出元は読
+  // み取り口を渡す。未指定時は input の構築時 snapshot に落ちるため既存テスト
+  // はそのまま通る。
+  url?: {
+    href?: () => string;
+    host?: () => string;
+  };
   // テスト用 seam。既定は元の run() と同一の同意語彙。
   checkConsent?: (panel: SessionPanel) => { ok: true } | { ok: false; reason: string };
 }
 
-export function buildRunEnv(deps: RunEnvDeps): FillBundle {
+export function buildRunEnv(input: RunEnvInput, deps: RunEnvDeps): FillBundle {
   const fillOneField = deps.fillField ?? fillField;
   const persist = deps.persist ?? persistWrite;
-  const doSaveLastUsed = deps.saveLastUsed ?? saveLastUsed;
-  const doUpsertApproval = deps.upsertApproval ?? upsertApproval;
-  const doUpsertAssignment = deps.upsertAssignment ?? upsertAssignment;
+  const storage = deps.storage ?? {};
+  const doSaveLastUsed = storage.saveLastUsed ?? saveLastUsed;
+  const doUpsertApproval = storage.upsertApproval ?? upsertApproval;
+  const doUpsertAssignment = storage.upsertAssignment ?? upsertAssignment;
   const openFeedbackUrl = deps.openUrl ?? ((url: string) => { window.open(url, '_blank', 'noopener'); });
+  const tab = deps.tab ?? {};
   const checkConsent = deps.checkConsent ?? ((p: SessionPanel) => {
     let verdict: { ok: true } | { ok: false; reason: string } = { ok: false, reason: '' };
     // applyIfConsented reports through callbacks; the no-op apply keeps the
@@ -103,33 +127,37 @@ export function buildRunEnv(deps: RunEnvDeps): FillBundle {
   // the same context feeds the apply-time feedback and the
   // post-apply breakdown report, so the report URL cannot drift from it.
   // 旧実装と同様に呼出時に読み直す (構築時 snapshot を閉じない)。
-  const readHref = deps.getPageHref ?? (() => deps.pageHref);
-  const readHost = deps.getHost ?? (() => deps.host);
+  const readHref = deps.url?.href ?? (() => input.pageHref);
+  const readHost = deps.url?.host ?? (() => input.host);
   const feedbackCtx = () => ({
     pageHref: readHref(),
-    provider: deps.provider,
-    version: deps.version,
+    provider: input.provider,
+    version: input.version,
   });
+
+  // 派生値は interface を通さずここで導出する。
+  const metasById = new Map(input.metas.map((m) => [m.id, m]));
+  const canReanalyze = input.effectiveClassifier !== null;
 
   return {
     input: {
-      profiles: deps.profiles,
-      addresses: deps.addresses,
-      lastProfileId: deps.lastProfileId,
-      lastAddressId: deps.lastAddressId,
-      assignedProfileId: deps.assignedProfileId,
+      profiles: input.profiles,
+      addresses: input.addresses,
+      lastProfileId: input.lastProfileId,
+      lastAddressId: input.lastAddressId,
+      assignedProfileId: input.assignedProfileId,
       // the carryover read at bundle-build time. The owner
       // replaces (never mutates) the map on merge, so this stays the
       // run's build-time snapshot while the fill-one getter sees the
       // latest.
-      carryover: deps.carryover,
-      metas: deps.metas,
-      metasById: deps.metasById,
-      englishPage: deps.englishPage,
-      canReanalyze: deps.canReanalyze,
+      carryover: input.carryover,
+      metas: input.metas,
+      metasById,
+      englishPage: input.englishPage,
+      canReanalyze,
       // the run's shared pass. The session attaches it to every
       // classify call, so the env below passes it through first-class.
-      run: deps.run,
+      run: input.run,
     },
     env: {
       // the taught mapping rides as a correction layer on top of
@@ -137,25 +165,25 @@ export function buildRunEnv(deps: RunEnvDeps): FillBundle {
       // rule, and an excluded page never gets here (the session returns
       // excluded before opening any panel).
       classify: (ms, opts) =>
-        runClassifyPipeline(deps.effectiveClassifier, ms, {
+        runClassifyPipeline(input.effectiveClassifier, ms, {
           ...opts,
-          llmSkip: deps.llmSkip,
+          llmSkip: input.llmSkip,
           // the run's shared pass. The flow calls classify without
           // the pass, so the env attaches the run's own one here; an explicit
           // opts.run (first-class hand-over, pinned in tests) still wins. No
           // metas-identity check: a copied/filtered metas array resolves to
           // the same pass.
-          premade: opts.run ?? deps.run,
+          premade: opts.run ?? input.run,
         }).then((res) => ({
           ...res,
-          items: applyMapping(res.items, deps.activeMappings, readHost()),
+          items: applyMapping(res.items, input.activeMappings, readHost()),
         })),
       checkConsent,
       injectPlan: async (plan: PlanItem[]) => {
         const report = await fillPlanCascade(
           plan,
-          targetsFromControls(deps.controlsById, fillOneField),
-          { wait: deps.cascadeWait, timeoutMs: deps.cascadeTimeoutMs },
+          targetsFromControls(input.controlsById, fillOneField),
+          { wait: deps.cascade?.wait, timeoutMs: deps.cascade?.timeoutMs },
         );
         // Developer record: countable breakdown by reason.
         // Display decisions stay with onApply so the partial banner cannot
@@ -172,7 +200,7 @@ export function buildRunEnv(deps: RunEnvDeps): FillBundle {
       // the filled values merge into this tab's carryover, so the
       // next page re-offers them. Tab-scoped memory only — never storage.
       recordCarryover: (entries) => {
-        deps.mergeCarryover?.(entries);
+        tab.mergeCarryover?.(entries);
       },
       // the per-site approval memory. A record for this host with
       // the same form shape and selection shortens the preview to the
@@ -182,8 +210,8 @@ export function buildRunEnv(deps: RunEnvDeps): FillBundle {
         // reported through persistWrite instead of an unhandled
         // rejection inside the `void` IIFE.
         persist('サイトごとの承認', async () => {
-          const sel = deps.getSelection();
-          const record = recordFor(readHref(), deps.metas, rows, sel.profileId, sel.addressId);
+          const sel = input.selection();
+          const record = recordFor(readHref(), input.metas, rows, sel.profileId, sel.addressId);
           if (!record.domain) return;
           await doUpsertApproval(record);
         });
@@ -201,8 +229,12 @@ export function buildRunEnv(deps: RunEnvDeps): FillBundle {
       onApplied: () => {
         // Only the run that snapshotted a guest consumes it: a non-guest
         // run's apply never clears a guest set after its snapshot.
-        deps.consumeGuest?.(deps.activeGuest);
+        tab.consumeGuest?.(input.activeGuest);
       },
+      // 直近の適用履歴の値コピーを退避口へ流す (タブメモリ; 再起動後の
+      // undo 用)。undo 実行時は退避も一緒に消費する。
+      stashUndo: (entries) => { tab.stashUndo?.(entries); },
+      dropStashedUndo: () => { tab.dropStashedUndo?.(); },
     },
   };
 }

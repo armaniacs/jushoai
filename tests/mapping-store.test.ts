@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { parseMappings } from '../src/mapping-store';
 
-describe('parseMappings (PBI-138)', () => {
+describe('parseMappings', () => {
   it('reads valid pairs and drops junk', () => {
     expect(parseMappings([
       { domain: 'e.com', fieldKey: 'xyz', category: 'email' },
@@ -21,9 +21,9 @@ describe('parseMappings (PBI-138)', () => {
     expect(parseMappings('junk')).toEqual([]);
   });
 
-  // PBI-153: a failed write must surface as a typed error the caller can
+  // a failed write must surface as a typed error the caller can
   // identify, not a raw chrome.storage rejection.
-  describe('upsertMapping write failure (PBI-153)', () => {
+  describe('upsertMapping write failure', () => {
     it('reports a failed write as a typed error, not a raw rejection', async () => {
       globalThis.chrome = {
         storage: {

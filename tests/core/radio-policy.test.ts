@@ -8,7 +8,7 @@ import { EMPTY_ADDRESS, EMPTY_PROFILE } from '../../src/core/types';
 import type { FieldClassifier } from '../../src/core/classifier';
 import { makeMeta } from '../helpers';
 
-// PBI-41: radio許容方針の単一所有と両呼び出し元の矛盾なさを担保する。
+// radio許容方針の単一所有と両呼び出し元の矛盾なさを担保する。
 describe('isAllowedRadioCategory', () => {
   it('allows only gender and ageDecade', () => {
     expect(isAllowedRadioCategory('gender')).toBe(true);
@@ -20,7 +20,7 @@ describe('isAllowedRadioCategory', () => {
   });
 });
 
-describe('PBI-41: both callers share the radio policy', () => {
+describe('both callers share the radio policy', () => {
   const llm = (answers: Record<string, Category>) => ({
     classify: vi.fn(async (_fields: FieldMeta[]) => new Map(Object.entries(answers))),
   }) as unknown as FieldClassifier;

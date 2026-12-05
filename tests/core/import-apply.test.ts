@@ -7,7 +7,7 @@ import { makeMeta } from '../helpers';
 
 const base = (): Profile => ({ ...EMPTY_PROFILE, id: 'p1', label: '' });
 
-describe('applyImportDraft (PBI-127)', () => {
+describe('applyImportDraft', () => {
   it('takes valid draft values through normalizeProfile', () => {
     const result = applyImportDraft(base(), { ...EMPTY_ADDRESS, id: 'a1', label: '自宅' }, {
       profile: { lastName: ' 山田 ', firstName: '太郎', lastNameKana: 'やまだ', tel: '09012345678' },
@@ -65,7 +65,7 @@ describe('applyImportDraft (PBI-127)', () => {
   });
 });
 
-describe('applyImportToState (PBI-147)', () => {
+describe('applyImportToState', () => {
   const targets = (blankProfile: boolean, blankAddress: boolean) => ({
     target: { ...EMPTY_PROFILE, id: 'p-new' },
     targetAddress: { ...EMPTY_ADDRESS, id: 'a-new', label: '新規' },
@@ -81,7 +81,7 @@ describe('applyImportToState (PBI-147)', () => {
       targets(false, false),
       { profile: { ...EMPTY_PROFILE, id: 'p-new' }, address: { ...EMPTY_ADDRESS, id: 'a-new' }, taken: 0 },
     );
-    // A failed import never adds a forked new card (PBI-147).
+    // A failed import never adds a forked new card.
     expect(next.profiles).toEqual(state.profiles);
     expect(next.addresses).toEqual(state.addresses);
     expect(next.profiles.length).toBe(1);

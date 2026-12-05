@@ -1,4 +1,4 @@
-// PBI-194 parity: pins the trial-apply consolidation against the pre-refactor
+// Parity: pins the trial-apply consolidation against the pre-refactor
 // trio (withTrialProfile / withTrialAddress / withTrialBoth), re-implemented
 // below as the oracle. The pinned cases include the empty list (exactly one
 // built card per side, never a prepend that would add a second — the e2e
@@ -52,7 +52,7 @@ const { withTrialSample, applyTrialSampleToProfile, applyTrialSampleToAddress } 
 await new Promise((r) => setTimeout(r, 0));
 
 // The pre-refactor trio, frozen as the oracle (verbatim from main.ts before
-// PBI-194): selectImportTargets -> blank check -> apply -> head replacement.
+// the consolidation): selectImportTargets -> blank check -> apply -> head replacement.
 function oracleWithTrialProfile(
   current: StoredData, sample: Omit<Profile, 'id'>, ids: { profileId: string; addressId: string },
 ): StoredData {

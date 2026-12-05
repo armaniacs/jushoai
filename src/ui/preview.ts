@@ -131,6 +131,7 @@ const CSS = `
   .feedback input { margin: 0; }
   .usage { margin: 0 0 8px; font-size: 11px; color: var(--jushoai-muted); }
   button:disabled { opacity: .5; cursor: default; }
+  select:disabled { opacity: .5; cursor: default; }
 `;
 
 // the caption-wrapped select seam. The profile and address selects
@@ -274,6 +275,11 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
   // いても表示は行に合わせる。用途表示は選択のたびに選択欄の値から作り直す。
   const roleSelection = opts.roleSelection;
   const roleSelects: { role: PersonRole; select: HTMLSelectElement }[] = [];
+  // Every select the panel owns, in creation order. The apply wait and the
+  // reanalysis busy lock them together with the buttons: a select changed in
+  // either window re-plans the session and can skew what the pending
+  // transaction records away from what it actually injects.
+  const lockedSelects: HTMLSelectElement[] = [];
   let usage: HTMLParagraphElement | null = null;
   const syncUsage = (): void => {
     if (!usage) return;
@@ -291,6 +297,7 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
         syncUsage();
       });
       roleSelects.push({ role, select: rendered.select });
+      lockedSelects.push(rendered.select);
       panel.append(rendered.label);
     }
     usage = document.createElement('p');
@@ -298,12 +305,15 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
     syncUsage();
     panel.append(usage);
   } else if (opts.profiles.length > 1) {
-    panel.append(renderSelect('プロファイル', opts.profiles, opts.selectedProfileId, opts.onProfileChange).label);
+    const profile = renderSelect('プロファイル', opts.profiles, opts.selectedProfileId, opts.onProfileChange);
+    lockedSelects.push(profile.select);
+    panel.append(profile.label);
   }
 
   let addressSelect: HTMLSelectElement | null = null;
   if (opts.addresses.length > 1) {
     const address = renderSelect('住所', opts.addresses, opts.selectedAddressId, opts.onAddressChange);
+    lockedSelects.push(address.select);
     panel.append(address.label);
     addressSelect = address.select;
   }
@@ -371,6 +381,10 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
     apply.disabled = busy || applying || !hasOk;
     apply.textContent = applying ? '入力中…' : '入力する';
     feedbackBox.disabled = busy || applying;
+    // The selects follow the same lock discipline as the buttons: a change in
+    // either window re-plans the session and would skew the pending
+    // transaction's recording away from the injected plan.
+    for (const select of lockedSelects) select.disabled = busy || applying;
     feedback.hidden = !(reanalyze && reanalyzed);
     list.setAttribute('aria-busy', busy ? 'true' : 'false');
     // Announce only on busy transitions: setRows() also calls syncButtons,

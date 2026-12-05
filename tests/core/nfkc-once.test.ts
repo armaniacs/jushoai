@@ -1,4 +1,4 @@
-// PBI-07: NFKC正規化の入口集約（リファクタ前後で分類不変・重複排除）。
+// NFKC正規化の入口集約（リファクタ前後で分類不変・重複排除）。
 // - 分類不変: 半角・結合濁点・全角英数の境界値で classifyField の結果を固定し、
 //   classifyAll でのカテゴリ・信頼度・kanaKind の前後一致を確認する。
 // - 重複排除: 同一 raw 文字列の normalize('NFKC') は1欄1回だけであること。
@@ -13,7 +13,7 @@ import type { FieldMeta } from '../../src/core/types';
 const cat = (p: Partial<FieldMeta>) => classifyField(makeMeta(p))?.category ?? null;
 const conf = (p: Partial<FieldMeta>) => classifyField(makeMeta(p))?.confidence ?? null;
 
-describe('PBI-07 NFKC once: classification unchanged', () => {
+describe('NFKC once: classification unchanged', () => {
   it('pins boundary classifications (half-width / decomposed / full-width)', () => {
     // リファクタ前の実測値を固定（kana-blind の素名・信頼度）。
     expect(cat({ label: 'フリガナ', placeholder: 'ﾔﾏﾀﾞ ﾀﾛｳ' })).toBe('fullName');
@@ -60,7 +60,7 @@ describe('PBI-07 NFKC once: classification unchanged', () => {
   });
 });
 
-describe('PBI-07 NFKC once: no duplicate normalization', () => {
+describe('NFKC once: no duplicate normalization', () => {
   function countNfkc(meta: FieldMeta): { calls: number; byRaw: Map<string, number> } {
     const orig = String.prototype.normalize;
     const byRaw = new Map<string, number>();
@@ -116,7 +116,7 @@ describe('PBI-07 NFKC once: no duplicate normalization', () => {
     const ms = performance.now() - t0;
     // 計測メモ用に出力する（厳密な閾値 assert は環境差のため置かない）。
     // eslint-disable-next-line no-console
-    console.log(`PBI-07 2000 fields: ${ms.toFixed(1)}ms`);
+    console.log(`NFKC 2000 fields: ${ms.toFixed(1)}ms`);
     expect(cats).toHaveLength(2000);
     expect(cats[1]).toBe('fullName');
     expect(cats[0]).toBe('fullName');

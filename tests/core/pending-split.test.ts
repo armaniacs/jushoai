@@ -1,4 +1,4 @@
-// PBI-154: the pending split (classify → confident filter → skip filter) is
+// the pending split (classify → confident filter → skip filter) is
 // owned by splitPending, and both the egress gate (planEgress) and the LLM
 // attempt (classifyAll) go through it.
 // - The split's three outcomes (confident, skipped, pending) in one place.
@@ -6,9 +6,9 @@
 //   same set for the same metas: the gate neither under-reports (a sent
 //   field the gate hid) nor over-reports (a hidden field the gate showed).
 // - withoutSkipped is the one skip filter: splitPending's pending side and
-//   classifyAll's force path both go through it (PBI-145).
+//   classifyAll's force path both go through it.
 // - splitPending returns both partitions (unconfident, pending) from one
-//   classify pass (PBI-145).
+//   classify pass.
 // Existing tests' call sites were updated to .pending only; the expectations
 // are unchanged.
 import { describe, expect, it, vi } from 'vitest';
@@ -65,7 +65,7 @@ describe('splitPending', () => {
   });
 });
 
-describe('withoutSkipped (the one skip filter, PBI-145)', () => {
+describe('withoutSkipped (the one skip filter)', () => {
   it('is the filter splitPending applies to its pending side', () => {
     const split = splitPending(MIXED, new Set(['f-open']));
     expect(split.pending.map((m) => m.id))
@@ -88,7 +88,7 @@ describe('withoutSkipped (the one skip filter, PBI-145)', () => {
   });
 });
 
-describe('splitPending one-pass partitions (PBI-145)', () => {
+describe('splitPending one-pass partitions', () => {
   it('returns both unconfident and pending from one call', () => {
     const split = splitPending(MIXED, new Set(['f-open']));
     // unconfident: the gate list, before the skip filter (taught included).
@@ -104,11 +104,11 @@ describe('splitPending one-pass partitions (PBI-145)', () => {
   });
 });
 
-describe('planEgress / classifyAll pending parity (PBI-154)', () => {
+describe('planEgress / classifyAll pending parity', () => {
   it('sends exactly the gate pending list when nothing is unchecked', async () => {
     const plan = planEgress(MIXED, TAUGHT);
     expect(plan.pending.map((m) => m.id)).toEqual(['f-open', 'f-tel']);
-    // content.ts wiring: the taught ids ride llmSkip itself (PBI-138).
+    // content.ts wiring: the taught ids ride llmSkip itself.
     const llmSkip = plan.taughtIds.size > 0 ? plan.taughtIds : undefined;
     const { classifier, classify } = llm({});
     await classifyAll(MIXED, classifier, { llmSkip });

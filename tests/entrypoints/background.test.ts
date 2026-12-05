@@ -27,8 +27,10 @@ const setup = async () => {
       onMessage: { addListener: (fn: Listener) => { listeners.push(fn); } },
       onInstalled: { addListener: () => {} },
     },
-    // PBI-137: the fill-one menu registration runs inside defineBackground;
-    // the fake never fires a click, so no tabs fake is needed.
+    // the fill-one menu registration runs inside defineBackground;
+    // the fake never fires a click, so no tabs fake is needed. The
+    // undo-stash registration only attaches a listener at define time.
+    tabs: { onRemoved: { addListener: () => {} } },
     contextMenus: {
       create: () => {},
       removeAll: (cb: () => void) => cb(),

@@ -1,4 +1,5 @@
 import { FILL_LAST_CATEGORIES } from '../core/fill-order';
+import { isPlaceholderOnlyOptions, isSpecialCascadeOption } from '../core/cascade';
 import { matchOption } from '../core/match-option';
 import { isUntouchedSelect, type PlanItem, type PlanStatus } from '../core/planner';
 import { uncheckRadio } from './fill';
@@ -83,7 +84,9 @@ export function undoFill(entries: UndoEntry[]): UndoReport {
 // this array, so adding a result without listing it here is a compile error,
 // not a silent accounting gap. 'cascade-wait' is the transient state of a
 // cascade step between the sync fillPlan and the continuation; 'cascade-timeout'
-// marks a wait that hit its bound without the child's options appearing.
+// marks a wait that hit its bound without the child's options appearing;
+// 'cascade-mismatch' marks a child whose options were already rendered at wait
+// start with none matching the planned value (no wait was spent on it).
 const FILL_RESULTS = [
   'filled',
   'skipped-status',
@@ -93,6 +96,7 @@ const FILL_RESULTS = [
   'no-option',
   'cascade-wait',
   'cascade-timeout',
+  'cascade-mismatch',
   'error',
 ] as const;
 
@@ -111,6 +115,7 @@ export const FILL_RESULT_LABELS: Record<FillResult, string> = {
   'no-option': '選択肢なし',
   'cascade-wait': '選択肢の生成待ち',
   'cascade-timeout': '選択肢が現れませんでした',
+  'cascade-mismatch': '選択肢が一致しませんでした',
   error: 'エラー',
 };
 
@@ -395,15 +400,25 @@ async function resolveCascadeStep(
   if (!target.connected) return { fieldId: step.fieldId, result: 'detached' };
   const read = target.liveOptions;
   if (!read) return { fieldId: step.fieldId, result: 'no-option' };
-  const match = () => matchOption(step.category, read(), step.value);
   // The options may already be present (the page rendered them between plan
   // and apply, or the user acted first): match before waiting so a ready
-  // child never burns the timeout.
-  let option = match();
+  // child never burns the timeout. The single start read also decides the
+  // wait itself: options rendered past the placeholder with no expected one
+  // among them is the shape the planner warns on without waiting
+  // (warn-no-option), and a render that already happened cannot be helped by
+  // waiting for a signature change. 海外/その他 stay out of that judgment —
+  // they mark the page's manual-choice flows, not a rendered answer, so their
+  // presence alone never reads as a definitive mismatch.
+  const start = read();
+  let option = matchOption(step.category, start, step.value);
   if (!option) {
-    const appeared = await wait(read, read(), timeoutMs);
+    const judged = start.filter((o) => !isSpecialCascadeOption(o));
+    if (!isPlaceholderOnlyOptions(judged)) {
+      return { fieldId: step.fieldId, result: 'cascade-mismatch' };
+    }
+    const appeared = await wait(read, start, timeoutMs);
     if (!appeared) return { fieldId: step.fieldId, result: 'cascade-timeout' };
-    option = match();
+    option = matchOption(step.category, read(), step.value);
     if (!option) return { fieldId: step.fieldId, result: 'no-option' };
   }
   if (!target.connected) return { fieldId: step.fieldId, result: 'detached' };
@@ -425,8 +440,8 @@ async function resolveCascadeStep(
 // counts — the page rendered its options through the user's own change), so a
 // dead predecessor stops the chain without burning a timeout per remaining
 // step, and a failure never touches the other chains or the already-filled
-// main rows. Steps that never resolve warn (no-option/cascade-timeout): no
-// wrong value, select untouched.
+// main rows. Steps that never resolve warn (no-option/cascade-mismatch/
+// cascade-timeout): no wrong value, select untouched.
 export async function fillPlanCascade(
   plan: PlanItem[],
   targets: Map<string, FillTarget>,

@@ -12,7 +12,7 @@ const FORM = `
     <input name="last_name"><input name="first_name"><input name="email" type="email">
   </form>`;
 
-describe('detectForms classify memoization (PBI-21)', () => {
+describe('detectForms classify memoization', () => {
   it('returns identical mounts on rescan without re-running the matchers', () => {
     document.body.innerHTML = FORM;
     const spy = vi.spyOn(rules, 'classifyField');

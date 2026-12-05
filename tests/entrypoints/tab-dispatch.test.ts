@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createTabDispatcher } from '../../src/content/tab-dispatch';
 
-// PBI-156: one guarded dispatcher for the tab-bound chrome.runtime messages.
+// one guarded dispatcher for the tab-bound chrome.runtime messages.
 // The type guard, the exclusion gate, and the response plumbing live in the
 // module, so these tests assert the guards in one place instead of re-copying
 // them per listener.

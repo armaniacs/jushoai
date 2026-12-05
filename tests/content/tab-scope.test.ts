@@ -1,15 +1,18 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createTabScopeMemory } from '../../src/content/tab-scope';
 import type { GuestValues } from '../../src/core/guest';
+import type { UndoStashPayload } from '../../src/undo-stash';
 
-// PBI-201: the tab-scoped memory owner. The one-shot guest (PBI-144), the
-// wizard carryover (PBI-142) and the last AI failure used to live as three
+// the tab-scoped memory owner. The one-shot guest, the
+// wizard carryover and the last AI failure used to live as three
 // closure variables in content.ts main() with their lifetime rules scattered
 // across comments and the FillFlow env callbacks. These tests pin the owner's
 // peek/set/merge/consume surface and the rules that must keep holding: the
 // one-shot consumption keyed by the run's snapshot, the replace-on-merge
 // carryover (a run-start snapshot stays at its build-time value), and that
-// nothing ever leaves the tab's memory.
+// nothing ever leaves the tab's memory. undo 履歴の退避は 4 つ目の持ち物で、
+// 値コピーを退避口 (再起動をまたぐ背景側の保管) に載せ、復元は host 一致の
+// ときだけ返す。退避口が読めない同一起動内ではミラーに落ちる。
 
 const guest: GuestValues = {
   profile: { lastName: '山田', firstName: '太郎' },
@@ -24,7 +27,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('guest: one-shot set/consume (PBI-144)', () => {
+describe('guest: one-shot set/consume', () => {
   it('peeks null until the guest panel sets a decision', () => {
     const mem = createTabScopeMemory();
     expect(mem.guest()).toBeNull();
@@ -81,7 +84,7 @@ describe('guest: one-shot set/consume (PBI-144)', () => {
   });
 });
 
-describe('carryover: merge/peek (PBI-142)', () => {
+describe('carryover: merge/peek', () => {
   it('peeks empty until an apply records entries', () => {
     const mem = createTabScopeMemory();
     expect(mem.carryover()).toEqual({});
@@ -132,8 +135,78 @@ describe('lastFailure: set/peek', () => {
   });
 });
 
-describe('nothing leaves the tab (PBI-201)', () => {
-  it('never writes chrome.storage, sends a runtime message or reaches the audit log', () => {
+describe('undo履歴の退避: 値コピーと復元', () => {
+  const entries = [{ fieldKey: 'last-name', value: '山田' }];
+
+  // 退避口のフェイク: 実装は背景 (service worker) への丸投げで、このテストは
+  // owner 側の規約 (host 一致・ミラー・1履歴) を pin する。
+  function fakeBacking() {
+    let stored: UndoStashPayload | null = null;
+    return {
+      put: vi.fn((payload: UndoStashPayload) => { stored = payload; }),
+      peek: vi.fn(async () => (stored ? { ...stored, entries: [...stored.entries] } : null)),
+      clear: vi.fn(() => { stored = null; }),
+    };
+  }
+
+  it('stashUndoは退避口へ値コピーを載せる（closureや参照は渡らない）', () => {
+    const backing = fakeBacking();
+    const mem = createTabScopeMemory(backing);
+    mem.stashUndo(entries, 'example.jp');
+    expect(backing.put).toHaveBeenCalledWith({ host: 'example.jp', entries });
+  });
+
+  it('restoreUndoは退避口から読み、hostが一致しなければnull', async () => {
+    const backing = fakeBacking();
+    const mem = createTabScopeMemory(backing);
+    mem.stashUndo(entries, 'example.jp');
+    expect(await mem.restoreUndo('other.example.jp')).toBeNull();
+    expect(await mem.restoreUndo('example.jp')).toEqual(entries);
+  });
+
+  it('上限: 2回目のstashUndoで1履歴が置き換わる（現行メモリ版と同じ）', async () => {
+    const mem = createTabScopeMemory(fakeBacking());
+    mem.stashUndo(entries, 'example.jp');
+    mem.stashUndo([{ fieldKey: 'last-name', value: '鈴木' }], 'example.jp');
+    expect(await mem.restoreUndo('example.jp')).toEqual([{ fieldKey: 'last-name', value: '鈴木' }]);
+  });
+
+  it('退避口が読めなくても同一起動内ではミラーに落ちる', async () => {
+    // 背景が読めない (SW が wake できない・送信が失敗した) 際も、同じ起動内の
+    // undo はミラーで届く。退避口が「空」と答えた場合はそれが真実 (タブ閉じ・
+    // 消費済み) なのでミラーには落とさない。再起動後はミラーが空なので null。
+    const backing = fakeBacking();
+    const mem = createTabScopeMemory(backing);
+    mem.stashUndo(entries, 'example.jp');
+    backing.peek.mockRejectedValue(new Error('sw asleep'));
+    expect(await mem.restoreUndo('example.jp')).toEqual(entries);
+    expect(await mem.restoreUndo('other.example.jp')).toBeNull();
+  });
+
+  it('dropUndoは退避口とミラーの両方を消す', async () => {
+    const backing = fakeBacking();
+    const mem = createTabScopeMemory(backing);
+    mem.stashUndo(entries, 'example.jp');
+    mem.dropUndo();
+    expect(backing.clear).toHaveBeenCalledOnce();
+    backing.peek.mockResolvedValue({ host: 'example.jp', entries });
+    // 退避口から読めてもミラーが空なら出さない (消費済み)。
+    expect(await mem.restoreUndo('example.jp')).toBeNull();
+  });
+
+  it('退避口なしでも1履歴だけミラーに載る（既定はタブ内メモリ）', async () => {
+    const mem = createTabScopeMemory();
+    mem.stashUndo(entries, 'example.jp');
+    mem.stashUndo([{ fieldKey: 'tel', value: '0312345678' }], 'example.jp');
+    expect(await mem.restoreUndo('example.jp'))
+      .toEqual([{ fieldKey: 'tel', value: '0312345678' }]);
+    mem.dropUndo();
+    expect(await mem.restoreUndo('example.jp')).toBeNull();
+  });
+});
+
+describe('nothing leaves the tab', () => {
+  it('never writes chrome.storage, sends a runtime message or reaches the audit log', async () => {
     const storageGet = vi.fn();
     const storageSet = vi.fn();
     const sendMessage = vi.fn();
@@ -148,6 +221,9 @@ describe('nothing leaves the tab (PBI-201)', () => {
     mem.mergeCarryover([{ key: 'zip', value: '1000001' }]);
     mem.setLastFailure('bad-response');
     mem.setLastFailure(null);
+    mem.stashUndo([{ fieldKey: 'last-name', value: '山田' }], 'example.jp');
+    await mem.restoreUndo('example.jp');
+    mem.dropUndo();
 
     // Every value stayed in memory: no storage read or write (the audit log
     // rides the same chrome.storage.local), no runtime message, so nothing
@@ -161,11 +237,11 @@ describe('nothing leaves the tab (PBI-201)', () => {
     expect(mem.lastFailure()).toBeNull();
   });
 
-  it('exposes exactly the peek/set/merge/consume surface — no export path', () => {
+  it('exposes exactly the peek/set/merge/consume/stash surface — no export path', () => {
     const mem = createTabScopeMemory();
     expect(Object.keys(mem).sort()).toEqual([
-      'carryover', 'consumeGuest', 'guest', 'lastFailure', 'mergeCarryover',
-      'setGuest', 'setLastFailure',
+      'carryover', 'consumeGuest', 'dropUndo', 'guest', 'lastFailure', 'mergeCarryover',
+      'restoreUndo', 'setGuest', 'setLastFailure', 'stashUndo',
     ]);
   });
 });

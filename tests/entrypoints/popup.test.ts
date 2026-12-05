@@ -31,7 +31,7 @@ describe('renderPopup', () => {
     expect(badges).toEqual(['使用中', '使用中']);
   });
 
-  it('appends the minimum English guide after the Japanese sections (PBI-135)', () => {
+  it('appends the minimum English guide after the Japanese sections', () => {
     const root = document.createElement('div');
     renderPopup(root, data(), {});
     const guide = root.querySelector('.guide-wrap');

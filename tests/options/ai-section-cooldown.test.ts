@@ -1,4 +1,4 @@
-// PBI-89: connection-test cooldown regression tests.
+// connection-test cooldown regression tests.
 // Uses fake timers so the 3s cooldown is deterministic: mount settles and the
 // cooldown expiry are both driven via advanceTimersByTimeAsync.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';

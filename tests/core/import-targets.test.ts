@@ -4,7 +4,7 @@ import { EMPTY_ADDRESS, EMPTY_PROFILE } from '../../src/core/types';
 
 const ids = () => ({ profileId: 'p-new', addressId: 'a-new' });
 
-describe('selectImportTargets (PBI-173)', () => {
+describe('selectImportTargets', () => {
   it('empty state: both blank with injected ids and default labels', () => {
     const targets = selectImportTargets([], [], ids());
     expect(targets.blankProfile).toBe(true);
@@ -77,11 +77,11 @@ describe('selectImportTargets (PBI-173)', () => {
   });
 });
 
-// PBI-220: the prefecture branch is a required caller choice, not a default.
+// the prefecture branch is a required caller choice, not a default.
 // The import path chooses { includePrefecture: false } (selectImportTargets),
 // the trial fill chooses true (applyTrialSampleToAddress in options/main.ts).
 // Behavior is unchanged: only the branch location moved from comments to type.
-describe('isBlankAddress includePrefecture (PBI-220)', () => {
+describe('isBlankAddress includePrefecture', () => {
   const prefectureOnly = { ...EMPTY_ADDRESS, id: 'a1', label: '実家', prefecture: '沖縄県' };
 
   it('import choice (false): a prefecture-only card still counts as blank', () => {
@@ -111,10 +111,10 @@ describe('isBlankAddress includePrefecture (PBI-220)', () => {
   });
 });
 
-// PBI-220 follow-up: the trial fill checks the prefecture field alone via
+// The trial fill checks the prefecture field alone via
 // isPrefectureBlank instead of synthesizing a mostly-blank card for
 // isBlankAddress, so EMPTY_ADDRESS defaults cannot break the equivalence.
-describe('isPrefectureBlank (PBI-220 follow-up)', () => {
+describe('isPrefectureBlank', () => {
   it('empty string counts as blank', () => {
     expect(isPrefectureBlank('')).toBe(true);
   });

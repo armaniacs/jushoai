@@ -4,7 +4,7 @@ import { attachOpenShadow, buttonIn } from '../helpers';
 
 afterEach(() => { vi.restoreAllMocks(); document.body.innerHTML = ''; });
 
-describe('chooseMapping (PBI-138)', () => {
+describe('chooseMapping', () => {
   it('renders the label, the choices and the remember checkbox', () => {
     const sh = attachOpenShadow();
     const pending = chooseMapping('姓', 'tel');
@@ -32,5 +32,5 @@ describe('chooseMapping (PBI-138)', () => {
     buttonIn(second.root, 'やめる')!.click();
     expect(await cancelPending).toBeNull();
   });
-  // Escape → null is verified once in confirm-dialog.test.ts (PBI-155).
+  // Escape → null is verified once in confirm-dialog.test.ts.
 });

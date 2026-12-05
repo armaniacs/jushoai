@@ -10,7 +10,7 @@ const rows = [
   { fieldId: 'f2', status: 'ok', display: '03-0000-0000' },
 ];
 
-describe('digest (PBI-128)', () => {
+describe('digest', () => {
   it('is stable and separates different inputs', () => {
     expect(digest('a|ok|x')).toBe(digest('a|ok|x'));
     expect(digest('a|ok|x')).not.toBe(digest('a|ok|y'));
@@ -34,14 +34,14 @@ describe('digest (PBI-128)', () => {
   });
 });
 
-describe('formSignature (PBI-128)', () => {
+describe('formSignature', () => {
   it('changes with the field set', () => {
     expect(formSignature(metas)).toBe(formSignature(metas));
     expect(formSignature(metas)).not.toBe(formSignature([metas[0]!]));
   });
 });
 
-describe('matches (PBI-128)', () => {
+describe('matches', () => {
   it('matches the same site, form and selection', () => {
     const record = recordFor('https://e.com/form', metas, rows, 'p1', 'a1');
     expect(matches(record, 'https://e.com/form', metas, 'p1', 'a1')).toBe(true);
@@ -53,7 +53,7 @@ describe('matches (PBI-128)', () => {
   });
 });
 
-describe('changedRows (PBI-128)', () => {
+describe('changedRows', () => {
   it('keeps only the rows that differ from the record', () => {
     const record = recordFor('https://e.com/form', metas, rows, 'p1', 'a1');
     expect(changedRows(rows, record)).toEqual([]);

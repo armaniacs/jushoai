@@ -7,7 +7,7 @@ import { planEgress } from '../../src/core/egress-plan';
 import { runClassifyPipeline } from '../../src/classify-pipeline/pipeline';
 import { makeMeta } from '../helpers';
 
-// PBI-179: one classify pass shared across the gate and the send path.
+// one classify pass shared across the gate and the send path.
 // prepare() classifies once; planEgress and the pipeline read its views
 // instead of re-running classifyField on the same metas.
 const MIXED = [
@@ -57,10 +57,10 @@ describe('pipeline with and without a premade bundle', () => {
   });
 });
 
-// PBI-181: the canonical RunContext pass. The gate plan is a thin EgressPlan
+// the canonical RunContext pass. The gate plan is a thin EgressPlan
 // view of the bundle, and the pipeline reads the pass without matching metas
 // by reference — a copied metas array resolves to the same verdicts.
-describe('RunContext canonical pass (PBI-181)', () => {
+describe('RunContext canonical pass', () => {
   const stubClassifier = (map: Map<string, Category>): FieldClassifier => ({
     classify: async () => map,
     attempt: async () => ({ map, failureReason: null }),
