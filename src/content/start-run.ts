@@ -180,7 +180,6 @@ export async function startRun(
     }
   }
   const englishPage = readEnglishPage();
-  const metasById = new Map(fields.map((f) => [f.meta.id, f.meta]));
   // the guest REPLACES the stored data for that fill — stored and
   // guest values never mix, so the preview shows exactly what will fill.
   // The stored arrays are never mutated, so chrome.storage stays untouched
@@ -200,9 +199,11 @@ export async function startRun(
   const sessionAddresses = activeGuest ? [guestAddress(activeGuest)] : data.addresses;
   // the whole apply transaction (consent→inject→persist→
   // carryover→feedback→banner＋承認/割当/guest後処理) is assembled by
-  // buildRunEnv. recordApproval reads the session selection at apply time,
-  // but the session only exists after the bundle — hence the late-bound
-  // getter.
+  // buildRunEnv. The values are the startup's own resolved locals; the only
+  // thing that reaches buildRunEnv as a dependency is the side-effect port
+  // set. recordApproval reads the session selection at apply time, but the
+  // session only exists after the bundle — hence the late-bound getter over
+  // the mutable holder below (startRun-internal wiring, not a deps port).
   let session: FillFlow;
   const bundle = buildRunEnv({
     profiles: sessionProfiles,
@@ -212,30 +213,30 @@ export async function startRun(
     assignedProfileId,
     carryover: deps.carryover(),
     metas,
-    metasById,
     englishPage,
-    canReanalyze: effectiveClassifier !== null,
     run: prepared,
-    host: hostOf(getHref()),
     activeMappings,
     effectiveClassifier,
     llmSkip,
     activeGuest,
     controlsById: byId,
     pageHref: getHref(),
+    host: hostOf(getHref()),
     provider: info.provider,
     version: getVersion(),
+    selection: () => ({ profileId: session.selectedProfileId, addressId: session.selectedAddressId }),
+  }, {
+    // side-effect ports only; anything with a real-module default is left
+    // unspecified on purpose (fillField, cascade, openUrl, persist, storage,
+    // checkConsent).
+    isExcluded: deps.isExcluded,
     // the old implementation had the feedbackCtx / recordApproval /
     // recordAssignment / classify hosts read location.href at call time.
     // Late-bound getters keep that behavior: the URL is read at call time
     // even across SPA navigations while a preview is open (reads go
     // through the port, so the read itself is injectable).
-    getPageHref: () => getHref(),
-    getHost: () => hostOf(getHref()),
-    getSelection: () => ({ profileId: session.selectedProfileId, addressId: session.selectedAddressId }),
-    isExcluded: deps.isExcluded,
-    mergeCarryover: deps.mergeCarryover,
-    consumeGuest: deps.consumeGuest,
+    url: { href: () => getHref(), host: () => hostOf(getHref()) },
+    tab: { mergeCarryover: deps.mergeCarryover, consumeGuest: deps.consumeGuest },
   });
   session = createFillFlow(bundle);
   const started = await session.start();

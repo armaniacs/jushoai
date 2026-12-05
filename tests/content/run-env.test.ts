@@ -2,15 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { buildPlan } from '../../src/core/planner';
 import type { Address, FieldMeta, Profile, RunContext } from '../../src/core/types';
 import { EMPTY_ADDRESS, EMPTY_PROFILE } from '../../src/core/types';
-import { buildRunEnv } from '../../src/content/run-env';
+import type { FieldClassifier } from '../../src/core/classifier';
+import { buildRunEnv, type RunEnvDeps, type RunEnvInput } from '../../src/content/run-env';
 import { createFillFlow } from '../../src/content/fill-flow';
 import type { SessionPanel } from '../../src/content/fill-types';
 import { makeMeta } from '../helpers';
 
-// PBI-221: run() 内で組み立てていた bundle.env の等価テスト。fixture 要件
-// (tel3分割・zip2分割・fullName2欄・入力済み混在・呼び順) を固定する。
-// tel/zip/fullName は同一ラベル + 同一 nearby の exact-size グループで
-// refine 分割される (SPLIT_POLICIES の label 系)。
+// buildRunEnv の等価テスト。注入面は「startRun が解決した値 (input)」と「副
+// 作用口 (deps)」の 2 つに分かれている: deps に現れるのは副作用口だけで、起
+// 動段が自前で解決する値 (profiles・metas・englishPage 等) は input 側に乗る。
+// fixture 要件 (tel3分割・zip2分割・fullName2欄・入力済み混在・呼び順・遅延読
+// み) を固定する。tel/zip/fullName は同一ラベル + 同一 nearby の exact-size
+// グループで refine 分割される (SPLIT_POLICIES の label 系)。
 
 const TEL_LABEL = '電話番号';
 const ZIP_LABEL = '郵便番号';
@@ -53,23 +56,46 @@ function fakeFillField(el: unknown, value: string): void {
   (el as { value: string }).value = value;
 }
 
+// 適用経路に入るテストだけが観測用に上書きする同意語彙の既定。
+const consentOk = (): { ok: true } => ({ ok: true });
+
+const emptyRun: RunContext = {
+  ruled: [], unconfident: [], pending: [], taughtIds: new Set<string>(), nonConfidentCount: 0,
+};
+
+function makeInput(over: Partial<RunEnvInput> = {}): RunEnvInput {
+  const metas = over.metas ?? fixtureMetas();
+  return {
+    profiles: [profile],
+    addresses: [address],
+    assignedProfileId: null,
+    carryover: {},
+    metas,
+    englishPage: false,
+    run: emptyRun,
+    activeMappings: [],
+    effectiveClassifier: null,
+    activeGuest: null,
+    controlsById: new Map(metas.map((m) => [m.id, fakeControl()])),
+    pageHref: 'https://example.jp/form',
+    host: 'example.jp',
+    provider: 'none',
+    version: '0.0.0-test',
+    selection: () => ({ profileId: 'p1', addressId: 'a1' }),
+    ...over,
+  };
+}
+
+function makeDeps(over: Partial<RunEnvDeps> = {}): RunEnvDeps {
+  return { isExcluded: () => false, ...over };
+}
+
 describe('buildRunEnv: fixture 等価 (tel3・zip2・fullName2)', () => {
   it('classify が refine 分割と等価 (tel1/2/3・zip1/2・lastName/firstName)', async () => {
     const metas = fixtureMetas();
-    const bundle = buildRunEnv({
-      profiles: [profile], addresses: [address],
-      assignedProfileId: null, carryover: {}, metas,
-      metasById: new Map(metas.map((m) => [m.id, m])),
-      englishPage: false, canReanalyze: false,
-      run: { ruled: [], unconfident: [], pending: [], taughtIds: new Set<string>(), nonConfidentCount: 0 },
-      activeMappings: [], host: 'example.jp',
-      effectiveClassifier: null, activeGuest: null,
-      controlsById: new Map(metas.map((m) => [m.id, fakeControl()])),
-      pageHref: 'https://example.jp/form', provider: 'none', version: '0.0.0-test',
-      isExcluded: () => false,
-      checkConsent: () => ({ ok: true as const }),
-      getSelection: () => ({ profileId: 'p1', addressId: 'a1' }),
-    });
+    const bundle = buildRunEnv(makeInput({ metas }), makeDeps({ checkConsent: consentOk }));
+    // classifier 無し (rule-only) の起動は再分析できない: 派生値の導出 pin。
+    expect(bundle.input.canReanalyze).toBe(false);
     const res = await bundle.env.classify(metas, {});
     expect(res.items.map((i) => i.meta.id)).toEqual(['t1', 't2', 't3', 'z1', 'z2', 'n1', 'n2']);
     expect(res.items.map((i) => i.cls.category)).toEqual([
@@ -77,34 +103,37 @@ describe('buildRunEnv: fixture 等価 (tel3・zip2・fullName2)', () => {
     ]);
   });
 
-  it('input が解決済み session 値と等価 (profile/address・carryover・run パススルー)', async () => {
+  it('input が解決済み session 値と等価 (profile/address・carryover・run パススルー・派生値の導出)', async () => {
     const metas = fixtureMetas();
-    const metasById = new Map(metas.map((m) => [m.id, m]));
     const carryover = { '触れた欄': '値' };
-    const run: RunContext = { ruled: [], unconfident: [], pending: [], taughtIds: new Set<string>(), nonConfidentCount: 0 };
-    const bundle = buildRunEnv({
-      profiles: [profile], addresses: [address],
-      lastProfileId: 'p1', lastAddressId: 'a1',
-      assignedProfileId: null, carryover, metas, metasById,
-      englishPage: false, canReanalyze: true,
-      run, activeMappings: [], host: 'example.jp',
-      effectiveClassifier: null, activeGuest: null,
-      controlsById: new Map(metas.map((m) => [m.id, fakeControl()])),
-      pageHref: 'https://example.jp/form', provider: 'none', version: '0.0.0-test',
-      isExcluded: () => false,
-      checkConsent: () => ({ ok: true as const }),
-      getSelection: () => ({ profileId: 'p1', addressId: 'a1' }),
-    });
+    const run: RunContext = {
+      ruled: [], unconfident: [], pending: [], taughtIds: new Set<string>(), nonConfidentCount: 0,
+    };
+    const classifier: FieldClassifier = {
+      classify: async (fields) => new Map(fields.map((f) => [f.id, 'unknown' as const])),
+      attempt: async () => ({ map: new Map(), failureReason: null }),
+    };
+    const bundle = buildRunEnv(
+      makeInput({
+        profiles: [profile], addresses: [address],
+        lastProfileId: 'p1', lastAddressId: 'a1',
+        carryover, metas, run, effectiveClassifier: classifier,
+      }),
+      makeDeps({ checkConsent: consentOk }),
+    );
     expect(bundle.input.profiles).toEqual([profile]);
     expect(bundle.input.addresses).toEqual([address]);
     expect(bundle.input.carryover).toBe(carryover);
     expect(bundle.input.metas).toBe(metas);
-    expect(bundle.input.metasById).toBe(metasById);
-    expect(bundle.input.englishPage).toBe(false);
+    // metasById は input に載らない派生値: metas から buildRunEnv が導出する。
+    expect(bundle.input.metasById.get('t1')).toBe(metas[0]);
+    expect(bundle.input.metasById.get('n2')).toBe(metas[6]);
+    // canReanalyze も派生: classifier がいれば再分析できる。
     expect(bundle.input.canReanalyze).toBe(true);
+    expect(bundle.input.englishPage).toBe(false);
     expect(bundle.input.run).toBe(run);
     expect(bundle.input.assignedProfileId).toBeNull();
-    // premade パススルー: opts.run が classify に届く (PBI-181 の first-class 継承)。
+    // premade パススルー: opts.run が classify に届く (first-class 継承)。
     const res = await bundle.env.classify(metas, { run });
     expect(res.failureReason).toBeNull();
   });
@@ -113,22 +142,14 @@ describe('buildRunEnv: fixture 等価 (tel3・zip2・fullName2)', () => {
 describe('buildRunEnv: 入力済み混在', () => {
   it('入力済み欄は already-filled で残し他は filled', async () => {
     const metas = fixtureMetas();
-    const bundle = buildRunEnv({
-      profiles: [profile], addresses: [address],
-      assignedProfileId: null, carryover: {}, metas,
-      metasById: new Map(metas.map((m) => [m.id, m])),
-      englishPage: false, canReanalyze: false,
-      run: { ruled: [], unconfident: [], pending: [], taughtIds: new Set<string>(), nonConfidentCount: 0 },
-      activeMappings: [], host: 'example.jp',
-      effectiveClassifier: null, activeGuest: null,
-      // z1 だけ入力済み (値を保持): 注入せず already-filled。
-      controlsById: new Map(metas.map((m) => [m.id, fakeControl(m.id === 'z1' ? '100' : '')])),
-      fillField: fakeFillField,
-      pageHref: 'https://example.jp/form', provider: 'none', version: '0.0.0-test',
-      isExcluded: () => false,
-      checkConsent: () => ({ ok: true as const }),
-      getSelection: () => ({ profileId: 'p1', addressId: 'a1' }),
-    });
+    const bundle = buildRunEnv(
+      makeInput({
+        metas,
+        // z1 だけ入力済み (値を保持): 注入せず already-filled。
+        controlsById: new Map(metas.map((m) => [m.id, fakeControl(m.id === 'z1' ? '100' : '')])),
+      }),
+      makeDeps({ fillField: fakeFillField, checkConsent: consentOk }),
+    );
     const res = await bundle.env.classify(metas, {});
     const plan = buildPlan(res.items, { profile, address });
     expect(plan.length).toBe(7);
@@ -144,28 +165,24 @@ describe('buildRunEnv: 呼び順', () => {
   it('apply 取引が consent→inject→persist→carryover→feedback→承認/割当/guest の順', async () => {
     const order: string[] = [];
     const metas = fixtureMetas();
-    const bundle = buildRunEnv({
-      profiles: [profile], addresses: [address],
-      assignedProfileId: null, carryover: {}, metas,
-      metasById: new Map(metas.map((m) => [m.id, m])),
-      englishPage: false, canReanalyze: true,
-      run: { ruled: [], unconfident: [], pending: [], taughtIds: new Set<string>(), nonConfidentCount: 0 },
-      activeMappings: [], host: 'example.jp',
-      effectiveClassifier: null, activeGuest: guestValues,
-      controlsById: new Map(metas.map((m) => [m.id, fakeControl()])),
-      pageHref: 'https://example.jp/form', provider: 'none', version: '0.0.0-test',
-      isExcluded: () => false,
-      checkConsent: () => { order.push('checkConsent'); return { ok: true as const }; },
-      fillField: fakeFillField,
-      persist: (what, write) => { order.push(`persist:${what}`); void write(); },
-      saveLastUsed: async () => { order.push('persist-selection'); },
-      upsertApproval: async () => { order.push('recordApproval'); },
-      upsertAssignment: async () => { order.push('recordAssignment'); },
-      mergeCarryover: () => { order.push('recordCarryover'); },
-      consumeGuest: () => { order.push('onApplied'); },
-      openUrl: () => { order.push('openUrl'); },
-      getSelection: () => ({ profileId: 'p1', addressId: 'a1' }),
-    });
+    const bundle = buildRunEnv(
+      makeInput({ metas, activeGuest: guestValues }),
+      makeDeps({
+        checkConsent: () => { order.push('checkConsent'); return { ok: true as const }; },
+        fillField: fakeFillField,
+        persist: (what, write) => { order.push(`persist:${what}`); void write(); },
+        storage: {
+          saveLastUsed: async () => { order.push('persist-selection'); },
+          upsertApproval: async () => { order.push('recordApproval'); },
+          upsertAssignment: async () => { order.push('recordAssignment'); },
+        },
+        tab: {
+          mergeCarryover: () => { order.push('recordCarryover'); },
+          consumeGuest: () => { order.push('onApplied'); },
+        },
+        openUrl: () => { order.push('openUrl'); },
+      }),
+    );
     // feedbackContext は buildRunEnv の純粋組み立てなので順序観測用に巻く。
     const innerFeedback = bundle.env.feedbackContext;
     bundle.env.feedbackContext = () => { order.push('feedbackContext'); return innerFeedback(); };
@@ -192,24 +209,39 @@ describe('buildRunEnv: 呼び順', () => {
   it('onApplied は snapshot した guest だけを消費する', async () => {
     const consumed: unknown[] = [];
     const guest = guestValues;
-    const metas = fixtureMetas();
-    const bundle = buildRunEnv({
-      profiles: [profile], addresses: [address],
-      assignedProfileId: null, carryover: {}, metas,
-      metasById: new Map(metas.map((m) => [m.id, m])),
-      englishPage: false, canReanalyze: false,
-      run: { ruled: [], unconfident: [], pending: [], taughtIds: new Set<string>(), nonConfidentCount: 0 },
-      activeMappings: [], host: 'example.jp',
-      effectiveClassifier: null, activeGuest: guest,
-      controlsById: new Map(metas.map((m) => [m.id, fakeControl()])),
-      pageHref: 'https://example.jp/form', provider: 'none', version: '0.0.0-test',
-      isExcluded: () => false,
-      checkConsent: () => ({ ok: true as const }),
-      consumeGuest: (snapshot) => { consumed.push(snapshot); },
-      getSelection: () => ({ profileId: 'p1', addressId: 'a1' }),
-    });
+    const bundle = buildRunEnv(
+      makeInput({ activeGuest: guest }),
+      makeDeps({ tab: { consumeGuest: (snapshot) => { consumed.push(snapshot); } } }),
+    );
     bundle.env.onApplied?.();
     expect(consumed).toEqual([guest]);
+  });
+});
+
+describe('buildRunEnv: 副作用口の既定', () => {
+  it('url 口が未指定なら input の構築時 snapshot に落ちる', async () => {
+    const writes: Array<() => Promise<void>> = [];
+    let assignedHost: string | undefined;
+    const bundle = buildRunEnv(
+      makeInput({
+        pageHref: 'https://example.jp/form',
+        host: 'example.jp',
+        provider: 'openai',
+        version: '0.0.0-test',
+      }),
+      makeDeps({
+        persist: (_what, write) => { writes.push(write); },
+        storage: { upsertAssignment: async (host) => { assignedHost = host; } },
+      }),
+    );
+    expect(bundle.env.feedbackContext()).toEqual({
+      pageHref: 'https://example.jp/form',
+      provider: 'openai',
+      version: '0.0.0-test',
+    });
+    bundle.env.recordAssignment!('p1');
+    await writes[0]!();
+    expect(assignedHost).toBe('example.jp');
   });
 });
 
@@ -225,28 +257,25 @@ describe('buildRunEnv: 遅延読み (旧 feedbackCtx と等価)', () => {
     const writes: Array<() => Promise<void>> = [];
     let approvedDomain: string | undefined;
     let assignedHost: string | undefined;
-    const bundle = buildRunEnv({
-      profiles: [profile], addresses: [address],
-      assignedProfileId: null, carryover: {}, metas,
-      metasById: new Map(metas.map((m) => [m.id, m])),
-      englishPage: false, canReanalyze: false,
-      run: { ruled: [], unconfident: [], pending: [], taughtIds: new Set<string>(), nonConfidentCount: 0 },
-      activeMappings: [
-        { domain: 'after.example', fieldKey: 'mail-field', category: 'tel1' },
-      ],
-      host: 'before.example',
-      effectiveClassifier: null, activeGuest: null,
-      controlsById: new Map(metas.map((m) => [m.id, fakeControl()])),
-      pageHref: 'https://before.example/form', provider: 'none', version: '0.0.0-test',
-      getPageHref: () => currentHref,
-      getHost: () => hostOf(currentHref),
-      isExcluded: () => false,
-      checkConsent: () => ({ ok: true as const }),
-      persist: (_what, write) => { writes.push(write); },
-      upsertApproval: async (record) => { approvedDomain = record.domain; },
-      upsertAssignment: async (host) => { assignedHost = host; },
-      getSelection: () => ({ profileId: 'p1', addressId: 'a1' }),
-    });
+    const bundle = buildRunEnv(
+      makeInput({
+        metas,
+        activeMappings: [
+          { domain: 'after.example', fieldKey: 'mail-field', category: 'tel1' },
+        ],
+        pageHref: 'https://before.example/form',
+        host: 'before.example',
+        selection: () => ({ profileId: 'p1', addressId: 'a1' }),
+      }),
+      makeDeps({
+        url: { href: () => currentHref, host: () => hostOf(currentHref) },
+        persist: (_what, write) => { writes.push(write); },
+        storage: {
+          upsertApproval: async (record) => { approvedDomain = record.domain; },
+          upsertAssignment: async (host) => { assignedHost = host; },
+        },
+      }),
+    );
     // preview 表示中の SPA 遷移を再現: 組み立て後に href が変わる。
     // 遷移前は after 側の mapping が当たらない (rule 分類のまま)。
     expect((await bundle.env.classify(metas, {})).items[0]!.cls.category).not.toBe('tel1');
