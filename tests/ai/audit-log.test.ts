@@ -345,7 +345,7 @@ describe('toTsv', () => {
   });
 });
 
-describe('page_url origin rounding (PBI-04)', () => {
+describe('page_url origin rounding', () => {
   it('rounds a legacy full-path entry to the origin while keeping the host column', () => {
     const s = appendEntry(EMPTY_AUDIT_STATE, draft({ pageUrl: 'https://example.com/form?token=secret#frag' }), 1);
     const cols = toTsv(s.entries).split('\n')[1]!.split('\t');

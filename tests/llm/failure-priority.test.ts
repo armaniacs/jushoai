@@ -7,7 +7,7 @@ import { runClassifyPipeline } from '../../src/classify-pipeline/pipeline';
 import { ProviderRegistry } from '../../src/llm/provider-registry';
 import { makeMeta } from '../helpers';
 
-// PBI-174 step 1: 失敗語彙の優先順位を pin する。PBI-193 以降、走の規律は
+// 失敗語彙の優先順位を pin する。走の規律は
 // canonical な runClassifyPipeline 経由で pin する（gateway + wire の本番
 // 経路そのもの）。ここで pin する順序は集約後も変えない:
 //   - チャンク失敗が切り詰め通知より優先される (pipeline 集約)
@@ -49,7 +49,7 @@ describe('failure vocabulary priority: gateway chunk failure beats truncation', 
   });
 
   it('keeps the first failure when a later chunk would also fail', async () => {
-    // PBI-240: both reasons stay retryable, so the run keeps sending and the
+    // both reasons stay retryable, so the run keeps sending and the
     // first failure wins. (An auth/rejected first chunk now stops the run
     // instead — pinned in background-gateway.test.ts.)
     send

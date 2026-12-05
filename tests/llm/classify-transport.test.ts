@@ -20,7 +20,7 @@ const echo = async (m: { fields: { id: string }[] }) => ({
   entries: m.fields.map((f) => [f.id, 'email']),
 });
 
-describe('classify transport single bounded send (PBI-193)', () => {
+describe('classify transport single bounded send', () => {
   it('makes one wire call over the fields it is given at the chunk width', async () => {
     sendMessage.mockImplementation(echo);
     const res = await send(metas(20));
@@ -61,7 +61,7 @@ describe('classify transport single bounded send (PBI-193)', () => {
   });
 });
 
-describe('classify transport wire failure vocabulary (PBI-175)', () => {
+describe('classify transport wire failure vocabulary', () => {
   it('reports the provider reason on a failing reply', async () => {
     sendMessage.mockResolvedValueOnce({ ok: false, reason: 'auth' });
     const res = await send(metas(5));
@@ -93,7 +93,7 @@ describe('classify transport wire failure vocabulary (PBI-175)', () => {
   });
 });
 
-describe('wire round-trip encode -> decode -> buildPrompt (PBI-175)', () => {
+describe('wire round-trip encode -> decode -> buildPrompt', () => {
   const radio = makeMeta({
     id: 'r1', tag: 'radio', type: 'radio', name: 'gender', label: '性別', value: '男',
     options: [{ value: 'm', text: '男性' }, { value: 'f', text: '女性' }],
@@ -135,7 +135,7 @@ describe('wire round-trip encode -> decode -> buildPrompt (PBI-175)', () => {
   });
 });
 
-describe('classify transport run budget clamp (PBI-240)', () => {
+describe('classify transport run budget clamp', () => {
   it('measures the remaining budget from the run start when one is given', async () => {
     sendMessage.mockImplementation(() => new Promise(() => {}));
     const res = await send(metas(5), {
@@ -156,7 +156,7 @@ describe('classify transport run budget clamp (PBI-240)', () => {
   });
 });
 
-describe('decodeRequest Result reasons map to the transfer failure vocabulary (PBI-175)', () => {
+describe('decodeRequest Result reasons map to the transfer failure vocabulary', () => {
   it('distinguishes oversize / version / malformed', () => {
     const oversize = aiClassifyRequest(Array.from({ length: 31 }, (_, i) => encodeFieldMeta(makeMeta({ id: `f${i}` }))));
     expect(decodeRequestResult(oversize)).toEqual({ ok: false, reason: 'oversize' });

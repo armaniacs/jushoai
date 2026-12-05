@@ -9,7 +9,7 @@ const send = vi.fn();
 vi.stubGlobal('chrome', { runtime: { sendMessage: send } });
 afterEach(() => send.mockReset());
 
-// Pending metas for the canonical run route (PBI-193): run-level pins drive
+// Pending metas for the canonical run route: run-level pins drive
 // runClassifyPipeline + BackgroundClassifier + the wire, the one composition
 // production uses, instead of re-pinning the chunk run per layer.
 const pending = (n: number) => Array.from({ length: n }, (_, i) => makeMeta({ id: `f${i}`, name: `xyz-${i}` }));
@@ -140,7 +140,7 @@ describe('BackgroundClassifier', () => {
   });
 });
 
-describe('BackgroundClassifier truncation signal (PBI-25)', () => {
+describe('BackgroundClassifier truncation signal', () => {
   it('reports truncated when fields exceed the cap', async () => {
     send.mockImplementation(echo);
     const result = await runClassifyPipeline(new BackgroundClassifier(), pending(61), {});
@@ -209,11 +209,11 @@ describe('timeouts', () => {
   });
 });
 
-describe('BackgroundClassifier total timeout and abort (PBI-33)', () => {
+describe('BackgroundClassifier total timeout and abort', () => {
   afterEach(() => vi.useRealTimers());
   const hang = () => new Promise(() => {});
 
-  it('clamps a hung chunk to the remaining run budget and stops within it (PBI-33/240)', async () => {
+  it('clamps a hung chunk to the remaining run budget and stops within it', async () => {
     // The wall clock is virtual here: real 60ms timers fire late on loaded
     // runners and let the third chunk slip onto the wire, so the budget is
     // advanced deterministically instead.
@@ -224,7 +224,7 @@ describe('BackgroundClassifier total timeout and abort (PBI-33)', () => {
     const p = runClassifyPipeline(new BackgroundClassifier(5_000, 60), pending(60), {});
     await vi.advanceTimersByTimeAsync(60);
     const result = await p;
-    // The remaining budget is measured from the run start (PBI-240), so the
+    // The remaining budget is measured from the run start, so the
     // hung second chunk is cut at ~60ms and the third chunk's send finds the
     // run budget spent and never reaches the wire.
     expect(send).toHaveBeenCalledTimes(2);
@@ -273,7 +273,7 @@ describe('BackgroundClassifier total timeout and abort (PBI-33)', () => {
   });
 });
 
-describe('run total budget and non-retryable stop (PBI-240)', () => {
+describe('run total budget and non-retryable stop', () => {
   afterEach(() => vi.useRealTimers());
   const never = () => new Promise(() => {});
 

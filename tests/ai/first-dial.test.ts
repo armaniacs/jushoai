@@ -1,4 +1,4 @@
-// First-dial confirmation (trust-on-first-use, VULN-001, CWE-367): the store and
+// First-dial confirmation (trust-on-first-use, CWE-367): the store and
 // the gate. Classify/test dial a user-configured cloud origin only after the user
 // confirmed it in the settings page; the record is chrome.storage.local, so a
 // forged or stale entry fails closed to unconfirmed.

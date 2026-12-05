@@ -11,7 +11,7 @@ import { PromptApiClassifier } from '../../src/llm/classifier';
 import type { LanguageModelStatic } from '../../src/llm/availability';
 import { makeMeta } from '../helpers';
 
-// PBI-42: the unified attempt seam. Every adapter behind FieldClassifier
+// the unified attempt seam. Every adapter behind FieldClassifier
 // exposes attempt() returning {map, failureReason}, so truncation and failure
 // reasons are observable on the seam return value instead of escaping into
 // caller closures.
@@ -70,14 +70,14 @@ describe('unified attempt seam shape (BDD scenario 2)', () => {
 });
 
 describe('truncation and failure ride the seam return (BDD scenario 1)', () => {
-  it('accepts a caller schedule on the capped seam without consuming it (PBI-49)', async () => {
+  it('accepts a caller schedule on the capped seam without consuming it', async () => {
     send.mockImplementation(async (m: { fields: { id: string }[] }) => ({
       ok: true, entries: m.fields.map((f) => [f.id, 'email']),
     }));
     // Typed as the seam (not the concrete class): a schedule must typecheck…
     const capped: CappedClassifier = new BackgroundClassifier();
     const outcome = await capped.attempt(fields, { index: 1, count: 3 });
-    // …and ride the single bounded send through to the wire (PBI-193: the
+    // …and ride the single bounded send through to the wire (the
     // chunk run is the pipeline's plan, not the gateway's).
     expect(outcome.map.size).toBe(fields.length);
     expect(outcome.failureReason).toBeNull();
