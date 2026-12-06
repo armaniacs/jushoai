@@ -18,14 +18,15 @@ export const UNDO_CHIP_AUTO_HIDE_MS = 60_000;
 // undo の結果表示も有界 (出したままにしない)。
 export const UNDO_CHIP_RESULT_MS = 8_000;
 
-// 結果件数の正直な報告: 戻せた行・追記で触れなかった行・取り消せなかった行を
-// すべて載せる。1 行も戻せなかったときはその旨を先に言う (「0件」の前に理由)。
+// 結果件数の正直な報告: 戻せた行・すでに戻っているか値が変わっていて触れな
+// かった行・取り消せなかった行をすべて載せる。1 行も戻せなかったときはその
+// 旨を先に言う (「0件」の前に理由)。
 export function undoChipResultText(o: UndoChipOutcome): string {
   if (o.restored === 0 && o.skipped === 0 && o.unresolved > 0) {
     return `元に戻せる欄がありませんでした（取り消せない欄が${o.unresolved}件）`;
   }
   const parts = [`元に戻しました（${o.restored}件）`];
-  if (o.skipped > 0) parts.push(`追記後の${o.skipped}件はそのままです`);
+  if (o.skipped > 0) parts.push(`すでに戻ったか値が変わった${o.skipped}件は触れていません`);
   if (o.unresolved > 0) parts.push(`取り消せない欄が${o.unresolved}件`);
   return parts.join('。');
 }
