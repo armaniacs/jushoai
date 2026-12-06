@@ -12,6 +12,13 @@
 - `2026-11-24-290-backlog-safari.md`（順位 16。RICE 2。将来の調査。289 に依存）
 - `2026-11-24-291-chore-a11y-result-announcement.md`（未採点。1.0 後でも可。PBI-285 の監査で分離。結果画面の件数の読み上げ。1.0 後。2026-11-24 ユーザー決定）
 
+## 進行中（2026-12-06・ラウンド D 全体レビューのフォローアップ起票。ブランチ全体レビューで発見された残置 3 件を RICE 順に起票。互いに独立・依存なし (304 と 306 は preview.ts の別領域で近接するが干渉しない)）
+
+- `2026-12-06-304-fix-lock-listener-guards-remainder.md`（順位 1。RICE 18。適用待ち中の再分析ボタン click (busy のみガード) と行内「直す」click・候補 checkbox change (属性のみ保護) に 303 パターンのリスナーガードを展開。現到達経路なし・規律の統一。出どころ: ラウンド D 全体レビュー Minor 1+2）
+- `2026-12-06-305-fix-chooser-open-apply-ledger-snapshot.md`（順位 2。RICE 12。chooser を開いたまま適用を開始し待ちの中で決定すると帳簿 (recordApproval / recordCarryover) のみが注入 plan とずれる 300 の残存経路。トランザクション開始時スナップショット (設計判断込み)。出どころ: 300 実装記録 + ラウンド D 全体レビュー Recommendation 2）
+- `2026-12-06-306-chore-panel-undo-wording-decision.md`（順位 3。RICE 9。パネル側 undo 結果文言 (preview.ts:630・旧文言のまま) をチップ側 302 の新文言と一致させるか won't-fix とするかの判断と修正。出どころ: 302 実装記録の範囲外申告 + ラウンド D 全体レビュー Minor 3）
+- 起票しない判断 (候補棚): 全体レビュー Minor 4 (undo-stash.ts の UndoChipOutcome doc comment の読点整理) は次に同 file を触る際に実施。テスト polish の残置 (298 の reject テストの console ノイズ・失敗経路の select 再有効化 1 行、299 の全 host 破棄ケース、302 のコメント主語、303 の経路別直接テスト) は影響が限定的なため候補棚に置く (進捗台帳に全記録あり・観測されてから着手)
+
 ## 進行中からアーカイブ済み（2026-12-06・PR #57/58 レビュー フォローアップラウンド 6 件。ラウンド D として SDD（実装者 + タスクレビューを各 PBI に、最後にブランチ全体レビュー）で実装し、最終ゲート緑を確認のうえ pbi-cleanup でアーカイブ）
 
 - `archived/2026-12-06-298-fix-reanalyze-busy-lock-release.md`（順位 1。RICE 27。実装完了 (ebc93de): onReanalyze が完了 promise を返し、preview-bind の busy ロックが分析完了まで維持される (void → return の 1 行・ビューの await + finally を単一解放経路として再利用)。旧配線の reject が unhandled rejection になる副次的欠陥も同じ変更で解消。タスクレビュー Approved。出どころ: 293 実装ラウンドのタスクレビュー）
