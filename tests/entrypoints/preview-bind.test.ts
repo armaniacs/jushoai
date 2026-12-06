@@ -590,7 +590,7 @@ describe('bindPreview apply window with the real flow', () => {
       // 承認行が作り直され、記録が注入 plan からずれる。
       preview.setRows(session.recategorize(fieldId, 'building'));
     });
-    const { recorded, root, session: flow } = await realBind({ injectPlan, onFix, withStreet: true });
+    const { recorded, carried, root, session: flow } = await realBind({ injectPlan, onFix, withStreet: true });
     session = flow;
     buttonIn(root, '入力する')!.click();
     // 連動待ちの代わりに手動解決 promise で待ちを固定する。
@@ -603,6 +603,9 @@ describe('bindPreview apply window with the real flow', () => {
     // 無効化された押下は chooser を開かない: 待ちの中に再計画の入口が残らない。
     fix.click();
     expect(onFix).not.toHaveBeenCalled();
+    // 候補 checkbox も同じ規律: click は承認の状態を動かさない。
+    box.click();
+    expect(box.checked).toBe(false);
     // 注入を解放する: 承認記録は適用開始時の行のまま。
     resolveInject(reportOf(summary(3, 3)));
     await vi.waitFor(() => expect(root.host.isConnected).toBe(false));
@@ -610,5 +613,33 @@ describe('bindPreview apply window with the real flow', () => {
     expect(recorded[0]!.map((r) => r.display)).toEqual([
       '山田', '太郎', '千代田1-1 サンプルマンション → 千代田1-1 サンプル邸',
     ]);
+    // 帳簿の片割れも待ちの中でずれない: 未承認の略記候補は値を持たないので、
+    // 繰越は通常時と同じ 2 件のまま。
+    expect(carried.map((c) => c.value)).toEqual(['山田', '太郎']);
+  });
+
+  it('completes the chooser flow before the apply so the approval records the corrected rows', async () => {
+    let session!: FillFlow;
+    const onFix = vi.fn((fieldId: string, _label: string, preview: PreviewHandle) => {
+      // 本物の chooser 決定と同じ経路: 決定の recategorize が適用の前に走り、
+      // 修正後の行が承認の形になる。
+      preview.setRows(session.recategorize(fieldId, 'building'));
+    });
+    const { injected, recorded, carried, root, session: flow } = await realBind({ onFix, withStreet: true });
+    session = flow;
+    // 待ちのない通常時は行内の「直す」から chooser 決定まで完走する。
+    root.querySelector<HTMLButtonElement>('button.fix')!.click();
+    expect(onFix).toHaveBeenCalledOnce();
+    // 決定で住所欄が建物名の分類に直り、行が作り直される。
+    const values = [...root.querySelectorAll('ul li .value')].map((v) => v.textContent);
+    expect(values).toEqual(['山田', '太郎', 'サンプルマンション']);
+    // 適用は修正後の plan を注入し、帳簿 (承認・繰越) も同じ行に乗る。
+    buttonIn(root, '入力する')!.click();
+    await vi.waitFor(() => expect(root.host.isConnected).toBe(false));
+    const byId = new Map(injected[0]!.map((p) => [p.fieldId, p]));
+    expect(byId.get('f-street')!.value).toBe('サンプルマンション');
+    expect(recorded).toHaveLength(1);
+    expect(recorded[0]!.map((r) => r.display)).toEqual(['山田', '太郎', 'サンプルマンション']);
+    expect(carried.map((c) => c.value)).toEqual(['山田', '太郎', 'サンプルマンション']);
   });
 });
