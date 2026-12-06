@@ -27,7 +27,7 @@ describe('agent-context guards', () => {
     for (const file of srcFiles().filter((f) => f.startsWith('src/core'))) {
       const src = readFileSync(file, 'utf8');
       for (const m of src.matchAll(/(?:import|export)[^;]*?from\s*['"]([^'"]+)['"]/g)) {
-        const spec = m[1];
+        const spec = m[1] ?? '';
         if (
           /(^|\/)(dom|llm|ai|content|entrypoints|ui)(\/|$)/.test(spec) ||
           spec.startsWith('../dom') ||
@@ -79,7 +79,7 @@ describe('agent-context guards', () => {
     for (const file of srcFiles()) {
       const src = readFileSync(file, 'utf8');
       const m = src.match(/PBI-\d+/);
-      if (m) hits.push(`${file}: ${m[0]}`);
+      if (m) hits.push(`${file}: ${m[0] ?? ''}`);
     }
     expect(hits).toEqual([]);
   });
@@ -88,7 +88,7 @@ describe('agent-context guards', () => {
   // stay pinned to the same mirror; integrity hashes guard tampering.
   it('lockfile resolved URLs match the .npmrc registry host', () => {
     const npmrc = readFileSync('.npmrc', 'utf8');
-    const reg = npmrc.match(/^registry=(.+)$/m)?.[1].trim();
+    const reg = npmrc.match(/^registry=(.+)$/m)?.[1]?.trim();
     expect(reg).toBeTruthy();
     const lock = JSON.parse(readFileSync('package-lock.json', 'utf8'));
     const pkgs = lock.packages ?? {};
