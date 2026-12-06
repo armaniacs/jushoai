@@ -28,11 +28,11 @@ Scenario: ロックの解放前後で承認記録は注入と一致する
 ```
 
 ## 受け入れ基準
-- [ ] onReanalyze が完了を表す promise を返す (または同等の完了通知の契約を持ち)、preview-bind の busy ロックがその完了まで維持される
-- [ ] busy 中のパネル操作 (select・ボタン) は無効のまま、分析完了で再有効化される
-- [ ] 現行の移行状態 pin (preview-bind の統合テスト) を新契約の pin へ更新し、理由をコメントに残す
-- [ ] 再分析の失敗・例外で終わる経路でもロックが開く (解放経路を網羅)
-- [ ] `make check` 緑・`make eval` 3 passed
+- [x] onReanalyze が完了を表す promise を返す (または同等の完了通知の契約を持ち)、preview-bind の busy ロックがその完了まで維持される
+- [x] busy 中のパネル操作 (select・ボタン) は無効のまま、分析完了で再有効化される
+- [x] 現行の移行状態 pin (preview-bind の統合テスト) を新契約の pin へ更新し、理由をコメントに残す
+- [x] 再分析の失敗・例外で終わる経路でもロックが開く (解放経路を網羅)
+- [x] `make check` 緑・`make eval` 3 passed
 
 ## テスト戦略
 - 統合: `tests/entrypoints/preview-bind.test.ts` に手動解決 promise で分析中を作り、ロックが完了まで維持されることを主張するケース (293 の手法と同じ)
@@ -66,11 +66,37 @@ grep -rn "onReanalyze" src/ tests/
 - コードコメントにタスク ID (PBI 番号等) を書かない (リポジトリ規約)
 
 ## Definition of Done
-- [ ] 全BDDシナリオが自動テストとして実装されパスする
+- [x] 全BDDシナリオが自動テストとして実装されパスする
 - [ ] コードレビュー完了（GitHub PR での approve を必須とする）
-- [ ] 契約 (promise 返却 / コールバック) の決定と理由が実装記録に残っている
-- [ ] ドキュメント更新済み（利用者から見える挙動の変化の有無を判断し、CHANGELOG 記載の要否を記録）
+- [x] 契約 (promise 返却 / コールバック) の決定と理由が実装記録に残っている
+- [x] ドキュメント更新済み（利用者から見える挙動の変化の有無を判断し、CHANGELOG 記載の要否を記録）
 
 ## 出どころ
 - PBI-293 実装ラウンドのタスクレビューと実装記録 (アーカイブ `pbi/archived/2026-12-05-293-fix-apply-select-replan-skew.md` の実装記録節)
 - PR #57 本文のフォローアップ候補 2 (onReanalyze promise-less busy lock)
+
+## 実装記録
+
+### 契約の決定と理由
+- 決定: `bindPreview` の `onReanalyze` ハンドラが `session.reanalyze()` の後処理込みの promise チェーンをそのまま返す形にした。完了コールバック方式は採らない。
+- 理由: ビュー (`src/ui/preview.ts`) 側にはすでに `onReanalyze?(): void | Promise<void>` の契約と、`await` して `try/catch/finally` で busy ロックを管理する実装があり、呼び出し元が promise を握り潰していただけだった。promise を返すだけでロック解放の単一経路 (`finally`) で成功・失敗・例外の全終了形を賄え、失敗時に `console.error` へ流れるビュー側の既存経路もそのまま使える。ビュー側の変更は不要だった。
+
+### 変更ファイル
+- `src/content/preview-bind.ts`: `onReanalyze` が `void session.reanalyze().then(...)` で promise を捨てていたのを `return` に変え、理由のコメントを追加した (実質 1 行の修正)。
+- `tests/entrypoints/preview-bind.test.ts`: busy ロックの統合テスト 3 件を追加し、移行状態 pin 1 件を新契約の pin に置き換えた。置き換えの理由はテスト内コメントに記した。
+
+### 解放経路の一覧
+- 成功 (`reanalyze` が行と failureReason を解決): 後処理 (ボタンヒント・onFailure・setRows) のあとで promise が解決し、ビューの `finally` でロックが開く。
+- 失敗結果 (`failureReason` 付きの解決): ヒント表示はあるが promise は解決するため、同じ経路で開く。
+- null 返却 (`canReanalyze` 不成立など): setRows せずに解決して開く。ボタンが生えない通常経路では到達しない。
+- reject (`session.reanalyze()` の例外): 返却した promise が reject し、ビューの catch で `console.error`、`finally` で開く。旧実装ではこの経路が未処理の rejection になっていた (Red の実行で検出)。
+- 後処理コールバック内の同期例外 (setRows 等が投げた場合): 返却 promise が reject し、上と同じ経路で開く。
+- 押下の二重化はビュー側の `if (busy) return` と無効化ボタンで阻止する (変更なし)。
+- teardown (SPA 遷移などでのパネル閉鎖) との干渉はなし。今回触ったのは onReanalyze の返却値だけで、close 経路は変えていない。
+
+### テスト
+- Red: 追加した 2 件 (手動解決 promise でのロック維持・実フローでの select ロック) が旧実装で失敗することを確認した。旧実装では reject 経路が unhandled rejection になることも同じ実行で検出した。
+- Green: 対象ファイル 21 件、ビュー側 (`tests/ui/preview.test.ts` と `preview-feedback.test.ts`) 39 件が通る。`make check` は 208 files / 3587 passed + 1 expected fail、`make eval` は 3 passed。
+
+### CHANGELOG
+- 利用者から見える挙動変化がある (分析中にパネル操作が直後に可能な状態へ戻っていたのが、完了まで閉じるようになる) ため、`[Unreleased]` の Fixed に追記した。

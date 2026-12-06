@@ -110,7 +110,11 @@ export function bindPreview(input: PreviewBindInput): PreviewHandle {
     addresses: input.addresses,
     selectedAddressId: session.selectedAddressId,
     onReanalyze: input.reanalyzable ? () => {
-      void session.reanalyze().then((res) => {
+      // 完了を表す promise をビューに返す。ビューの busy ロック（分析中…表示と
+      // ボタン・選択欄の無効化）はこの解決まで維持され、失敗結果も reject も
+      // 同じ経路でロックを開ける。ここで promise を握り潰すとロックが押下直後
+      // のマイクロタスクで解放され、分析中にパネル操作ができてしまう。
+      return session.reanalyze().then((res) => {
         if (res?.failureReason) {
           button.showError({ kind: 'transient', text: hintForButton(res.failureReason) });
         }

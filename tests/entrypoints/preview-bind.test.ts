@@ -309,6 +309,66 @@ describe('bindPreview applying lock', () => {
   });
 });
 
+describe('bindPreview reanalysis busy lock', () => {
+  it('holds the busy lock until the reanalysis settles', async () => {
+    let resolveReanalyze!: (r: ReanalyzeResult) => void;
+    const session = fakeSession({
+      reanalyze: vi.fn(() => new Promise<ReanalyzeResult>((r) => { resolveReanalyze = r; })),
+    });
+    const { root } = bind(session, true, [
+      { ...EMPTY_PROFILE, id: 'p1', label: 'メイン' },
+      { ...EMPTY_PROFILE, id: 'p2', label: 'サブ' },
+    ]);
+    buttonIn(root, 'AI で分析')!.click();
+    // 呼び出しから 1 マクロタスク超えても閉じたままを主張する。完了 promise
+    // を握り潰す配線だと押下直後のマイクロタスクで解放され、ここで赤になる。
+    await new Promise((r) => setTimeout(r, 0));
+    expect(session.reanalyze).toHaveBeenCalledOnce();
+    expect(buttonIn(root, '分析中…')!.disabled).toBe(true);
+    expect(buttonIn(root, '入力する')!.disabled).toBe(true);
+    expect(buttonIn(root, 'キャンセル')!.disabled).toBe(true);
+    expect(root.querySelector('select')!.disabled).toBe(true);
+    expect(root.querySelector('[role="status"]')!.textContent).toBe('分析中…');
+    // 分析の完了で開く。
+    resolveReanalyze({ rows: [makeRow('ok', '山田')], failureReason: null });
+    await vi.waitFor(() => expect(buttonIn(root, 'AI で分析')!.disabled).toBe(false));
+    expect(buttonIn(root, '入力する')!.disabled).toBe(false);
+    expect(buttonIn(root, 'キャンセル')!.disabled).toBe(false);
+    expect(root.querySelector('select')!.disabled).toBe(false);
+    expect(root.textContent).toContain('山田');
+  });
+
+  it('releases the busy lock when the reanalysis completes with a failure', async () => {
+    const session = fakeSession({
+      reanalyze: vi.fn(async (): Promise<ReanalyzeResult> => ({ rows: [makeRow('ok', '山田')], failureReason: 'network' })),
+    });
+    const { root, buttonHandle } = bind(session, true);
+    buttonIn(root, 'AI で分析')!.click();
+    await vi.waitFor(() => expect(buttonHandle.showError).toHaveBeenCalledWith(
+      { kind: 'transient', text: hintForButton('network') },
+    ));
+    expect(buttonIn(root, 'AI で分析')!.disabled).toBe(false);
+    expect(buttonIn(root, '入力する')!.disabled).toBe(false);
+    expect(buttonIn(root, 'キャンセル')!.disabled).toBe(false);
+  });
+
+  it('releases the busy lock when the reanalysis rejects and keeps the panel closable', async () => {
+    const session = fakeSession({
+      reanalyze: vi.fn(() => Promise.reject(new Error('boom'))),
+    });
+    const { root, input } = bind(session, true);
+    buttonIn(root, 'AI で分析')!.click();
+    await vi.waitFor(() => expect(buttonIn(root, 'AI で分析')!.disabled).toBe(false));
+    expect(buttonIn(root, '入力する')!.disabled).toBe(false);
+    expect(buttonIn(root, 'キャンセル')!.disabled).toBe(false);
+    // パネルは開いたまま再試行でき、解除後の通常 close も効く。
+    expect(root.host.isConnected).toBe(true);
+    buttonIn(root, 'キャンセル')!.click();
+    expect(root.host.isConnected).toBe(false);
+    expect(input.onClosed).toHaveBeenCalled();
+  });
+});
+
 describe('bindPreview role selection', () => {
   const prof = (id: string, label: string): Profile => ({ ...EMPTY_PROFILE, id, label });
   const twoProfiles = [prof('p1', 'メイン'), prof('p2', '子ども')];
@@ -470,7 +530,7 @@ describe('bindPreview apply window with the real flow', () => {
     expect(byId.get('f-last')!.value).toBe('山田');
   });
 
-  it('keeps the recording consistent when a select changes while a reanalysis is in flight', async () => {
+  it('holds the select lock through the reanalysis so the approval records the injected plan', async () => {
     let resolveReanalyze!: (r: SessionClassifyResult) => void;
     const classify = vi.fn((_metas: FieldMeta[], opts: { force?: boolean }): Promise<SessionClassifyResult> =>
       opts.force
@@ -478,15 +538,16 @@ describe('bindPreview apply window with the real flow', () => {
         : Promise.resolve({ items: items(), failureReason: null }));
     const { injected, recorded, root } = await realBind({ classify, reanalyzable: true });
     buttonIn(root, 'AI で分析')!.click();
-    // 実ワイアリングでは busy ロックはクリック時点の同期窓だけで、分析の
-    // 進行中はパネルが動く（既存の挙動）。その窓で select を変更する。
+    // 旧 pin は「飛行中の select 変更を完了後の再計画が吸収する」移行状態を
+    // 見ていた。再分析の完了 promise がビューへ渡るようになったため、飛行中
+    // は select も閉じたままになり、吸収させる経路は存在しない。仕様変更に
+    // よる置き換えで、テストは弱めていない。1 マクロタスク超過で閉じている
+    // ことを主張し、押下直後の解放を再び許さない。
+    await new Promise((r) => setTimeout(r, 0));
     const selects = [...root.querySelectorAll('select')];
-    await vi.waitFor(() => expect(selects[0]!.disabled).toBe(false));
-    selects[0]!.value = 'p2';
-    selects[0]!.dispatchEvent(new Event('change', { bubbles: true }));
-    expect(root.textContent).toContain('鈴木');
-    // 分析完了: 完了時の再計画は現在の選択に追従する。別欄が増えるので
-    // 完了の反映を待ってから適用する。
+    expect(selects).toHaveLength(1);
+    expect(selects[0]!.disabled).toBe(true);
+    // 分析完了で開き、そのあとの選択変更と適用では記録＝注入を保つ。
     resolveReanalyze({
       items: [...items(), {
         meta: makeMeta({ id: 'f-tel', label: '電話番号' }),
@@ -495,6 +556,9 @@ describe('bindPreview apply window with the real flow', () => {
       failureReason: null,
     });
     await vi.waitFor(() => expect(root.querySelectorAll('ul li')).toHaveLength(3));
+    expect(selects[0]!.disabled).toBe(false);
+    selects[0]!.value = 'p2';
+    selects[0]!.dispatchEvent(new Event('change', { bubbles: true }));
     expect(root.textContent).toContain('鈴木');
     buttonIn(root, '入力する')!.click();
     await vi.waitFor(() => expect(root.host.isConnected).toBe(false));
