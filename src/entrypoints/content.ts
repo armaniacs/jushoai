@@ -38,6 +38,7 @@ import { createExclusionGate } from '../content/exclusion-gate';
 import { createTabDispatcher } from '../content/tab-dispatch';
 import { persistWrite } from '../content/persist-write';
 import { createTabScopeMemory } from '../content/tab-scope';
+import { createGuardedRunner } from '../content/guarded-run';
 import {
   createBackgroundUndoStash, restoreStashedUndoChip, type UndoChipActions,
 } from '../content/undo-restore';
@@ -125,7 +126,6 @@ export default defineContentScript({
   async main() {
     const mounted = new Map<Element, { handle: ButtonHandle; anchor: Element; container: Element }>();
     const dismissed = createDismissMemory();
-    const running = new Set<Element>();
     let openPreview: PreviewHandle | null = null;
     let openGuide: GuideHandle | null = null;
     // Xダイアログは同じ隅に積むと古い方が触れなくなるので単一ハンドルで
@@ -228,23 +228,14 @@ export default defineContentScript({
       }
     }, true);
 
-    async function guardedRun(container: Element, button: ButtonHandle): Promise<boolean> {
-      if (running.has(container)) return true;
-      running.add(container);
-      try {
-        await run(container, button);
-        return true;
-      } catch (e) {
-        button.showError(
-          isContextInvalidated(e)
-            ? { kind: 'transient', text: 'エラー: ページを再読み込み' }
-            : { kind: 'transient', text: 'エラー: 分類に失敗、再試行してください' },
-        );
-        return false;
-      } finally {
-        running.delete(container);
-      }
-    }
+    // 二重実行抑止と busy ブラケット (準備中→解除) の単一所有者は
+    // ../content/guarded-run (テスト可能)。エラー文言の対応だけここに残す。
+    const guardedRun = createGuardedRunner({
+      run,
+      toErrorNotice: (e) => isContextInvalidated(e)
+        ? { kind: 'transient', text: 'エラー: ページを再読み込み' }
+        : { kind: 'transient', text: 'エラー: 分類に失敗、再試行してください' },
+    });
 
     async function run(container: Element, button: ButtonHandle) {
       // The startup phase (state read → AI status / download → classifier
@@ -565,7 +556,9 @@ export default defineContentScript({
       detachTracking = null;
       for (const m of mounted.values()) m.handle.destroy();
       mounted.clear();
-      running.clear();
+      // 実行中ガード (guarded-run) は消さない: 進行中の run は旧ハンドルで
+      // 完走し busy を解除する。除外切替直後の押下は pulse 応答 (二重実行なし)
+      // になり、旧 run の完了でプレビューが開く。
       lastScan = '';
       closeOpenPanels();
       openUndoChip?.close();

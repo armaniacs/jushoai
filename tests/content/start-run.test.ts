@@ -83,6 +83,9 @@ describe('startRun: gate→send 不変条件 (実連鎖)', () => {
     const button = {
       setStatus: vi.fn(),
       showError: vi.fn(),
+      setBusy: vi.fn(),
+      clearBusy: vi.fn(),
+      pulseBusy: vi.fn(),
       reposition: () => {},
       destroy: () => {},
     } as unknown as ButtonHandle;
@@ -155,6 +158,9 @@ function baseButton(): ButtonHandle {
   return {
     setStatus: vi.fn(),
     showError: vi.fn(),
+    setBusy: vi.fn(),
+    clearBusy: vi.fn(),
+    pulseBusy: vi.fn(),
     reposition: () => {},
     destroy: () => {},
   } as unknown as ButtonHandle;
@@ -366,6 +372,9 @@ describe('startRun: 起動段の分岐', () => {
     const button = {
       setStatus: vi.fn(),
       showError,
+      setBusy: vi.fn(),
+      clearBusy: vi.fn(),
+      pulseBusy: vi.fn(),
       reposition: () => {},
       destroy: () => {},
     } as unknown as ButtonHandle;
@@ -477,5 +486,53 @@ describe('startRun: ゲート判断の分岐', () => {
     expect(run!.llmSkip).toContain('b2');
     expect(run!.effectiveClassifier).toBeNull();
     expect(attempt).not.toHaveBeenCalled();
+  });
+});
+
+describe('startRun: 実行段階の進捗表示', () => {
+  it('AI確認→送信確認→分類の順に段階を更新する (文言の sniff なし)', async () => {
+    const metas = [makeMeta({ id: 'b', name: 'b-field' })];
+    const stages: string[] = [];
+    const attempt = vi.fn(async () => ({ map: new Map(), failureReason: null }));
+    const classifier: FieldClassifier = {
+      classify: async (fields) => new Map(fields.map((f) => [f.id, 'unknown' as const])),
+      attempt,
+    };
+    const button = {
+      setStatus: vi.fn(),
+      showError: vi.fn(),
+      setBusy: vi.fn((stage: string) => { stages.push(stage); }),
+      clearBusy: vi.fn(),
+      pulseBusy: vi.fn(),
+      reposition: () => {},
+      destroy: () => {},
+    } as unknown as ButtonHandle;
+    const run = await startRun(document.body, button, baseDeps({
+      getAiStatus: async () => ({ status: 'available', provider: 'openai' }),
+      makeClassifier: () => classifier,
+      scan: () => scanned(metas),
+      confirmEgress: async () => ({ mode: 'ai', send: new Set(['b']) }),
+    }));
+    expect(run).not.toBeNull();
+    // preparing は guardedRun 側の所有: startRun は AI確認から分類までを更新する。
+    expect(stages).toEqual(['ai-check', 'egress', 'classify']);
+  });
+
+  it('readiness 打ち切りでは段階を更新しない', async () => {
+    const setBusy = vi.fn();
+    const button = {
+      setStatus: vi.fn(),
+      showError: vi.fn(),
+      setBusy,
+      clearBusy: vi.fn(),
+      pulseBusy: vi.fn(),
+      reposition: () => {},
+      destroy: () => {},
+    } as unknown as ButtonHandle;
+    const run = await startRun(document.body, button, baseDeps({
+      loadState: async () => baseState({ data: { profiles: [], addresses: [] } }),
+    }));
+    expect(run).toBeNull();
+    expect(setBusy).not.toHaveBeenCalled();
   });
 });

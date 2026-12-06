@@ -34,12 +34,12 @@ Scenario: 失敗時は既存のエラー表示が保たれる
 ```
 
 ## 受け入れ基準
-- [ ] 押下ハンドラの最初の await より前（同期的）に処理中表示へ切り替わる
-- [ ] 実行中の再押下で二重実行が始まらず、何らかの目に見える応答がある
-- [ ] AI確認／分類／送信確認の段階で表示が更新される（段階名は実装時に確定、3〜4段階）
-- [ ] 成功・失敗・早期リターン（未設定時の設定誘導を含む）の全経路で処理中表示が残らない
-- [ ] ページ由来の文字列は `textContent` のみ（`innerHTML` を使わない）
-- [ ] `make check` 緑（既存の button・content 系テストの更新を含む）
+- [x] 押下ハンドラの最初の await より前（同期的）に処理中表示へ切り替わる
+- [x] 実行中の再押下で二重実行が始まらず、何らかの目に見える応答がある
+- [x] AI確認／分類／送信確認の段階で表示が更新される（段階名は実装時に確定、3〜4段階）
+- [x] 成功・失敗・早期リターン（未設定時の設定誘導を含む）の全経路で処理中表示が残らない
+- [x] ページ由来の文字列は `textContent` のみ（`innerHTML` を使わない）
+- [x] `make check` 緑（既存の button・content 系テストの更新を含む）
 
 ## テスト戦略
 - 単体（多数）: `tests/ui/button.test.ts` 系に busy 状態の表示・解除・再押下応答を追加（`grep -n "showError\|setStatus" src/ui/button.ts tests/ui/ tests/content/` で所在確定）
@@ -76,13 +76,14 @@ grep -n "button.setStatus\|showError\|confirmEgress" src/content/start-run.ts
 - C（PBI-308）が遅延自体を短縮しても本 PBI の表示は残す。表示と高速化は独立の価値のため削らない
 
 ## Definition of Done
-- [ ] 全BDDシナリオが自動テストとして実装されパスする
-- [ ] `make check` 緑
+- [x] 全BDDシナリオが自動テストとして実装されパスする
+- [x] `make check` 緑
 - [ ] コードレビュー完了
-- [ ] リファクタリング完了（グリーン後）
-- [ ] ドキュメント更新済み（CHANGELOG の Unreleased へ1行）
+- [x] リファクタリング完了（グリーン後）
+- [x] ドキュメント更新済み（CHANGELOG の Unreleased へ1行）
 - [ ] マージ後、マイナーバージョンを上げる（ユーザー決定。現行 0.2.5 → 0.3.0 の版付けは別途リリース手順に従う）
 
 ## 実装者向け注記（履歴）
 - 既実装チェック済み（2026-12-07）: `grep -n "setBusy\|busy\|解析中\|処理中" src/ui/button.ts src/entrypoints/content.ts src/content/start-run.ts` — 本流の busy／進捗表示は未実装。busy 系は除外ダイアログの登録処理専用のみ
 - ユーザー判断の記録: A＋B を1件に束ねる（分割提案を却下）。C は backlog ではなく次バージョンの実装対象（PBI-308）とする
+- 実装記録（2026-12-07・fix/307-press-feedback-progress）: busy はメインボタン文言層、status/error はバッジ層に分離（transient 4秒復帰との混ざり防止）。`guardedRun` を `src/content/guarded-run.ts` に抽出して同期busy＋finally解除＋再押下pulseを単一所有化（`content.ts` は文言対応のみ残す）。段階は preparing（guardedRun）→ai-check→egress→classify（startRun）の4段階、文言は `RUN_STAGE_TEXT` 対応表に集約。除外切替の `stop()` では実行中ガードを消さず旧ハンドルで完走させる（押下は pulse、二重実行なし）。aria-live は付けない（読み上げはエラー時のみ polite を維持）

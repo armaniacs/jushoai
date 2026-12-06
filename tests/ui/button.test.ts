@@ -622,4 +622,87 @@ describe('mountButton', () => {
       expect(css()).toMatch(/\.hint \{[^}]*clip-path: inset\(50%\)/);
     });
   });
+
+  describe('busy progress', () => {
+    function rect(top: number, left: number, right: number, bottom: number) {
+      return { top, left, right, bottom, width: right - left, height: bottom - top, x: left, y: top, toJSON() {} } as DOMRect;
+    }
+
+    it('switches the main button to the preparing text synchronously, leaving the badge alone', () => {
+      const { handle, button, badge } = mount();
+      expect(button().textContent).toBe('JushoAI で入力');
+      handle.setBusy('preparing');
+      // 同期的: 呼んだ直後に文言が変わる (最初の await を待たない)。
+      expect(button().textContent).toBe('準備中…');
+      // textContent のみ: 子要素を作らない (innerHTML 禁止の pin)。
+      expect(button().children).toHaveLength(0);
+      // 進捗はボタンの表示層: バッジ (status 層) は触らない。
+      expect(badge().textContent).toBe('AI 無効');
+    });
+
+    it('shows each fixed stage wording without sniffing the wording', () => {
+      const { handle, button } = mount();
+      handle.setBusy('ai-check');
+      expect(button().textContent).toBe('AI確認中…');
+      handle.setBusy('egress');
+      expect(button().textContent).toBe('送信確認待ち…');
+      handle.setBusy('classify');
+      expect(button().textContent).toBe('分類中…');
+    });
+
+    it('restores the idle label on clearBusy', () => {
+      const { handle, button } = mount();
+      handle.setBusy('classify');
+      expect(button().textContent).not.toBe('JushoAI で入力');
+      handle.clearBusy();
+      expect(button().textContent).toBe('JushoAI で入力');
+    });
+
+    it('keeps the busy wording when the error display restores the badge to the last status', () => {
+      vi.useFakeTimers();
+      const { handle, button, badge } = mount();
+      handle.setStatus({ status: 'available', provider: 'built-in' });
+      handle.setBusy('classify');
+      handle.showError({ kind: 'transient', text: 'AI通信に失敗したためルールのみで表示: 再試行できます' });
+      expect(button().textContent).toBe('分類中…');
+      vi.advanceTimersByTime(4000);
+      // transient 復帰はバッジだけを lastInfo に戻す: busy 文言は混ざらない。
+      expect(badge().textContent).toBe('AI 有効');
+      expect(button().textContent).toBe('分類中…');
+    });
+
+    it('keeps the busy wording on pulseBusy without touching the badge', () => {
+      const { handle, button, badge } = mount();
+      handle.setStatus({ status: 'available', provider: 'built-in' });
+      handle.setBusy('ai-check');
+      handle.pulseBusy();
+      expect(button().textContent).toBe('AI確認中…');
+      expect(badge().textContent).toBe('AI 有効');
+    });
+
+    it('does not announce busy progress through aria-live', () => {
+      const { handle, button, badge } = mount();
+      handle.setBusy('preparing');
+      handle.pulseBusy();
+      expect(button().hasAttribute('aria-live')).toBe(false);
+      expect(badge().hasAttribute('aria-live')).toBe(false);
+    });
+
+    it('repositions after a busy wording change (button width changes)', () => {
+      vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(500);
+      vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(0);
+      let width = 200;
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(() => rect(0, 0, width, 32));
+      const anchor = document.body.appendChild(document.createElement('input'));
+      anchor.getBoundingClientRect = () => rect(100, 50, 250, 124);
+      const handle = mountButton(anchor, () => {});
+      const host = document.querySelector<HTMLElement>('[data-jushoai]')!;
+      expect(host.style.left).toBe('258px');
+      width = 300;
+      handle.setBusy('ai-check');
+      expect(host.style.left).toBe('50px');
+      handle.clearBusy();
+      expect(host.style.left).toBe('50px');
+    });
+  });
 });
