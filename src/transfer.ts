@@ -63,7 +63,7 @@ const READ_FAILURE_MESSAGE = '保存済みのデータを読み込めなかっ�
 
 // The import entry ceiling: a small multiple of MAX_ITEMS so a crafted file with
 // hundreds of thousands of entries is rejected at the boundary before a single
-// per-entry validation runs (VULN-002). MAX_ITEMS stays the single source and
+// per-entry validation runs. MAX_ITEMS stays the single source and
 // the saveImported capCheck below stays the authoritative correctness gate; a
 // legal export never exceeds MAX_ITEMS per collection, so the ceiling never
 // blocks a real import.
@@ -101,7 +101,7 @@ export async function importTransferFile(json: string): Promise<TransferImportRe
   if (!Array.isArray(raw.profiles) || !Array.isArray(raw.addresses)) {
     return { ok: false, errors: ['JushoAI のエクスポートファイルではありません（profiles と addresses の配列が必要です）'] };
   }
-  // Entry-count gate at the input boundary (VULN-002): a file over the ceiling is
+  // Entry-count gate at the input boundary: a file over the ceiling is
   // rejected before any per-entry work (migrateData, normalization, validation),
   // so the processing cost never scales with attacker input.
   if (raw.profiles.length > IMPORT_ENTRY_CEILING || raw.addresses.length > IMPORT_ENTRY_CEILING) {

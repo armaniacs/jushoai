@@ -310,7 +310,7 @@ export async function validateAiSettingsResolved(
 }
 
 // The DoH-confirmed address set for one endpoint, shown before the user approves the
-// first dial (VULN-001 trust-on-first-use). Returns [] when the endpoint is lexically
+// first dial (trust-on-first-use). Returns [] when the endpoint is lexically
 // invalid or unresolvable; the settings page only calls this after the save-time gate
 // passed, so an empty result is not a bypass.
 export async function resolveConfirmedAddresses(input: string, deps: ResolveDeps): Promise<string[]> {
