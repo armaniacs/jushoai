@@ -1,5 +1,6 @@
 import { createShadowHost } from './host';
 import { SHADOW_TOKENS } from './overlay';
+import type { UndoChipOutcome } from '../undo-stash';
 
 // 元に戻すフローティングチップ: パネルの undo 行と同じ履歴を消費する追加の
 // 入口。閉じた Shadow DOM の既存インフラ (createShadowHost) に乗り、ページの
@@ -7,12 +8,6 @@ import { SHADOW_TOKENS } from './overlay';
 // closeOpenPanels の管理外で寿命を自分で持つ (有界: 一定時間で自動で消える)。
 // ページ由来の文字列は一切組み立てない — 出す文言は固定ラベルと呼び出し側の
 // 実行結果の件数だけ (textContent のみ、innerHTML は使わない)。
-
-export interface UndoChipOutcome {
-  restored: number;
-  skipped: number;
-  unresolved: number;
-}
 
 export interface UndoChipHandle {
   close(): void;

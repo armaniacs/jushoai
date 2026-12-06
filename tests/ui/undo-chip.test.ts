@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { showUndoChip, type UndoChipOutcome } from '../../src/ui/undo-chip';
+import { showUndoChip } from '../../src/ui/undo-chip';
+import type { UndoChipOutcome } from '../../src/undo-stash';
 
 // 元に戻すフローティングチップ。閉じた Shadow DOM の UI インフラに乗る追加の
 // undo 入口。pin する契約: ページ由来の文字列を innerHTML に入れない、

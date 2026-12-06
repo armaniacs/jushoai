@@ -1,12 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fillField } from '../../src/dom/fill';
 import { scanFields } from '../../src/dom/scan-fields';
-import {
-  restoreStashedUndoChip,
-  runStashedUndo,
-  type UndoChipOutcome,
-} from '../../src/content/undo-restore';
-import type { StashedUndoEntry } from '../../src/undo-stash';
+import { restoreStashedUndoChip, runStashedUndo } from '../../src/content/undo-restore';
+import type { StashedUndoEntry, UndoChipOutcome } from '../../src/undo-stash';
 
 // 再起動後に退避から復元した履歴の undo。要素の再解決はクリック時点の最新
 // スキャンに対して行うこと (起動時に解決しない: 遅描画のフォームでも届く)、
