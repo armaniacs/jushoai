@@ -11,7 +11,7 @@ import type { PersonRole } from '../../src/core/types';
 import { hintForButton } from '../../src/ai/failure-text';
 import { FEEDBACK_REPO } from '../../src/feedback/issue-url';
 import { attachOpenShadow, buttonIn, makeRow, makeMeta } from '../helpers';
-import type { PreviewRow } from '../../src/ui/preview';
+import type { PreviewHandle, PreviewRow } from '../../src/ui/preview';
 
 // Wiring test for the preview binding extracted from run(): the real
 // preview mounts in jsdom (same pattern as tests/ui/preview.test.ts) and a
@@ -442,13 +442,23 @@ describe('bindPreview apply window with the real flow', () => {
   const address1: Address = {
     ...EMPTY_ADDRESS, id: 'a1', label: '自宅', zip: '1000001',
     prefecture: '東京都', city: '千代田区', street: '千代田1-1',
+    // street 欄のある計画でのみ読まれる: 略記候補の行を作るための建物名。
+    building: 'サンプルマンション',
   };
 
-  function items(): Item[] {
-    return [
+  function items(withStreet = false): Item[] {
+    const base: Item[] = [
       { meta: makeMeta({ id: 'f-last', name: 'lastName', label: '氏名（姓）' }), cls: { category: 'lastName', confidence: 0.9, source: 'rule' } },
       { meta: makeMeta({ id: 'f-first', name: 'firstName', label: '氏名（名）' }), cls: { category: 'firstName', confidence: 0.9, source: 'rule' } },
     ];
+    if (!withStreet) return base;
+    // maxLength を住所+建物名より短くすると、略記候補の載る行になる
+    // (候補と fieldId が行に乗るのは候補があるときだけなので、行内「直す」
+    // ボタンと checkbox はこの行にしか現れない)。
+    return [...base, {
+      meta: makeMeta({ id: 'f-street', name: 'street', label: '住所', maxLength: 12 }),
+      cls: { category: 'street', confidence: 0.9, source: 'rule' },
+    }];
   }
 
   const reportOf = (s: FillSummary): FillReport => ({ outcomes: [], byId: new Map(), summary: s, undo: [] });
@@ -457,6 +467,8 @@ describe('bindPreview apply window with the real flow', () => {
     classify?: FillFlowEnv['classify'];
     injectPlan?: FillFlowEnv['injectPlan'];
     reanalyzable?: boolean;
+    withStreet?: boolean;
+    onFix?: (fieldId: string, label: string, preview: PreviewHandle) => void | Promise<void>;
   } = {}) {
     const sh = attachOpenShadow();
     const buttonHandle: ButtonHandle = {
@@ -466,10 +478,10 @@ describe('bindPreview apply window with the real flow', () => {
     const recorded: PreviewRow[][] = [];
     const carried: { key: string; value: string }[] = [];
     const onClosed = vi.fn();
-    const ms: FieldMeta[] = items().map((i) => i.meta);
+    const ms: FieldMeta[] = items(opts.withStreet === true).map((i) => i.meta);
     const env: FillFlowEnv = {
       classify: opts.classify
-        ?? (async (): Promise<SessionClassifyResult> => ({ items: items(), failureReason: null })),
+        ?? (async (): Promise<SessionClassifyResult> => ({ items: items(opts.withStreet === true), failureReason: null })),
       checkConsent: () => ({ ok: true as const }),
       injectPlan: (plan) => {
         injected.push([...plan]);
@@ -504,8 +516,9 @@ describe('bindPreview apply window with the real flow', () => {
       openFeedbackUrl: vi.fn(),
       onClosed,
       onFailure: vi.fn(),
+      onFix: opts.onFix,
     });
-    return { injected, recorded, carried, onClosed, root: sh.root };
+    return { injected, recorded, carried, onClosed, root: sh.root, session: flow };
   }
 
   it('closes the selects for the apply wait so the recorded approval stays the injected plan', async () => {
@@ -566,5 +579,36 @@ describe('bindPreview apply window with the real flow', () => {
     expect(byId.get('f-last')!.value).toBe('鈴木');
     expect(recorded[0]).toHaveLength(3);
     expect(recorded[0]!.slice(0, 2).map((r) => r.display)).toEqual(['鈴木', '次郎']);
+  });
+
+  it('closes the row fix entry for the apply wait so the recording stays the injected plan', async () => {
+    let resolveInject!: (r: FillReport) => void;
+    const injectPlan = vi.fn((): Promise<FillReport> => new Promise((r) => { resolveInject = r; }));
+    let session!: FillFlow;
+    const onFix = vi.fn((fieldId: string, _label: string, preview: PreviewHandle) => {
+      // 本物の chooser 決定と同じ経路: 待ちの中で recategorize が走ると
+      // 承認行が作り直され、記録が注入 plan からずれる。
+      preview.setRows(session.recategorize(fieldId, 'building'));
+    });
+    const { recorded, root, session: flow } = await realBind({ injectPlan, onFix, withStreet: true });
+    session = flow;
+    buttonIn(root, '入力する')!.click();
+    // 連動待ちの代わりに手動解決 promise で待ちを固定する。
+    await vi.waitFor(() => expect(buttonIn(root, '入力中…')).toBeTruthy());
+    // 待ちの間、行内の「直す」と候補 checkbox は他の操作要素と同じ規律で閉じる。
+    const fix = root.querySelector<HTMLButtonElement>('button.fix')!;
+    const box = root.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+    expect(fix.disabled).toBe(true);
+    expect(box.disabled).toBe(true);
+    // 無効化された押下は chooser を開かない: 待ちの中に再計画の入口が残らない。
+    fix.click();
+    expect(onFix).not.toHaveBeenCalled();
+    // 注入を解放する: 承認記録は適用開始時の行のまま。
+    resolveInject(reportOf(summary(3, 3)));
+    await vi.waitFor(() => expect(root.host.isConnected).toBe(false));
+    expect(recorded).toHaveLength(1);
+    expect(recorded[0]!.map((r) => r.display)).toEqual([
+      '山田', '太郎', '千代田1-1 サンプルマンション → 千代田1-1 サンプル邸',
+    ]);
   });
 });

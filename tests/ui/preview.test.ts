@@ -207,6 +207,50 @@ describe('showPreview select lock', () => {
   });
 });
 
+describe('showPreview row controls lock', () => {
+  const candidateRow = (): PreviewRow => ({
+    ...makeRow('ok'), fieldId: 'f1', candidates: [{ kind: 'abbrev', text: '山田太郎' }],
+  });
+  const fixIn = (root: ShadowRoot): HTMLButtonElement =>
+    root.querySelector<HTMLButtonElement>('button.fix')!;
+  const boxIn = (root: ShadowRoot): HTMLInputElement =>
+    root.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+
+  it('disables the row fix button and candidate checkboxes while applying and restores them after', () => {
+    const { handle, root } = open({ rows: [candidateRow()], onFix: () => {} });
+    expect(fixIn(root).disabled).toBe(false);
+    expect(boxIn(root).disabled).toBe(false);
+    handle.setApplying(true);
+    expect(fixIn(root).disabled).toBe(true);
+    expect(boxIn(root).disabled).toBe(true);
+    handle.setApplying(false);
+    expect(fixIn(root).disabled).toBe(false);
+    expect(boxIn(root).disabled).toBe(false);
+  });
+
+  it('keeps the row controls under the busy lock while reanalysis runs', async () => {
+    let resolve!: () => void;
+    const onReanalyze = vi.fn(() => new Promise<void>((r) => { resolve = r; }));
+    const { root } = open({ rows: [candidateRow()], onFix: () => {}, onReanalyze });
+    buttonIn(root, 'AI で分析')!.click();
+    await vi.waitFor(() => expect(onReanalyze).toHaveBeenCalledOnce());
+    expect(fixIn(root).disabled).toBe(true);
+    expect(boxIn(root).disabled).toBe(true);
+    resolve();
+    await vi.waitFor(() => expect(buttonIn(root, 'AI で分析')!.disabled).toBe(false));
+    expect(fixIn(root).disabled).toBe(false);
+    expect(boxIn(root).disabled).toBe(false);
+  });
+
+  it('renders rows re-created during the wait locked as well', () => {
+    const { handle, root } = open({ rows: [candidateRow()], onFix: () => {} });
+    handle.setApplying(true);
+    handle.setRows([candidateRow()]);
+    expect(fixIn(root).disabled).toBe(true);
+    expect(boxIn(root).disabled).toBe(true);
+  });
+});
+
 describe('showPreview coverage summary', () => {
   it('shows the compatibility rate next to the per-field reasons', () => {
     const sh = open({ rows: [makeRow('ok'), makeRow('ok'), makeRow('warn-no-value', '')] });
