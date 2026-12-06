@@ -125,6 +125,9 @@ export async function startRun(
   // metadata.
   const priorApproval = priorApprovals[hostOf(getHref())] ?? null;
 
+  // 実行段階の進捗 (3〜4 段階)。文言は button 側の対応表が持ち、
+  // ここは stage キーを渡すだけ (sniff しない)。preparing は guardedRun 側。
+  button.setBusy('ai-check');
   const info = await getAiStatus();
   button.setStatus(info);
   // fire-and-forget: the download must not delay the run's startup; the
@@ -172,6 +175,7 @@ export async function startRun(
   {
     llmSkip = plan.taughtIds.size > 0 ? plan.taughtIds : undefined;
     if (classifier && plan.pending.length > 0) {
+      button.setBusy('egress');
       deps.closePanels();
       const decision = await confirmEgressGate(egressRowsFor(plan.pending));
       if (decision.mode === 'rule-only') {
@@ -248,6 +252,7 @@ export async function startRun(
     },
   });
   session = createFillFlow(bundle);
+  button.setBusy('classify');
   const started = await session.start();
   // The classifier keeps working rule-only when AI fails, so surface WHY it
   // failed (set-up vs retryable) instead of leaving the user to guess.

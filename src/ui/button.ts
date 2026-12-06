@@ -19,6 +19,20 @@ export interface ButtonHandle {
   setStatus(info: AiStatusInfo): void;
   showError(notice: BannerNotice): void;
   /**
+   * 実行段階の busy 表示へ切り替える。バッジ (status/error 層) とは別の
+   * 表示層 (メインボタンの文言) を持つため、transient エラーの 4 秒復帰
+   * (badge を lastInfo に戻す) と混ざらない。同期関数なので click ハンドラ
+   * 切り替わる (最初の await より前に実行されるため)。
+   */
+  setBusy(stage: RunProgressStage): void;
+  /** busy 表示を解除し、待機文言に戻す。全経路で呼ぶ (finally 推奨)。 */
+  clearBusy(): void;
+  /**
+   * 実行中の再押下への可視応答。二重実行は始めず、実行中表示を維持し直す。
+   * 文言維持そのものが応答になる (パルス相当)。
+   */
+  pulseBusy(): void;
+  /**
    * Recompute the position. The blocker rects in document coordinates
    * may be passed with the call; they are kept for the follow-up
    * repositions that viewport tracking triggers. Passing them here keeps the
@@ -30,6 +44,20 @@ export interface ButtonHandle {
 }
 
 const INITIAL: AiStatusInfo = { status: 'unavailable', provider: 'none' };
+
+// 実行段階の進捗文言の単一対応表。failure-text.ts の作法に合わせ、
+// 呼び側は stage キーだけを渡し、文言を sniff しない。3〜4 段階に絞り、
+// チラつきを避ける。
+export type RunProgressStage = 'preparing' | 'ai-check' | 'egress' | 'classify';
+
+export const RUN_STAGE_TEXT: Record<RunProgressStage, string> = {
+  preparing: '準備中…',
+  'ai-check': 'AI確認中…',
+  egress: '送信確認待ち…',
+  classify: '分類中…',
+};
+
+const IDLE_BUTTON_LABEL = 'JushoAI で入力';
 
 // a pointer gesture below this distance is a click, not a drag —
 // tiny jitter must not swallow the button press.
@@ -133,7 +161,7 @@ export function mountButton(
   wrap.className = 'wrap';
   const button = document.createElement('button');
   button.type = 'button';
-  button.textContent = 'JushoAI で入力';
+  button.textContent = IDLE_BUTTON_LABEL;
   const badge = document.createElement('button');
   badge.type = 'button';
   badge.className = 'badge';
@@ -264,6 +292,7 @@ export function mountButton(
   let lastInfo: AiStatusInfo = INITIAL;
   let statusKnown = false;
   let errorTimer: number | undefined;
+  let busyStage: RunProgressStage | null = null;
   // Blockers cached in document coordinates at scan time; converted
   // to viewport space at reposition time, so a scroll never needs a fresh
   // sweep. hasPosition tracks whether a position has been written: the first
@@ -305,6 +334,29 @@ export function mountButton(
       // next setStatus, with the badge click reapply path
       // (onBadgeClick) untouched. Transient errors restore after 4s. The kind
       // arrives as a type, so the wording is never sniffed here.
+      handle.reposition();
+    },
+    setBusy(stage) {
+      busyStage = stage;
+      // The progress rides the main button's wording (textContent only —
+      // page-derived strings never reach here, stages come from the
+      // RUN_STAGE_TEXT table). The badge keeps the status layer untouched,
+      // so a transient error restore cannot leak a busy wording into it.
+      // No aria-live: progress must not chatter (errors alone are polite).
+      button.textContent = RUN_STAGE_TEXT[stage];
+      // The wording change moves the host width: recompute like setStatus.
+      handle.reposition();
+    },
+    clearBusy() {
+      busyStage = null;
+      if (button.textContent !== IDLE_BUTTON_LABEL) button.textContent = IDLE_BUTTON_LABEL;
+      handle.reposition();
+    },
+    pulseBusy() {
+      // Re-press while running: no double run. Re-asserting the busy wording
+      // is itself the visible answer (the display never goes idle mid-run),
+      // plus a reposition so a layout shift cannot strand it.
+      if (busyStage) button.textContent = RUN_STAGE_TEXT[busyStage];
       handle.reposition();
     },
     reposition(avoid?: Rect[]) {
@@ -371,6 +423,7 @@ export function mountButton(
       window.removeEventListener('pointermove', onDragMove);
       window.removeEventListener('pointerup', endDrag);
       window.removeEventListener('pointercancel', endDrag);
+      busyStage = null;
       manual = false;
       dragging = false;
       suppressClick = false;
