@@ -77,6 +77,8 @@ grep -rn "onReanalyze" src/ tests/
 
 ## 実装記録
 
+- 実装コミット: ebc93de (PR #59 でマージ済み 892a761)
+
 ### 契約の決定と理由
 - 決定: `bindPreview` の `onReanalyze` ハンドラが `session.reanalyze()` の後処理込みの promise チェーンをそのまま返す形にした。完了コールバック方式は採らない。
 - 理由: ビュー (`src/ui/preview.ts`) 側にはすでに `onReanalyze?(): void | Promise<void>` の契約と、`await` して `try/catch/finally` で busy ロックを管理する実装があり、呼び出し元が promise を握り潰していただけだった。promise を返すだけでロック解放の単一経路 (`finally`) で成功・失敗・例外の全終了形を賄え、失敗時に `console.error` へ流れるビュー側の既存経路もそのまま使える。ビュー側の変更は不要だった。

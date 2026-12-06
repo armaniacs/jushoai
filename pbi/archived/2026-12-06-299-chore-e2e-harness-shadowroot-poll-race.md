@@ -69,6 +69,8 @@ PR #58 の診断 (ローカル進捗台帳から要点転記) による現状:
 
 ## 実装記録
 
+- 実装コミット: 18f88ca (PR #59 でマージ済み 892a761)
+
 ### 再取得方針の決定と理由
 
 - 方針: `shadowRootsOf` の host スキャンで `getShadowRoot` が host 破棄系の例外を投げたら、その host をスキップする。リトライループは入れず、再取得は既存の poll 機構に任せる (driver.wait が次の tick で `findElements` からやり直す)

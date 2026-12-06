@@ -69,6 +69,7 @@ grep -n "host が分かれば" src/undo-stash-store.ts
 
 ## 実装記録 (2026-12-06)
 
+- 実装コミット: efbece8 (PR #59 でマージ済み 892a761)
 - 残置箇所は着手時の grep で 9 件、起票時の内訳と一致。最終一覧 (着手時の行番号):
   - `src/llm/provider-registry.ts` 30 / 174 行 (起票時の記載は `src/ai/provider-registry.ts` だったが、実在するのは `src/llm/` 側。実態優先で訂正)
   - `src/transfer.ts` 66 / 104 行

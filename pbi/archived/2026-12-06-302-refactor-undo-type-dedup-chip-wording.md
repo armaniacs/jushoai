@@ -70,6 +70,8 @@ grep -n "追記後の" src/ui/undo-chip.ts
 
 ## 実装記録
 
+- 実装コミット: 5190b38 (型統合) + 4cc293f (文言) (PR #59 でマージ済み 892a761)
+
 ### 共有ホームの決定と理由
 - src/undo-stash.ts は実在する (wire 型・直列化と復号・退避の契約の所在) ので、候補どおりここを共有ホームにした。`UndoStashBacking` と `UndoChipOutcome` の両方をこの module に置き、tab-scope / undo-restore / undo-chip の 3 者は import する
 - 理由: (1) 両型とも undo の契約を表す純データで、undo-stash.ts の「純粋関数と契約型の所在」という性格を保てる (2) tab-scope と undo-restore は既に undo-stash.ts を import しており、依存辺が増えない (3) 「undo-chip から undo-stash を参照される」向きにすることで、復元側 (content/undo-restore) が UI module (ui/undo-chip) の型を引く content→ui の依存を作らずに済む。3 辺とも undo-stash への集中で、循環はない

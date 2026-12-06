@@ -75,6 +75,7 @@ grep -n "syncButtons\|redraft\|candidate\|checkbox" src/ui/preview.ts | head -30
 
 ## 実装記録 (2026-12-06)
 
+- 実装コミット: 6015f71 + 通常時 pin の追加 241085b (PR #59 でマージ済み 892a761)
 - 方針: 293 の案 A を延長し、新しい状態を作らず既存の lock 状態管理 (`busy` / `applying`) に乗せた。`syncButtons` で行内コントロールにもボタン・選択欄と同じ式の disabled を乗せる
 - ロック対象セットの最終構成: 従来のボタン (入力する / キャンセル / AI で分析 / 前回と同じ欄を表示) と開発報告 checkbox、選択欄 (プロファイル・住所・役割) に、行内の「直す」ボタン (`button.fix`) と候補 checkbox を追加。行は setRows のたびに作り直されるため、追跡配列 (`fixButtons` / `candidateBoxes`) を setRows でリセットし、描画の終わる syncButtons で必ず disabled を同期する。待ちの中の setRows で作り直された行も閉じたまま出ることを単体テストで pin した
 - テスト (Red → Green 確認済み): 統合は `tests/entrypoints/preview-bind.test.ts` に手動解決 promise で適用の待ちを固定し、待ち中の行内「直す」の押下が chooser (`onFix`) に届かないこと、待ち明けの承認記録 (`recordApproval`) が注入 plan と同じ行であることを主張するケースを追加。候補の載る行 (略記候補) でなければ「直す」が描画されないため、実フローの fixture に建物名の略記候補の載る行を追加した。Red 状態 (ロック無し) では待ち中の押下が `onFix` に届き、`recategorize` による再計画で記録が注入行 (`千代田1-1 サンプルマンション → …`) から修正後の行 (`サンプルマンション`) へずれることを確認した。単体は `tests/ui/preview.test.ts` の lock セット検証に applying 中 / busy 中 / 待ち中の再描画の 3 状態と、待ち明けの再有効化を追加

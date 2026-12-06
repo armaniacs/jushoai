@@ -12,15 +12,16 @@
 - `2026-11-24-290-backlog-safari.md`（順位 16。RICE 2。将来の調査。289 に依存）
 - `2026-11-24-291-chore-a11y-result-announcement.md`（未採点。1.0 後でも可。PBI-285 の監査で分離。結果画面の件数の読み上げ。1.0 後。2026-11-24 ユーザー決定）
 
-## 進行中（2026-12-06・PR #57/58 レビュー フォローアップ起票ラウンド。ラウンド C の最終レビュー・修正波レビューで記録された残置課題と E2E 診断の第 2 問題を RICE 順に起票。全候補が互いに独立・依存なし。近接する preview.ts 系 (298・300・303) は同ラウンドでの連続着手を推奨）
+## 進行中からアーカイブ済み（2026-12-06・PR #57/58 レビュー フォローアップラウンド 6 件。ラウンド D として SDD（実装者 + タスクレビューを各 PBI に、最後にブランチ全体レビュー）で実装し、最終ゲート緑を確認のうえ pbi-cleanup でアーカイブ）
 
-- `2026-12-06-298-fix-reanalyze-busy-lock-release.md`（順位 1。RICE 27。再分析の busy ロックが onReanalyze が promise を返さないためにクリック直後のマイクロタスクで解放される潜在不具合。現行挙動は preview-bind の統合テストが移行状態として pin 済み。293 実装記録のフォローアップ候補）
-- `2026-12-06-299-chore-e2e-harness-shadowroot-poll-race.md`（順位 2。RICE 27。E2E ハーネス shadowRootsOf の mid-poll 例外耐性。host 破棄との競合で偽失敗する。PR #58 の Chrome 側調査で実測）
-- `2026-12-06-300-fix-row-controls-apply-wait-lock.md`（順位 3。RICE 24。適用待ち中の行内「直す」・候補 checkbox もロックへ。293 の残存ベクトル (最後の記録ずれ入口)）
-- `2026-12-06-301-chore-src-vuln-token-sweep.md`（順位 4。RICE 18。src/ の VULN-XXX トークン 9 件の掃除 + undo-stash-store doc comment の既定拒否への実態整合）
-- `2026-12-06-302-refactor-undo-type-dedup-chip-wording.md`（順位 5。RICE 9。UndoStashBacking・UndoChipOutcome の重複統合 (共有ホームは undo-stash.ts 候補) とチップ文言の edge 精度）
-- `2026-12-06-303-fix-select-change-disabled-guard.md`（順位 6。RICE 8。preview.ts renderSelect の change listener へ disabled ガード (防御・現到達経路なし)）
-- 起票しない判断: マージ前の両ブラウザ E2E 実施は AGENTS.md の `make check-all` 集約に既存の運用のため起票対象外 (ラウンド C での順守漏れは進捗台帳に記録済み・運用面の再徹底)
+- `archived/2026-12-06-298-fix-reanalyze-busy-lock-release.md`（順位 1。RICE 27。実装完了 (ebc93de): onReanalyze が完了 promise を返し、preview-bind の busy ロックが分析完了まで維持される (void → return の 1 行・ビューの await + finally を単一解放経路として再利用)。旧配線の reject が unhandled rejection になる副次的欠陥も同じ変更で解消。タスクレビュー Approved。出どころ: 293 実装ラウンドのタスクレビュー）
+- `archived/2026-12-06-299-chore-e2e-harness-shadowroot-poll-race.md`（順位 2。RICE 27。実装完了 (18f88ca): shadowRootsOf が findElements と getShadowRoot の間の host 破棄 (DetachedShadowRootError / StaleElementReferenceError のみ) をスキップして次 tick で再取得。no such shadow root は失敗を維持、poll の意味論不変、src/ 不変、単体 3 件追加。タスクレビュー Approved。出どころ: PR #58 診断の第 2 問題）
+- `archived/2026-12-06-300-fix-row-controls-apply-wait-lock.md`（順位 3。RICE 24。実装完了 (6015f71 + 241085b): 行内「直す」・候補 checkbox を syncButtons の busy / applying ロックへ追加し、待ち中の再描画行も閉じたまま出ることを pin。通常時 chooser flow 完走と帳簿一致の pin を修正波で追加。タスクレビュー Approved。出どころ: PR #57 全体レビュー 293-d）
+- `archived/2026-12-06-301-chore-src-vuln-token-sweep.md`（順位 4。RICE 18。実装完了 (efbece8): src/ の VULN-XXX トークン 9 件を理由だけが残る形で除去 (295 前例)、undo-stash-store doc comment を既定拒否の実態に整合。grep 0 件。タスクレビュー Approved。出どころ: PR #57 全体レビュー + 修正波再確認）
+- `archived/2026-12-06-302-refactor-undo-type-dedup-chip-wording.md`（順位 5。RICE 9。実装完了 (5190b38 + 4cc293f): UndoStashBacking / UndoChipOutcome を src/undo-stash.ts に単一定義化 (形状不変・非循環)、チップ文言を skipped 分類の理由集合と一致する一般文言へ (edge をロジック pin + 表示 pin の 2 層で固定)。タスクレビュー Approved。出どころ: PR #57 全体レビュー 297-c/d）
+- `archived/2026-12-06-303-fix-select-change-disabled-guard.md`（順位 6。RICE 8。実装完了 (62141da): renderSelect の change listener 冒頭に selectLocked (syncButtons と同一の busy || applying 式) ガード、3 呼び出し箇所すべてに適用 (防御・現到達経路なし)。タスクレビュー Approved。出どころ: PR #57 全体レビュー 293-a）
+- 上記 6 件は 2026-12-06 に followup/298-303 ブランチで実装 (SDD)。PR #59 でマージ済み (892a761)。最終ゲート: make check 緑 (209 files / 3598 passed + 1 expected fail)、make eval 3 passed、HEAD での両ブラウザ E2E 緑 (Firefox 25/25・Chrome 28/28・CI も含む)、ブランチ全体レビュー Ready to merge (Critical/Important 0)。ラウンド C の教訓どおり、コンテンツ挙動を変えるラウンドでマージ前に両ブラウザの E2E を実施した
+- 起票しない判断: マージ前の両ブラウザ E2E 実施は AGENTS.md の `make check-all` 集約に既存の運用のため起票対象外 (ラウンド C での順守漏れは進捗台帳に記録済み。今ラウンドでは順守)
 
 ## 進行中からアーカイブ済み（2026-12-05・PR #55 フォローアップラウンド 5 件。マージ後の E2E 後退（undo チップ・PR #58 で解消）を含む最終ゲート緑を確認のうえ pbi-cleanup でアーカイブ）
 

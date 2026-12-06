@@ -67,6 +67,7 @@ grep -n "renderSelect\|addEventListener" src/ui/preview.ts | head -20
 
 ## 実装記録 (2026-12-06)
 
+- 実装コミット: 62141da (PR #59 でマージ済み 892a761)
 - 方針: `renderSelect` に任意引数 `isLocked?: () => boolean` を追加し、change listener の冒頭で `if (isLocked?.()) return;` する。ロック対象は `showPreview` 内の 3 箇所の呼び出し (役割別・プロファイル・住所) すべて
 - ガード判定の基準 (ロック状態の単一真実源): disabled 属性は参照しない。`syncButtons` が選択欄の disabled に書き込むのと同じ式 `busy || applying` を読む reader (`selectLocked`) を `showPreview` 内に 1 つ定義し、`renderSelect` に渡す。listener と disabled 属性が同じ真実源に乗るため、属性だけを迂回する発火でもガードは効く。`renderSelect` はモジュールレベル・`busy` / `applying` は `showPreview` ローカルのため closure で式を共有する形で、後方宣言の `let` を closure から参照する既存パターン (`syncButtons` → `fixButtons`) と同じ。reader は change 発火時 (マウント完了後) にしか呼ばれないため、宣言前の参照が実行時問題になることはない
 - テスト (Red → Green 確認済み): `tests/ui/preview.test.ts` の select lock describe に、`setApplying(true)` で無効化した select へ programmatic に change を dispatch すると onChange が呼ばれないこと、`setApplying(false)` 後の dispatch では今までどおり呼ばれること (BDD の 2 シナリオ) を主張するケースを追加。Red 状態ではロック中の dispatch が onChange に届く ('p2' で通知) ことを確認した。jsdom は無効化された select にも dispatch された change を届けるため、このテストは属性ではなくリスナーのガードを検証する
