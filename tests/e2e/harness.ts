@@ -4,7 +4,7 @@ import { extname, resolve, sep } from 'node:path';
 import { execFile, spawnSync } from 'node:child_process';
 import { promisify } from 'node:util';
 import type { AddressInfo } from 'node:net';
-import { Builder, By, until, type WebDriver, type WebElement } from 'selenium-webdriver';
+import { Builder, By, error, until, type WebDriver, type WebElement } from 'selenium-webdriver';
 import firefox from 'selenium-webdriver/firefox.js';
 import chrome from 'selenium-webdriver/chrome.js';
 import { chromeLaunchArgs, type PrefersColorScheme } from './chrome-flags';
@@ -487,11 +487,30 @@ type ShadowRootOf = Awaited<ReturnType<WebElement['getShadowRoot']>>;
 // the next host; a throw propagates to the reader.
 type ShadowRead<T> = (root: ShadowRootOf) => Promise<T | null> | T | null;
 
+// One error class per remote end for a host destroyed between findElements
+// and getShadowRoot: a removed element reports stale element reference, and
+// Chrome reports detached shadow root when the element reference still
+// resolves but the shadow root no longer does. The runtime library types the
+// second class, @types/selenium-webdriver does not, hence the name match. A
+// UI that failed to mount reports no such shadow root instead, which stays a
+// failure.
+function isDestroyedHostError(err: unknown): boolean {
+  return err instanceof error.StaleElementReferenceError
+    || (err instanceof error.WebDriverError && err.name === 'DetachedShadowRootError');
+}
+
 // The seam's one host scan: every mounted JushoAI host in DOM order, each
-// closed shadow root opened through its host element.
+// closed shadow root opened through its host element. A host destroyed while
+// the scan holds it has no UI to read: the scan skips it and the next poll
+// tick re-acquires the live hosts, leaving every wait policy's timeout and
+// null contract untouched. Any other error still propagates to the reader.
 async function* shadowRootsOf(driver: WebDriver): AsyncGenerator<ShadowRootOf> {
   for (const host of await driver.findElements(By.css(HOST_SELECTOR))) {
-    yield await host.getShadowRoot();
+    const root = await host.getShadowRoot().catch((err: unknown) => {
+      if (!isDestroyedHostError(err)) throw err;
+      return null;
+    });
+    if (root) yield root;
   }
 }
 
