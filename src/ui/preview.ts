@@ -142,6 +142,7 @@ const renderSelect = (
   items: ReadonlyArray<{ id: string; label: string }>,
   currentId: string,
   onChange: (id: string) => void,
+  isLocked?: () => boolean,
 ): { label: HTMLLabelElement; select: HTMLSelectElement } => {
   const select = document.createElement('select');
   for (const item of items) {
@@ -151,7 +152,12 @@ const renderSelect = (
     o.selected = item.id === currentId;
     select.append(o);
   }
-  select.addEventListener('change', () => onChange(select.value));
+  select.addEventListener('change', () => {
+    // Guarded on the lock state, not the disabled attribute: a programmatic
+    // change dispatched mid-lock must not reach the recording path either.
+    if (isLocked?.()) return;
+    onChange(select.value);
+  });
   const label = document.createElement('label');
   const captionSpan = document.createElement('span');
   captionSpan.textContent = caption;
@@ -192,6 +198,9 @@ interface RenderRowCallbacks {
   onFix?: (fieldId: string, label: string) => void;
   // Collects an opt-in candidate checkbox into the approval bookkeeping.
   addCandidate(id: string, box: HTMLInputElement): void;
+  // Collects the row's fix button so the lock set can disable it in the
+  // apply-wait and reanalysis windows.
+  addFix(button: HTMLButtonElement): void;
   // Re-syncs the apply button after a toggle: an approved candidate unlocks
   // apply even when no plain ok row does.
   onCandidateToggle(): void;
@@ -255,6 +264,7 @@ const renderRow = (r: PreviewRow, callbacks: RenderRowCallbacks): HTMLLIElement 
     fix.textContent = '直す';
     fix.setAttribute('aria-label', `${r.label} の分類を直す`);
     fix.addEventListener('click', () => { void onFix(fieldId, r.label); });
+    callbacks.addFix(fix);
     li.append(fix);
   }
   return li;
@@ -280,6 +290,10 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
   // either window re-plans the session and can skew what the pending
   // transaction records away from what it actually injects.
   const lockedSelects: HTMLSelectElement[] = [];
+  // The lock state the select listeners guard on — the same `busy || applying`
+  // expression syncButtons writes to the disabled attribute, so the listener
+  // and the attribute share one source of truth.
+  const selectLocked = (): boolean => busy || applying;
   let usage: HTMLParagraphElement | null = null;
   const syncUsage = (): void => {
     if (!usage) return;
@@ -295,7 +309,7 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
       const rendered = renderSelect(ROLE_CAPTIONS[role], opts.profiles, current, (id) => {
         roleSelection.onChange(role, id);
         syncUsage();
-      });
+      }, selectLocked);
       roleSelects.push({ role, select: rendered.select });
       lockedSelects.push(rendered.select);
       panel.append(rendered.label);
@@ -305,14 +319,14 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
     syncUsage();
     panel.append(usage);
   } else if (opts.profiles.length > 1) {
-    const profile = renderSelect('プロファイル', opts.profiles, opts.selectedProfileId, opts.onProfileChange);
+    const profile = renderSelect('プロファイル', opts.profiles, opts.selectedProfileId, opts.onProfileChange, selectLocked);
     lockedSelects.push(profile.select);
     panel.append(profile.label);
   }
 
   let addressSelect: HTMLSelectElement | null = null;
   if (opts.addresses.length > 1) {
-    const address = renderSelect('住所', opts.addresses, opts.selectedAddressId, opts.onAddressChange);
+    const address = renderSelect('住所', opts.addresses, opts.selectedAddressId, opts.onAddressChange, selectLocked);
     lockedSelects.push(address.select);
     panel.append(address.label);
     addressSelect = address.select;
@@ -385,6 +399,14 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
     // either window re-plans the session and would skew the pending
     // transaction's recording away from the injected plan.
     for (const select of lockedSelects) select.disabled = busy || applying;
+    // The row controls close with the same discipline: a fix click opens the
+    // chooser whose decision re-plans the session, and a candidate toggle
+    // changes the approval bookkeeping, so either landing inside the wait can
+    // skew the pending transaction's recording away from the injected plan.
+    // setRows re-creates both after resetting the tracking arrays, and every
+    // render path ends in syncButtons, so re-rendered nodes come out locked.
+    for (const button of fixButtons) button.disabled = busy || applying;
+    for (const { box } of candidateBoxes) box.disabled = busy || applying;
     feedback.hidden = !(reanalyze && reanalyzed);
     list.setAttribute('aria-busy', busy ? 'true' : 'false');
     // Announce only on busy transitions: setRows() also calls syncButtons,
@@ -420,6 +442,9 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
   // bound to the plan the panel currently shows.
   let currentRows: PreviewRow[] = [];
   let candidateBoxes: { id: string; box: HTMLInputElement }[] = [];
+  // the row's fix buttons re-render with the rows; tracked for the lock set
+  // like the candidate boxes above.
+  let fixButtons: HTMLButtonElement[] = [];
   const approvedCandidates = (): ReadonlySet<string> =>
     new Set(candidateBoxes.filter((b) => b.box.checked).map((b) => b.id));
   const syncHasOk = (): void => {
@@ -436,6 +461,7 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
   const rowCallbacks: RenderRowCallbacks = {
     onFix,
     addCandidate: (id, box) => { candidateBoxes.push({ id, box }); },
+    addFix: (button) => { fixButtons.push(button); },
     onCandidateToggle: syncHasOk,
   };
   const setRows = (rows: PreviewRow[]) => {
@@ -445,6 +471,7 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
     if (resultMode) return;
     currentRows = rows;
     candidateBoxes = [];
+    fixButtons = [];
     list.replaceChildren(...rows.map((r) => renderRow(r, rowCallbacks)));
     empty.hidden = rows.length > 0;
     // the compatibility summary. How many of the scanned fields the

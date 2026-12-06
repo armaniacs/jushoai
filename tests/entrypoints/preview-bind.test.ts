@@ -11,7 +11,7 @@ import type { PersonRole } from '../../src/core/types';
 import { hintForButton } from '../../src/ai/failure-text';
 import { FEEDBACK_REPO } from '../../src/feedback/issue-url';
 import { attachOpenShadow, buttonIn, makeRow, makeMeta } from '../helpers';
-import type { PreviewRow } from '../../src/ui/preview';
+import type { PreviewHandle, PreviewRow } from '../../src/ui/preview';
 
 // Wiring test for the preview binding extracted from run(): the real
 // preview mounts in jsdom (same pattern as tests/ui/preview.test.ts) and a
@@ -309,6 +309,66 @@ describe('bindPreview applying lock', () => {
   });
 });
 
+describe('bindPreview reanalysis busy lock', () => {
+  it('holds the busy lock until the reanalysis settles', async () => {
+    let resolveReanalyze!: (r: ReanalyzeResult) => void;
+    const session = fakeSession({
+      reanalyze: vi.fn(() => new Promise<ReanalyzeResult>((r) => { resolveReanalyze = r; })),
+    });
+    const { root } = bind(session, true, [
+      { ...EMPTY_PROFILE, id: 'p1', label: 'メイン' },
+      { ...EMPTY_PROFILE, id: 'p2', label: 'サブ' },
+    ]);
+    buttonIn(root, 'AI で分析')!.click();
+    // 呼び出しから 1 マクロタスク超えても閉じたままを主張する。完了 promise
+    // を握り潰す配線だと押下直後のマイクロタスクで解放され、ここで赤になる。
+    await new Promise((r) => setTimeout(r, 0));
+    expect(session.reanalyze).toHaveBeenCalledOnce();
+    expect(buttonIn(root, '分析中…')!.disabled).toBe(true);
+    expect(buttonIn(root, '入力する')!.disabled).toBe(true);
+    expect(buttonIn(root, 'キャンセル')!.disabled).toBe(true);
+    expect(root.querySelector('select')!.disabled).toBe(true);
+    expect(root.querySelector('[role="status"]')!.textContent).toBe('分析中…');
+    // 分析の完了で開く。
+    resolveReanalyze({ rows: [makeRow('ok', '山田')], failureReason: null });
+    await vi.waitFor(() => expect(buttonIn(root, 'AI で分析')!.disabled).toBe(false));
+    expect(buttonIn(root, '入力する')!.disabled).toBe(false);
+    expect(buttonIn(root, 'キャンセル')!.disabled).toBe(false);
+    expect(root.querySelector('select')!.disabled).toBe(false);
+    expect(root.textContent).toContain('山田');
+  });
+
+  it('releases the busy lock when the reanalysis completes with a failure', async () => {
+    const session = fakeSession({
+      reanalyze: vi.fn(async (): Promise<ReanalyzeResult> => ({ rows: [makeRow('ok', '山田')], failureReason: 'network' })),
+    });
+    const { root, buttonHandle } = bind(session, true);
+    buttonIn(root, 'AI で分析')!.click();
+    await vi.waitFor(() => expect(buttonHandle.showError).toHaveBeenCalledWith(
+      { kind: 'transient', text: hintForButton('network') },
+    ));
+    expect(buttonIn(root, 'AI で分析')!.disabled).toBe(false);
+    expect(buttonIn(root, '入力する')!.disabled).toBe(false);
+    expect(buttonIn(root, 'キャンセル')!.disabled).toBe(false);
+  });
+
+  it('releases the busy lock when the reanalysis rejects and keeps the panel closable', async () => {
+    const session = fakeSession({
+      reanalyze: vi.fn(() => Promise.reject(new Error('boom'))),
+    });
+    const { root, input } = bind(session, true);
+    buttonIn(root, 'AI で分析')!.click();
+    await vi.waitFor(() => expect(buttonIn(root, 'AI で分析')!.disabled).toBe(false));
+    expect(buttonIn(root, '入力する')!.disabled).toBe(false);
+    expect(buttonIn(root, 'キャンセル')!.disabled).toBe(false);
+    // パネルは開いたまま再試行でき、解除後の通常 close も効く。
+    expect(root.host.isConnected).toBe(true);
+    buttonIn(root, 'キャンセル')!.click();
+    expect(root.host.isConnected).toBe(false);
+    expect(input.onClosed).toHaveBeenCalled();
+  });
+});
+
 describe('bindPreview role selection', () => {
   const prof = (id: string, label: string): Profile => ({ ...EMPTY_PROFILE, id, label });
   const twoProfiles = [prof('p1', 'メイン'), prof('p2', '子ども')];
@@ -382,13 +442,23 @@ describe('bindPreview apply window with the real flow', () => {
   const address1: Address = {
     ...EMPTY_ADDRESS, id: 'a1', label: '自宅', zip: '1000001',
     prefecture: '東京都', city: '千代田区', street: '千代田1-1',
+    // street 欄のある計画でのみ読まれる: 略記候補の行を作るための建物名。
+    building: 'サンプルマンション',
   };
 
-  function items(): Item[] {
-    return [
+  function items(withStreet = false): Item[] {
+    const base: Item[] = [
       { meta: makeMeta({ id: 'f-last', name: 'lastName', label: '氏名（姓）' }), cls: { category: 'lastName', confidence: 0.9, source: 'rule' } },
       { meta: makeMeta({ id: 'f-first', name: 'firstName', label: '氏名（名）' }), cls: { category: 'firstName', confidence: 0.9, source: 'rule' } },
     ];
+    if (!withStreet) return base;
+    // maxLength を住所+建物名より短くすると、略記候補の載る行になる
+    // (候補と fieldId が行に乗るのは候補があるときだけなので、行内「直す」
+    // ボタンと checkbox はこの行にしか現れない)。
+    return [...base, {
+      meta: makeMeta({ id: 'f-street', name: 'street', label: '住所', maxLength: 12 }),
+      cls: { category: 'street', confidence: 0.9, source: 'rule' },
+    }];
   }
 
   const reportOf = (s: FillSummary): FillReport => ({ outcomes: [], byId: new Map(), summary: s, undo: [] });
@@ -397,6 +467,8 @@ describe('bindPreview apply window with the real flow', () => {
     classify?: FillFlowEnv['classify'];
     injectPlan?: FillFlowEnv['injectPlan'];
     reanalyzable?: boolean;
+    withStreet?: boolean;
+    onFix?: (fieldId: string, label: string, preview: PreviewHandle) => void | Promise<void>;
   } = {}) {
     const sh = attachOpenShadow();
     const buttonHandle: ButtonHandle = {
@@ -406,10 +478,10 @@ describe('bindPreview apply window with the real flow', () => {
     const recorded: PreviewRow[][] = [];
     const carried: { key: string; value: string }[] = [];
     const onClosed = vi.fn();
-    const ms: FieldMeta[] = items().map((i) => i.meta);
+    const ms: FieldMeta[] = items(opts.withStreet === true).map((i) => i.meta);
     const env: FillFlowEnv = {
       classify: opts.classify
-        ?? (async (): Promise<SessionClassifyResult> => ({ items: items(), failureReason: null })),
+        ?? (async (): Promise<SessionClassifyResult> => ({ items: items(opts.withStreet === true), failureReason: null })),
       checkConsent: () => ({ ok: true as const }),
       injectPlan: (plan) => {
         injected.push([...plan]);
@@ -444,8 +516,9 @@ describe('bindPreview apply window with the real flow', () => {
       openFeedbackUrl: vi.fn(),
       onClosed,
       onFailure: vi.fn(),
+      onFix: opts.onFix,
     });
-    return { injected, recorded, carried, onClosed, root: sh.root };
+    return { injected, recorded, carried, onClosed, root: sh.root, session: flow };
   }
 
   it('closes the selects for the apply wait so the recorded approval stays the injected plan', async () => {
@@ -470,7 +543,7 @@ describe('bindPreview apply window with the real flow', () => {
     expect(byId.get('f-last')!.value).toBe('山田');
   });
 
-  it('keeps the recording consistent when a select changes while a reanalysis is in flight', async () => {
+  it('holds the select lock through the reanalysis so the approval records the injected plan', async () => {
     let resolveReanalyze!: (r: SessionClassifyResult) => void;
     const classify = vi.fn((_metas: FieldMeta[], opts: { force?: boolean }): Promise<SessionClassifyResult> =>
       opts.force
@@ -478,15 +551,16 @@ describe('bindPreview apply window with the real flow', () => {
         : Promise.resolve({ items: items(), failureReason: null }));
     const { injected, recorded, root } = await realBind({ classify, reanalyzable: true });
     buttonIn(root, 'AI で分析')!.click();
-    // 実ワイアリングでは busy ロックはクリック時点の同期窓だけで、分析の
-    // 進行中はパネルが動く（既存の挙動）。その窓で select を変更する。
+    // 旧 pin は「飛行中の select 変更を完了後の再計画が吸収する」移行状態を
+    // 見ていた。再分析の完了 promise がビューへ渡るようになったため、飛行中
+    // は select も閉じたままになり、吸収させる経路は存在しない。仕様変更に
+    // よる置き換えで、テストは弱めていない。1 マクロタスク超過で閉じている
+    // ことを主張し、押下直後の解放を再び許さない。
+    await new Promise((r) => setTimeout(r, 0));
     const selects = [...root.querySelectorAll('select')];
-    await vi.waitFor(() => expect(selects[0]!.disabled).toBe(false));
-    selects[0]!.value = 'p2';
-    selects[0]!.dispatchEvent(new Event('change', { bubbles: true }));
-    expect(root.textContent).toContain('鈴木');
-    // 分析完了: 完了時の再計画は現在の選択に追従する。別欄が増えるので
-    // 完了の反映を待ってから適用する。
+    expect(selects).toHaveLength(1);
+    expect(selects[0]!.disabled).toBe(true);
+    // 分析完了で開き、そのあとの選択変更と適用では記録＝注入を保つ。
     resolveReanalyze({
       items: [...items(), {
         meta: makeMeta({ id: 'f-tel', label: '電話番号' }),
@@ -495,6 +569,9 @@ describe('bindPreview apply window with the real flow', () => {
       failureReason: null,
     });
     await vi.waitFor(() => expect(root.querySelectorAll('ul li')).toHaveLength(3));
+    expect(selects[0]!.disabled).toBe(false);
+    selects[0]!.value = 'p2';
+    selects[0]!.dispatchEvent(new Event('change', { bubbles: true }));
     expect(root.textContent).toContain('鈴木');
     buttonIn(root, '入力する')!.click();
     await vi.waitFor(() => expect(root.host.isConnected).toBe(false));
@@ -502,5 +579,67 @@ describe('bindPreview apply window with the real flow', () => {
     expect(byId.get('f-last')!.value).toBe('鈴木');
     expect(recorded[0]).toHaveLength(3);
     expect(recorded[0]!.slice(0, 2).map((r) => r.display)).toEqual(['鈴木', '次郎']);
+  });
+
+  it('closes the row fix entry for the apply wait so the recording stays the injected plan', async () => {
+    let resolveInject!: (r: FillReport) => void;
+    const injectPlan = vi.fn((): Promise<FillReport> => new Promise((r) => { resolveInject = r; }));
+    let session!: FillFlow;
+    const onFix = vi.fn((fieldId: string, _label: string, preview: PreviewHandle) => {
+      // 本物の chooser 決定と同じ経路: 待ちの中で recategorize が走ると
+      // 承認行が作り直され、記録が注入 plan からずれる。
+      preview.setRows(session.recategorize(fieldId, 'building'));
+    });
+    const { recorded, carried, root, session: flow } = await realBind({ injectPlan, onFix, withStreet: true });
+    session = flow;
+    buttonIn(root, '入力する')!.click();
+    // 連動待ちの代わりに手動解決 promise で待ちを固定する。
+    await vi.waitFor(() => expect(buttonIn(root, '入力中…')).toBeTruthy());
+    // 待ちの間、行内の「直す」と候補 checkbox は他の操作要素と同じ規律で閉じる。
+    const fix = root.querySelector<HTMLButtonElement>('button.fix')!;
+    const box = root.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+    expect(fix.disabled).toBe(true);
+    expect(box.disabled).toBe(true);
+    // 無効化された押下は chooser を開かない: 待ちの中に再計画の入口が残らない。
+    fix.click();
+    expect(onFix).not.toHaveBeenCalled();
+    // 候補 checkbox も同じ規律: click は承認の状態を動かさない。
+    box.click();
+    expect(box.checked).toBe(false);
+    // 注入を解放する: 承認記録は適用開始時の行のまま。
+    resolveInject(reportOf(summary(3, 3)));
+    await vi.waitFor(() => expect(root.host.isConnected).toBe(false));
+    expect(recorded).toHaveLength(1);
+    expect(recorded[0]!.map((r) => r.display)).toEqual([
+      '山田', '太郎', '千代田1-1 サンプルマンション → 千代田1-1 サンプル邸',
+    ]);
+    // 帳簿の片割れも待ちの中でずれない: 未承認の略記候補は値を持たないので、
+    // 繰越は通常時と同じ 2 件のまま。
+    expect(carried.map((c) => c.value)).toEqual(['山田', '太郎']);
+  });
+
+  it('completes the chooser flow before the apply so the approval records the corrected rows', async () => {
+    let session!: FillFlow;
+    const onFix = vi.fn((fieldId: string, _label: string, preview: PreviewHandle) => {
+      // 本物の chooser 決定と同じ経路: 決定の recategorize が適用の前に走り、
+      // 修正後の行が承認の形になる。
+      preview.setRows(session.recategorize(fieldId, 'building'));
+    });
+    const { injected, recorded, carried, root, session: flow } = await realBind({ onFix, withStreet: true });
+    session = flow;
+    // 待ちのない通常時は行内の「直す」から chooser 決定まで完走する。
+    root.querySelector<HTMLButtonElement>('button.fix')!.click();
+    expect(onFix).toHaveBeenCalledOnce();
+    // 決定で住所欄が建物名の分類に直り、行が作り直される。
+    const values = [...root.querySelectorAll('ul li .value')].map((v) => v.textContent);
+    expect(values).toEqual(['山田', '太郎', 'サンプルマンション']);
+    // 適用は修正後の plan を注入し、帳簿 (承認・繰越) も同じ行に乗る。
+    buttonIn(root, '入力する')!.click();
+    await vi.waitFor(() => expect(root.host.isConnected).toBe(false));
+    const byId = new Map(injected[0]!.map((p) => [p.fieldId, p]));
+    expect(byId.get('f-street')!.value).toBe('サンプルマンション');
+    expect(recorded).toHaveLength(1);
+    expect(recorded[0]!.map((r) => r.display)).toEqual(['山田', '太郎', 'サンプルマンション']);
+    expect(carried.map((c) => c.value)).toEqual(['山田', '太郎', 'サンプルマンション']);
   });
 });

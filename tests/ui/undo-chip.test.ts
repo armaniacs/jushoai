@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { showUndoChip, type UndoChipOutcome } from '../../src/ui/undo-chip';
+import { showUndoChip } from '../../src/ui/undo-chip';
+import type { UndoChipOutcome } from '../../src/undo-stash';
 
 // 元に戻すフローティングチップ。閉じた Shadow DOM の UI インフラに乗る追加の
 // undo 入口。pin する契約: ページ由来の文字列を innerHTML に入れない、
@@ -54,11 +55,24 @@ describe('showUndoChip', () => {
     const { root } = open({ onUndo });
     root.querySelector('button')!.click();
     expect(onUndo).toHaveBeenCalledOnce();
-    // 戻した件数・追記で触れていない件数・取り消せない件数をすべて報告する。
+    // 戻した件数・触れていない件数・取り消せない件数をすべて報告する。
     expect(root.textContent).toContain('元に戻しました（2件）');
-    expect(root.textContent).toContain('1件はそのままです');
+    expect(root.textContent).toContain('1件は触れていません');
     expect(root.textContent).toContain('取り消せ');
     expect(root.querySelector('button')).toBeNull();
+  });
+
+  it('重複キーと同値の行でも、結果表示が実態どおりになる', () => {
+    // 同じ欄キーと同じ値を持つ 2 行が退避されていると、1 行目の undoFill が
+    // 両要素を空状態へ戻し、2 行目はどの要素も注入値を保持せず skipped に
+    // なる (runStashedUndo の行単位の集計)。このとき欄はすでに戻っていて
+    // 触れたものは残っていないので、表示は「そのまま」と主張してはいけない。
+    const onUndo = vi.fn(() => outcome({ restored: 1, skipped: 1, unresolved: 0 }));
+    const { root } = open({ onUndo });
+    root.querySelector('button')!.click();
+    expect(root.textContent).toContain('元に戻しました（1件）');
+    expect(root.textContent).toContain('すでに戻ったか値が変わった1件は触れていません');
+    expect(root.textContent).not.toContain('そのまま');
   });
 
   it('全行取り消せなければ、戻せた0件と取り消せない件数を明示する', () => {

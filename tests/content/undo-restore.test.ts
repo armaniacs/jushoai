@@ -1,12 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fillField } from '../../src/dom/fill';
 import { scanFields } from '../../src/dom/scan-fields';
-import {
-  restoreStashedUndoChip,
-  runStashedUndo,
-  type UndoChipOutcome,
-} from '../../src/content/undo-restore';
-import type { StashedUndoEntry } from '../../src/undo-stash';
+import { restoreStashedUndoChip, runStashedUndo } from '../../src/content/undo-restore';
+import type { StashedUndoEntry, UndoChipOutcome } from '../../src/undo-stash';
 
 // 再起動後に退避から復元した履歴の undo。要素の再解決はクリック時点の最新
 // スキャンに対して行うこと (起動時に解決しない: 遅描画のフォームでも届く)、
@@ -49,6 +45,24 @@ describe('runStashedUndo: 再解決と正直な報告', () => {
     const outcome = runStashedUndo([stashed('tel', '山田')], scanDeps());
     expect(outcome).toEqual({ restored: 0, skipped: 1, unresolved: 0 });
     expect(tel!.value).toBe('09011112222');
+  });
+
+  it('同じ欄キーと同じ値を持つ2行は、1行目で両要素を戻し2行目はskippedになる', () => {
+    // 同じ署名 (name) を持つ欄が 2 つあり、同じ値が注入されている形。退避は
+    // 行単位なので 2 行に分かれるが、1 行目の undoFill が両要素を空状態へ戻す
+    // ため、2 行目はどの要素も注入値を保持せず skipped になる。欄自体は
+    // どちらも戻っている — この内訳が表示側の文言の前提になる。
+    document.body.innerHTML = `<form>${inputHtml('last-name')}${inputHtml('last-name')}</form>`;
+    const [a, b] = document.querySelectorAll('input');
+    a!.value = '山田';
+    b!.value = '山田';
+    const outcome = runStashedUndo(
+      [stashed('last-name', '山田'), stashed('last-name', '山田')],
+      scanDeps(),
+    );
+    expect(outcome).toEqual({ restored: 1, skipped: 1, unresolved: 0 });
+    expect(a!.value).toBe('');
+    expect(b!.value).toBe('');
   });
 
   it('radioグループも再解決して空状態に戻す', () => {

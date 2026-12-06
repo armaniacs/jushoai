@@ -205,6 +205,66 @@ describe('showPreview select lock', () => {
     await vi.waitFor(() => expect(buttonIn(root, 'AI で分析')!.disabled).toBe(false));
     expect(selects.map((s) => s.disabled)).toEqual([false, false]);
   });
+
+  it('drops a programmatic change on a select locked by the apply wait', () => {
+    const onProfileChange = vi.fn();
+    const { handle, root } = open({ ...twoProfiles, onProfileChange });
+    const select = root.querySelector('select')!;
+    handle.setApplying(true);
+    expect(select.disabled).toBe(true);
+    // jsdom delivers a dispatched change even on a disabled select, so this
+    // exercises the listener guard, not the attribute alone.
+    select.value = 'p2';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(onProfileChange).not.toHaveBeenCalled();
+    handle.setApplying(false);
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(onProfileChange).toHaveBeenCalledWith('p2');
+  });
+});
+
+describe('showPreview row controls lock', () => {
+  const candidateRow = (): PreviewRow => ({
+    ...makeRow('ok'), fieldId: 'f1', candidates: [{ kind: 'abbrev', text: '山田太郎' }],
+  });
+  const fixIn = (root: ShadowRoot): HTMLButtonElement =>
+    root.querySelector<HTMLButtonElement>('button.fix')!;
+  const boxIn = (root: ShadowRoot): HTMLInputElement =>
+    root.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+
+  it('disables the row fix button and candidate checkboxes while applying and restores them after', () => {
+    const { handle, root } = open({ rows: [candidateRow()], onFix: () => {} });
+    expect(fixIn(root).disabled).toBe(false);
+    expect(boxIn(root).disabled).toBe(false);
+    handle.setApplying(true);
+    expect(fixIn(root).disabled).toBe(true);
+    expect(boxIn(root).disabled).toBe(true);
+    handle.setApplying(false);
+    expect(fixIn(root).disabled).toBe(false);
+    expect(boxIn(root).disabled).toBe(false);
+  });
+
+  it('keeps the row controls under the busy lock while reanalysis runs', async () => {
+    let resolve!: () => void;
+    const onReanalyze = vi.fn(() => new Promise<void>((r) => { resolve = r; }));
+    const { root } = open({ rows: [candidateRow()], onFix: () => {}, onReanalyze });
+    buttonIn(root, 'AI で分析')!.click();
+    await vi.waitFor(() => expect(onReanalyze).toHaveBeenCalledOnce());
+    expect(fixIn(root).disabled).toBe(true);
+    expect(boxIn(root).disabled).toBe(true);
+    resolve();
+    await vi.waitFor(() => expect(buttonIn(root, 'AI で分析')!.disabled).toBe(false));
+    expect(fixIn(root).disabled).toBe(false);
+    expect(boxIn(root).disabled).toBe(false);
+  });
+
+  it('renders rows re-created during the wait locked as well', () => {
+    const { handle, root } = open({ rows: [candidateRow()], onFix: () => {} });
+    handle.setApplying(true);
+    handle.setRows([candidateRow()]);
+    expect(fixIn(root).disabled).toBe(true);
+    expect(boxIn(root).disabled).toBe(true);
+  });
 });
 
 describe('showPreview coverage summary', () => {

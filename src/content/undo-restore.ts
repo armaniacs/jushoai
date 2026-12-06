@@ -4,18 +4,12 @@ import type { Control, ScannedField } from '../dom/scan-fields';
 import {
   UNDO_STASH_CLEAR, UNDO_STASH_PEEK, UNDO_STASH_PUT, parseUndoStashPayload,
 } from '../undo-stash';
-import type { StashedUndoEntry, UndoStashPayload } from '../undo-stash';
+import type { StashedUndoEntry, UndoChipOutcome, UndoStashBacking } from '../undo-stash';
 
 // 再起動をまたいだ undo の復元側。退避された値コピー (署名と値) を、実行時点
 // の最新スキャンに対して要素へ再解決し、既存の undoFill 規約 (filled 行だけを
 // 空状態へ、追記された行は触れない) で戻す。再解決できない行は「取り消せない」
 // として正直に数える — 消えた欄を黙って無視しない。
-
-export interface UndoChipOutcome {
-  restored: number;
-  skipped: number;
-  unresolved: number;
-}
 
 export interface StashedUndoDeps {
   // 実行時点のスキャン。起動時に解決せずクリック時点で解決する (遅描画の
@@ -108,12 +102,6 @@ export async function restoreStashedUndoChip(deps: UndoChipRestoreDeps): Promise
 // 「読めなかった」を throw で報告する — 空は { ok: true, payload: null } と
 // 別の事実。host は要求元ページのものをそのまま載せ、背景側のフィルタで
 // 別 host への値の流出を止める。
-export interface UndoStashBacking {
-  put(payload: UndoStashPayload): void;
-  peek(host: string): Promise<UndoStashPayload | null>;
-  clear(): void;
-}
-
 export function createBackgroundUndoStash(): UndoStashBacking {
   return {
     put: (payload) => {

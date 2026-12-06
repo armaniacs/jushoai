@@ -2,7 +2,7 @@ import { mergeCarryover } from '../core/carryover';
 import type { CarryEntry, Carryover } from '../core/carryover';
 import type { GuestValues } from '../core/guest';
 import type { ClassifyFailure } from '../core/classifier-failures';
-import type { StashedUndoEntry, UndoStashPayload } from '../undo-stash';
+import type { StashedUndoEntry, UndoStashBacking, UndoStashPayload } from '../undo-stash';
 
 // the content script's tab-scoped memory behind one owner. The
 // one-shot guest, the wizard carryover and the last AI
@@ -35,16 +35,6 @@ import type { StashedUndoEntry, UndoStashPayload } from '../undo-stash';
 //   background per tab), and a same-launch mirror covers the window where the
 //   backing is unreachable. The latest apply replaces the stash — the same
 //   "one history" limit the in-memory version always had.
-
-// 退避口: 値コピーの undo 履歴を再起動をまたいで保持する保管。所有者は値
-// コピーを put/clear し、peek は応答の payload をそのまま返す。読めない
-// (throw) と空 (null) は別の事実として区別される。このモジュールは store を
-// import せずメッセージも送らない — backing は注入で受ける。
-export interface UndoStashBacking {
-  put(payload: UndoStashPayload): void;
-  peek(host: string): Promise<UndoStashPayload | null>;
-  clear(): void;
-}
 
 export interface TabScopeMemory {
   // The current one-shot guest, or null while none is set (peek).

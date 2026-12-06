@@ -67,8 +67,8 @@ interface AiSectionState {
   cooldownUntil: number;
   cooldownTimer: ReturnType<typeof setTimeout> | null;
   notice: HTMLElement | null;
-  // First-dial confirmation state for the saved OpenAI-compatible endpoint
-  // (VULN-001). null until the async refresh below resolves; confirmed === null
+  // First-dial confirmation state for the saved OpenAI-compatible endpoint.
+  // null until the async refresh below resolves; confirmed === null
   // means the origin could not be resolved, so no confirmation is offered.
   firstDial: { confirmed: boolean | null; addresses: string[] } | null;
 }
@@ -152,7 +152,7 @@ function setAiNotice(
 }
 
 // Reload the first-dial confirmation state for the saved OpenAI-compatible
-// endpoint (VULN-001): confirmed comes from the confirmation record, the
+// endpoint: confirmed comes from the confirmation record, the
 // address list from the pinned DoH resolution. A storage or DoH failure leaves
 // the block hidden (confirmed === null) so no confirmation is offered; the gate
 // still blocks the dial, so the display failure never widens the dial surface.
@@ -338,7 +338,7 @@ async function saveAiSection(state: AiSectionState, env: { keyStore: IdbKeyStore
   );
 }
 
-// First-dial confirmation block (VULN-001): shown for the saved OpenAI-compatible
+// First-dial confirmation block: shown for the saved OpenAI-compatible
 // endpoint only. Unconfirmed: the origin, what the address list is (the
 // DoH-resolved IPs of the saved hostname), and an approval button — nothing
 // dials the origin until the user approves. Confirmed: a read-only state line.

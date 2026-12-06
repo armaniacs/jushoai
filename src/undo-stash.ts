@@ -27,6 +27,26 @@ export interface UndoStashPayload {
   entries: StashedUndoEntry[];
 }
 
+// 退避口 (backing) の注入面: 値コピーの履歴を put/peek/clear する。peek は
+// 応答の payload をそのまま返し、読めない (throw) と空 (null) を別の事実と
+// して区別する。保持の規約 (タブ単位・揮発・直近 1 履歴) は実装側が担い、
+// この契約は値の受け渡しの形だけを定める。
+export interface UndoStashBacking {
+  put(payload: UndoStashPayload): void;
+  peek(host: string): Promise<UndoStashPayload | null>;
+  clear(): void;
+}
+
+// 退避履歴の undo 実行 1 回の結果 (行単位の集計)。1 行以上の要素を戻せた行・
+// 欄は存在するがどの要素も注入値を保持せず触れなかった行・欄が見つからず
+// 再解決できなかった行を数える。復元側 (content/undo-restore) が埋め、
+// チップ (ui/undo-chip) の結果表示が読む。
+export interface UndoChipOutcome {
+  restored: number;
+  skipped: number;
+  unresolved: number;
+}
+
 export interface UndoStashPutMessage {
   type: typeof UNDO_STASH_PUT;
   payload: UndoStashPayload;

@@ -27,7 +27,7 @@ export interface RegistryEnv {
   // Dial-time resolved-address gate; the OpenAI factory wires a DoH-based default.
   egress?: EgressCheck;
   // First-dial confirmation gate: classify/test dial a cloud origin only after
-  // the user confirmed it in the settings page (trust-on-first-use, VULN-001).
+  // the user confirmed it in the settings page (trust-on-first-use).
   firstDial?: (origin: string) => Promise<FirstDialVerdict>;
   audit: AuditRecorder;
 }
@@ -170,8 +170,8 @@ export class ProviderRegistry {
     // The stored key can be unreadable even though an envelope exists; treat that as not configured.
     if (validateAiSettings(s, present).length > 0) return { ok: false, reason: 'not-configured' };
     if (s.provider === 'openai') {
-      // First-dial confirmation: nothing dials an origin the user has not confirmed
-      // (VULN-001). The gate runs before the classifier is created, so the dial
+      // First-dial confirmation: nothing dials an origin the user has not confirmed.
+      // The gate runs before the classifier is created, so the dial
       // path is never entered for an unconfirmed origin.
       if (this.env.firstDial) {
         const origin = originOf(s.openai.baseUrl);

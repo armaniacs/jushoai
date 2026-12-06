@@ -36,8 +36,8 @@ function isConfirmedOrigin(v: unknown): v is ConfirmedOrigin {
 // The confirmed-origin record is a small chrome.storage-backed store, so it
 // goes through kv-store: kv-store owns the storage round trips and
 // the typed error mode. No cap: the record grows only through the user's
-// explicit approval in the settings page (VULN-001), so capping here would
-// change the security fix's behavior.
+// explicit approval in the settings page, so a cap would only ever reject or
+// evict a confirmation the user explicitly made.
 const CONFIRMED_ORIGINS_SPEC: KvSpec<ConfirmedOrigin[]> = {
   key: CONFIRMED_ORIGINS_KEY,
   parse: (raw) => (Array.isArray(raw) ? raw.filter(isConfirmedOrigin) : []),

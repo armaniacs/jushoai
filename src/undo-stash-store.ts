@@ -35,10 +35,12 @@ export type UndoStashReply =
   | { ok: false };
 
 // stash 系メッセージの処理。stash 以外の形は null を返す — 呼び出し側の
-// リスナはそのまま AI 経路 (handleMessage) へ流す。put の payload は復号を
-// 通す (壊れた退避は拒否し、既存の退避を汚さない)。peek は要求元の host が
-// 分かれば別 host の退避を渡さない (値が別ページの content script へ
-// 流れない)。tabId が取れない要求は所属タブが不明なので退避しない。
+// リスナはそのまま AI 経路 (handleMessage) へ流す。sender が拡張自身かの
+// 検査は呼び出し側のリスナが担う。put の payload は復号を通す (壊れた退避
+// は拒否し、既存の退避を汚さない)。peek は既定拒否で、文字列の host を伴い、
+// 退避の host と一致する要求にだけ退避を返す (host なし・非文字列・別 host
+// はどれも null — 値が別ページの content script へ流れない)。tabId が取れ
+// ない要求は所属タブが不明なので退避しない。
 export function handleUndoStashMessage(
   msg: unknown,
   tabId: number | undefined,
