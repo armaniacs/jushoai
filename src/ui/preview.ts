@@ -142,6 +142,7 @@ const renderSelect = (
   items: ReadonlyArray<{ id: string; label: string }>,
   currentId: string,
   onChange: (id: string) => void,
+  isLocked?: () => boolean,
 ): { label: HTMLLabelElement; select: HTMLSelectElement } => {
   const select = document.createElement('select');
   for (const item of items) {
@@ -151,7 +152,12 @@ const renderSelect = (
     o.selected = item.id === currentId;
     select.append(o);
   }
-  select.addEventListener('change', () => onChange(select.value));
+  select.addEventListener('change', () => {
+    // Guarded on the lock state, not the disabled attribute: a programmatic
+    // change dispatched mid-lock must not reach the recording path either.
+    if (isLocked?.()) return;
+    onChange(select.value);
+  });
   const label = document.createElement('label');
   const captionSpan = document.createElement('span');
   captionSpan.textContent = caption;
@@ -284,6 +290,10 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
   // either window re-plans the session and can skew what the pending
   // transaction records away from what it actually injects.
   const lockedSelects: HTMLSelectElement[] = [];
+  // The lock state the select listeners guard on — the same `busy || applying`
+  // expression syncButtons writes to the disabled attribute, so the listener
+  // and the attribute share one source of truth.
+  const selectLocked = (): boolean => busy || applying;
   let usage: HTMLParagraphElement | null = null;
   const syncUsage = (): void => {
     if (!usage) return;
@@ -299,7 +309,7 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
       const rendered = renderSelect(ROLE_CAPTIONS[role], opts.profiles, current, (id) => {
         roleSelection.onChange(role, id);
         syncUsage();
-      });
+      }, selectLocked);
       roleSelects.push({ role, select: rendered.select });
       lockedSelects.push(rendered.select);
       panel.append(rendered.label);
@@ -309,14 +319,14 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
     syncUsage();
     panel.append(usage);
   } else if (opts.profiles.length > 1) {
-    const profile = renderSelect('プロファイル', opts.profiles, opts.selectedProfileId, opts.onProfileChange);
+    const profile = renderSelect('プロファイル', opts.profiles, opts.selectedProfileId, opts.onProfileChange, selectLocked);
     lockedSelects.push(profile.select);
     panel.append(profile.label);
   }
 
   let addressSelect: HTMLSelectElement | null = null;
   if (opts.addresses.length > 1) {
-    const address = renderSelect('住所', opts.addresses, opts.selectedAddressId, opts.onAddressChange);
+    const address = renderSelect('住所', opts.addresses, opts.selectedAddressId, opts.onAddressChange, selectLocked);
     lockedSelects.push(address.select);
     panel.append(address.label);
     addressSelect = address.select;

@@ -205,6 +205,22 @@ describe('showPreview select lock', () => {
     await vi.waitFor(() => expect(buttonIn(root, 'AI で分析')!.disabled).toBe(false));
     expect(selects.map((s) => s.disabled)).toEqual([false, false]);
   });
+
+  it('drops a programmatic change on a select locked by the apply wait', () => {
+    const onProfileChange = vi.fn();
+    const { handle, root } = open({ ...twoProfiles, onProfileChange });
+    const select = root.querySelector('select')!;
+    handle.setApplying(true);
+    expect(select.disabled).toBe(true);
+    // jsdom delivers a dispatched change even on a disabled select, so this
+    // exercises the listener guard, not the attribute alone.
+    select.value = 'p2';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(onProfileChange).not.toHaveBeenCalled();
+    handle.setApplying(false);
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(onProfileChange).toHaveBeenCalledWith('p2');
+  });
 });
 
 describe('showPreview row controls lock', () => {
