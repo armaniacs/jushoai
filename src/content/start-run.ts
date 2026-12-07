@@ -125,9 +125,10 @@ export async function startRun(
   // metadata.
   const priorApproval = priorApprovals[hostOf(getHref())] ?? null;
 
-  // 実行段階の進捗 (3〜4 段階)。文言は button 側の対応表が持ち、
-  // ここは stage キーを渡すだけ (sniff しない)。preparing は guardedRun 側。
-  button.setBusy('ai-check');
+  // 実行段階の進捗 (準備中→分類→送信確認)。文言は button 側の対応表が持ち、
+  // ここは stage キーを渡すだけ (sniff しない)。preparing は guardedRun 側が
+  // 同期的に立て、AI状態確認は通信を伴わないローカル計算のため段階を
+  // 変えない（AIへの言及は通信の誤解を招くので文言に出さない）。
   const info = await getAiStatus();
   button.setStatus(info);
   // fire-and-forget: the download must not delay the run's startup; the

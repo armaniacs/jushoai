@@ -642,8 +642,8 @@ describe('mountButton', () => {
 
     it('shows each fixed stage wording without sniffing the wording', () => {
       const { handle, button } = mount();
-      handle.setBusy('ai-check');
-      expect(button().textContent).toBe('AI確認中…');
+      handle.setBusy('preparing');
+      expect(button().textContent).toBe('準備中…');
       handle.setBusy('egress');
       expect(button().textContent).toBe('送信確認待ち…');
       handle.setBusy('classify');
@@ -674,9 +674,9 @@ describe('mountButton', () => {
     it('keeps the busy wording on pulseBusy without touching the badge', () => {
       const { handle, button, badge } = mount();
       handle.setStatus({ status: 'available', provider: 'built-in' });
-      handle.setBusy('ai-check');
+      handle.setBusy('classify');
       handle.pulseBusy();
-      expect(button().textContent).toBe('AI確認中…');
+      expect(button().textContent).toBe('分類中…');
       expect(badge().textContent).toBe('AI 有効');
     });
 
@@ -699,7 +699,7 @@ describe('mountButton', () => {
       const host = document.querySelector<HTMLElement>('[data-jushoai]')!;
       expect(host.style.left).toBe('258px');
       width = 300;
-      handle.setBusy('ai-check');
+      handle.setBusy('preparing');
       expect(host.style.left).toBe('50px');
       handle.clearBusy();
       expect(host.style.left).toBe('50px');
