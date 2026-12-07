@@ -17,6 +17,10 @@
 - `2026-11-24-290-backlog-safari.md`（順位 16。RICE 2。将来の調査。289 に依存）
 - `2026-11-24-291-chore-a11y-result-announcement.md`（未採点。1.0 後でも可。PBI-285 の監査で分離。結果画面の件数の読み上げ。1.0 後。2026-11-24 ユーザー決定）
 
+## 進行中からアーカイブ済み（2026-12-07・PBI-305 を PR #69 でマージ済み。ユーザー approve で DoD 完遂のためアーカイブ）
+
+- `archived/2026-12-06-305-fix-chooser-open-apply-ledger-snapshot.md`（順位 2。RICE 12。実装 024da3b を PR #69 でマージ（df67d2f）。トランザクション開始時スナップショットで注入・引き継ぎ・帳簿を一致、テスト2件 pin、`make check` 緑・CI 両ブラウザ E2E 緑、ユーザー approve で DoD 完遂）
+
 ## 進行中からアーカイブ済み（2026-12-07・PBI-304 を PR #67 でマージ済み。GitHub approve で DoD 完遂のためアーカイブ）
 
 - `archived/2026-12-06-304-fix-lock-listener-guards-remainder.md`（順位 1。RICE 18。実装 e6d74b0 を PR #67 でマージ（573da3f）。再分析ボタン・行内「直す」・候補 checkbox に共有ロック reader のガード、テスト4件 pin、`make check` 緑・CI 両ブラウザ E2E 緑、GitHub approve で DoD 完遂）
