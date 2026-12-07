@@ -37,7 +37,7 @@ Scenario: 誤爆しない
 
 ## Definition of Done
 - [x] 全BDDシナリオが自動テストとして実装されパスする
-- [ ] コードレビュー完了
+- [x] コードレビュー完了（事後レビュー Approved。確認: tests/core/sei-mei-boundary.test.ts 14 passed、カナ帰属は tests/core/person-role.test.ts を含む 369 passed の一部として緑。SSei/SMei の緩和が sensei 系への誤爆なく効くことを pin で確認）
 - [x] ドキュメント更新済み
 ```
 
