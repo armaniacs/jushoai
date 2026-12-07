@@ -294,11 +294,10 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
   title.textContent = '入力内容の確認';
   panel.append(title);
 
-  // 役割別の選択欄と用途表示。選択欄の現在値は行に載っている実際に使われた
-  // プロファイル id(解決済み)から取り、役割マップに解決できない id が残って
-  // いても表示は行に合わせる。用途表示は選択のたびに選択欄の値から作り直す。
-  const roleSelection = opts.roleSelection;
-  const roleSelects: { role: PersonRole; select: HTMLSelectElement }[] = [];
+  // Section-shared panel state, owned by the body: the builders below only
+  // append to the panel and register listeners, so every element the later
+  // sections read stays visible here. Builders are function declarations
+  // called in the original order, so construction order never changes.
   // Every select the panel owns, in creation order. The apply wait and the
   // reanalysis busy lock them together with the buttons: a select changed in
   // either window re-plans the session and can skew what the pending
@@ -310,6 +309,31 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
   // Guarded on the state, not the attribute: a programmatic event dispatched
   // mid-lock must not reach the recording path either.
   const isLocked = (): boolean => busy || applying;
+  const onReanalyze = opts.onReanalyze;
+  const onFix = opts.onFix;
+  const onExpandAll = opts.onExpandAll;
+  let addressSelect: HTMLSelectElement | null = null;
+  let hasOk = false;
+  let busy = false;
+  let reanalyzed = false;
+  let announcedBusy = false;
+  // The apply transaction lock. Same discipline as the reanalysis busy
+  // state: buttons lock, the live region announces once per transition,
+  // and the panel refuses to close until the transaction resolves — its
+  // undo entry is only reachable through this panel.
+  let applying = false;
+  let announcedApplying = false;
+
+  // replan 配線: 役割・プロファイル・住所の選択欄とその再計画
+  // コールバック。AI ガイド配線は showPreview の外 (content.ts 側) のため
+  // 本関数の対象外。
+  buildReplanControls();
+  function buildReplanControls(): void {
+  // 役割別の選択欄と用途表示。選択欄の現在値は行に載っている実際に使われた
+  // プロファイル id(解決済み)から取り、役割マップに解決できない id が残って
+  // いても表示は行に合わせる。用途表示は選択のたびに選択欄の値から作り直す。
+  const roleSelection = opts.roleSelection;
+  const roleSelects: { role: PersonRole; select: HTMLSelectElement }[] = [];
   let usage: HTMLParagraphElement | null = null;
   const syncUsage = (): void => {
     if (!usage) return;
@@ -340,14 +364,20 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
     panel.append(profile.label);
   }
 
-  let addressSelect: HTMLSelectElement | null = null;
   if (opts.addresses.length > 1) {
     const address = renderSelect('住所', opts.addresses, opts.selectedAddressId, opts.onAddressChange, isLocked);
     lockedSelects.push(address.select);
     panel.append(address.label);
     addressSelect = address.select;
   }
+  }
 
+  // plan 描画: 行リスト・ライブリージョン・空表示・互換性表示の
+  // 組み立て。行本体の DOM 組み立ては renderRow が所有し、ここは触らない。
+  const { list, status, empty, coverage } = buildPlanRows();
+  function buildPlanRows(): {
+    list: HTMLUListElement; status: HTMLDivElement; empty: HTMLParagraphElement; coverage: HTMLParagraphElement;
+  } {
   const list = document.createElement('ul');
   list.setAttribute('aria-busy', 'false');
   const status = document.createElement('div');
@@ -361,6 +391,16 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
   const coverage = document.createElement('p');
   coverage.className = 'coverage';
   coverage.hidden = true;
+  return { list, status, empty, coverage };
+  }
+  // 同意配線: 適用・キャンセル・再分析・展開ボタンと報告チェックの
+  // 組み立て。適用直前検証の条件式やロック規律は syncButtons が所有し、
+  // ここは触らない。
+  const { apply, cancel, reanalyze, expand, feedback, feedbackBox } = buildConsentActions();
+  function buildConsentActions(): {
+    apply: HTMLButtonElement; cancel: HTMLButtonElement; reanalyze: HTMLButtonElement | null;
+    expand: HTMLButtonElement | null; feedback: HTMLLabelElement; feedbackBox: HTMLInputElement;
+  } {
   const apply = document.createElement('button');
   apply.className = 'primary';
   apply.type = 'button';
@@ -368,9 +408,6 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
   const cancel = document.createElement('button');
   cancel.type = 'button';
   cancel.textContent = 'キャンセル';
-  const onReanalyze = opts.onReanalyze;
-  const onFix = opts.onFix;
-  const onExpandAll = opts.onExpandAll;
   const reanalyze = onReanalyze
     ? Object.assign(document.createElement('button'), {
         type: 'button', className: 'reanalyze', textContent: 'AI で分析',
@@ -382,16 +419,6 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
         type: 'button', className: 'reanalyze', textContent: '前回と同じ欄を表示',
       })
     : null;
-  let hasOk = false;
-  let busy = false;
-  let reanalyzed = false;
-  let announcedBusy = false;
-  // The apply transaction lock. Same discipline as the reanalysis busy
-  // state: buttons lock, the live region announces once per transition,
-  // and the panel refuses to close until the transaction resolves — its
-  // undo entry is only reachable through this panel.
-  let applying = false;
-  let announcedApplying = false;
   const feedback = document.createElement('label');
   feedback.className = 'feedback';
   feedback.hidden = true;
@@ -401,6 +428,8 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
   feedbackText.textContent = '開発に報告する';
   feedback.title = '公開 issue が開きます。プロファイルの値は送りませんが、ページの見出し文言と URL の一部が含まれます';
   feedback.append(feedbackBox, feedbackText);
+  return { apply, cancel, reanalyze, expand, feedback, feedbackBox };
+  }
   const syncButtons = () => {
     if (reanalyze) {
       reanalyze.disabled = busy || applying;
@@ -442,11 +471,6 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
   const actions = document.createElement('div');
   actions.className = 'actions';
   if (expand) {
-    expand.addEventListener('click', () => {
-      // One-shot: the full list replaces the collapsed view.
-      expand.hidden = true;
-      onExpandAll?.();
-    });
     actions.append(expand);
   }
   actions.append(...(reanalyze ? [reanalyze, cancel, apply, feedback] : [cancel, apply]));
@@ -513,6 +537,19 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
     applying = v;
     syncButtons();
   };
+  // Listener wiring: expand / reanalyze / apply / cancel live in
+  // one section. Registration order across elements never mattered (separate
+  // targets); DOM assembly order above is untouched. Panel mutual exclusion
+  // (creation order) is untouched — this only registers listeners.
+  wireActions();
+  function wireActions(): void {
+  if (expand) {
+    expand.addEventListener('click', () => {
+      // One-shot: the full list replaces the collapsed view.
+      expand.hidden = true;
+      onExpandAll?.();
+    });
+  }
   if (onReanalyze) {
     reanalyze!.addEventListener('click', () => {
       // Guarded on the shared lock reader, not just busy: a programmatic
@@ -539,6 +576,7 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
   apply.addEventListener('click', () =>
     opts.onApply(feedbackBox.checked && !feedback.hidden, approvedCandidates()));
   cancel.addEventListener('click', () => opts.onCancel());
+  }
 
   setRows(opts.rows);
   // Host creation, Escape handling, and idempotent close live in the panel
