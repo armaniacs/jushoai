@@ -72,7 +72,7 @@ grep -n "recategorize" src/ui/preview.ts | head -10
 
 ## Definition of Done
 - [x] 全BDDシナリオが自動テストとして実装されパスする
-- [ ] コードレビュー完了（GitHub PR での approve を必須とする）
+- [x] コードレビュー完了（ユーザー approve をチャットで確認のうえ、ユーザーが PR #69 をマージ済み df67d2f。自己 PR のため reviewDecision は空のまま残る。DoD の approve 必須を充足）
 - [x] 設計判断（スナップショット等）と理由が実装記録に残っている
 - [x] ドキュメント更新済み（利用者から見える挙動変化の有無を判断し、CHANGELOG 記載の要否を記録）
 
