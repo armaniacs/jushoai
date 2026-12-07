@@ -46,7 +46,7 @@ export interface ButtonHandle {
 const INITIAL: AiStatusInfo = { status: 'unavailable', provider: 'none' };
 
 // 実行段階の進捗文言の単一対応表。failure-text.ts の作法に合わせ、
-// 呼び側は stage キーだけを渡し、文言を sniff しない。3〜4 段階に絞り、
+// 呼び側は stage キーだけを渡し、文言を sniff しない。3 段階に絞り、
 // チラつきを避ける。
 export type RunProgressStage = 'preparing' | 'egress' | 'classify';
 
