@@ -68,7 +68,7 @@ grep -n "addEventListener\|syncButtons\|selectLocked" src/ui/preview.ts | head -
 
 ## Definition of Done
 - [x] 全BDDシナリオが自動テストとして実装されパスする
-- [ ] コードレビュー完了（GitHub PR での approve を必須とする）
+- [x] コードレビュー完了（GitHub PR #67 で approve→マージ済み 573da3f。DoD の approve 必須を充足）
 - [x] ガード判定の基準（ロック状態の真実源の参照方法）を実装記録に残す
 - [x] ドキュメント更新済み（製品挙動に触れない防御のため CHANGELOG 不要の判断を記録）
 
