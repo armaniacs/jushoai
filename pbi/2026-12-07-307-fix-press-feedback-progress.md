@@ -78,13 +78,14 @@ grep -n "button.setStatus\|showError\|confirmEgress" src/content/start-run.ts
 ## Definition of Done
 - [x] 全BDDシナリオが自動テストとして実装されパスする
 - [x] `make check` 緑
-- [ ] コードレビュー完了
+- [x] コードレビュー完了（2026-12-07・事後レビュー。判定 Approved。指摘 Minor 1 件（start-run.ts:128 の段階順コメント）を本ブランチで修正。詳細は下のレビュー記録）
 - [x] リファクタリング完了（グリーン後）
-- [x] ドキュメント更新済み（CHANGELOG の Unreleased へ1行）
-- [ ] マージ後、マイナーバージョンを上げる（ユーザー決定。現行 0.2.5 → 0.3.0 の版付けは別途リリース手順に従う）
+- [x] ドキュメント更新済み（CHANGELOG の 0.3.0 節へ3段階化の1行。0.2.6 節の4段階表記は公開済み Release の履歴として残す）
+- [x] マージ後、マイナーバージョンを上げる（0.3.0 へ。版上げ差分は本ブランチの PR で着陸。タグ push はユーザー判断で除外〔2026-12-07〕のため、リリース実行はユーザー作業として残す）
 
 ## 実装者向け注記（履歴）
 - 既実装チェック済み（2026-12-07）: `grep -n "setBusy\|busy\|解析中\|処理中" src/ui/button.ts src/entrypoints/content.ts src/content/start-run.ts` — 本流の busy／進捗表示は未実装。busy 系は除外ダイアログの登録処理専用のみ
 - ユーザー判断の記録: A＋B を1件に束ねる（分割提案を却下）。C は backlog ではなく次バージョンの実装対象（PBI-308）とする
 - 実装記録（2026-12-07・fix/307-press-feedback-progress）: busy はメインボタン文言層、status/error はバッジ層に分離（transient 4秒復帰との混ざり防止）。`guardedRun` を `src/content/guarded-run.ts` に抽出して同期busy＋finally解除＋再押下pulseを単一所有化（`content.ts` は文言対応のみ残す）。段階は preparing（guardedRun）→ai-check→egress→classify（startRun）の4段階、文言は `RUN_STAGE_TEXT` 対応表に集約。除外切替の `stop()` では実行中ガードを消さず旧ハンドルで完走させる（押下は pulse、二重実行なし）。aria-live は付けない（読み上げはエラー時のみ polite を維持）
 - 知覚化の修正記録（2026-12-07・fix/307-busy-min-visible）: ウォーム状態では全 await が microtask で解決し、一度も描画されずに busy が消えることが判明（ペイントは macrotask を挟まないと起きない）。`setBusy('preparing')` 直後に1タスク譲歩して初回描画を保証し、`finally` で最低表示時間（`MIN_BUSY_VISIBLE_MS`=500ms）を満たしてから解除する。待つのは preview 表示後のラベル戻しだけであり、実行完了は遅らせない。ガード登録は譲歩より前（同期的）に行い、隙間の二重押下でも二重実行にならない
+- 事後レビュー記録（2026-12-07・pbi-delivery-loop Phase 4A の 307 残DoD片付け）: 対象 f9059e3・9796d59・e7b7f62・1313819。判定 Approved。確認点: (1) busy の設定は guardedRun の同期区間＋finally 解除で全経路カバー、showError（バッジ層）との混ざりなし。(2) 再押下は running ガード＋pulse で二重実行なし、除外切替 stop() でも旧ハンドル完走。(3) 文言は RUN_STAGE_TEXT 対応表に集約・textContent のみ・aria-live 不変で不変条件に適合。(4) CI 証拠: PR #65 の check（`make check` 相当）＋両ブラウザ E2E が現行 HEAD で緑。指摘 Minor 1 件: start-run.ts:128 の段階順コメント（準備中→分類→送信確認）が実コード順（preparing→egress→classify）と不一致 → 本ブランチで修正。v0.2.6 公開ノートに4段階表記が残る件は履歴として残し、0.3.0 節で3段階化を正とする
