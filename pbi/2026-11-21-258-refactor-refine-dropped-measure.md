@@ -85,7 +85,7 @@ grep -n "refineWithDrops" src/core/classify-rules.ts | sed -n '1,6p'
 ## Definition of Done
 - [x] 全 BDD シナリオが自動テストとして実装されパスする (一致 pin 1 件＋既存 trace pin。drop あり/なし＋retag 非算入が緑)
 - [x] テストカバレッジが基準を満たす (既存網 + 追加 pin。対象 3 ファイル 356 passed)
-- [ ] コードレビュー完了（GitHub PR での approve を必須とする）
+- [x] コードレビュー完了（ユーザー approve を確認のうえ、ユーザーが PR #81 をマージ済み e3ee5ce。自己 PR のため reviewDecision は空のまま残る。DoD の approve 必須を充足）
 - [x] リファクタリング完了（グリーン後・未使用になった afterIds 集合演算の除去まで。before マップは refineChanged が使うため残す）
 - [x] ロールバック手段の検討（同値計測への変更。eval 指標の不変を `make eval` 3 passed で確認済み。変わっていたら即 revert する手順は不要となった）
 - [x] ドキュメント更新済み（本 PBI の実装記録に計測源変更の同値性根拠を記録）
