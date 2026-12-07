@@ -39,8 +39,12 @@ const DEPT_OFFICE = /(?:(?<!会社名・)(?<!法人名・)(?<!団体名・)(?<!�
 // re-describing it, so the next vocabulary addition keeps every guard in sync
 // instead of leaving one behind.
 const COMPANY_WORD = /会社|法人|企業|団体|店舗|事業所|営業所|社/;
+// Bare 部署名 word (standalone signal). Distinct from DEPT_OFFICE (the
+// narrowed pattern with joint lookbehinds): presence alone is asked here,
+// the joint decision stays with the caller.
+const DEPT_NAME = /部署名/;
 const hasCompoundDeptJoint = (own: string): boolean =>
-  /部署名/.test(own) && COMPANY_WORD.test(own);
+  DEPT_NAME.test(own) && COMPANY_WORD.test(own);
 // Single owner of the kana-note/birth-context exclusion shared by the
 // office gate predicates below.
 const KANA_NOTE = /カナ|フリガナ|かな|kana/i;
@@ -62,7 +66,7 @@ const deptOfficeEligible = (own: string): boolean =>
 // the school department). Bare 部署 keeps the school reading, so the guard
 // is 部署名-only and the other name=department fixtures stay unchanged.
 export const hasOwnDeptName = (own: string): boolean =>
-  officeEligible(own) && /部署名/.test(own);
+  officeEligible(own) && DEPT_NAME.test(own);
 // Standalone 役職/役職名 reads as the job title (MS Forms 4.役職名
 // shape). A joint with a company or department word (部署名・役職名,
 // 部署・役職, 会社名・役職名) never reads as the title: the department entry
@@ -71,11 +75,15 @@ export const hasOwnDeptName = (own: string): boolean =>
 // the office entries. The title has no legend entry on purpose: the only
 // legend-only 役職 shape (tokyu-tenant job) stays unknown.
 const JOB_OFFICE = /役職/;
+// Bare 部署 word for the job-title joint guard. Distinct from DEPT_OFFICE
+// (the narrowed standalone-or-部署 pattern with joint lookbehinds): here
+// only presence matters, the joint decision stays with this guard.
+const DEPT_WORD = /部署/;
 // The company-word half reads COMPANY_WORD itself (single vocabulary
 // owner), so the next company-word addition keeps this job-title
 // joint guard in sync; 部署 is the department-word half kept alongside it.
 const hasCompoundJobJoint = (own: string): boolean =>
-  /役職/.test(own) && (COMPANY_WORD.test(own) || /部署/.test(own));
+  JOB_OFFICE.test(own) && (COMPANY_WORD.test(own) || DEPT_WORD.test(own));
 export const jobOfficeEligible = (own: string): boolean =>
   !officeContextExcluded(own) && JOB_OFFICE.test(own) && !hasCompoundJobJoint(own);
 // The legend-side gate. The old legend gate (officeEligible) required an

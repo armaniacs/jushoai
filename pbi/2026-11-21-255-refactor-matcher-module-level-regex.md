@@ -82,9 +82,13 @@ grep -n "test(\|match(" src/core/classify-vocab-*.ts | sed -n '1,30p'
 - 契約コメント (module-level ...) が過剰宣言になっていないかも確認 (実際に per-field allocation がない箇所のコメントはそのままでよい)
 
 ## Definition of Done
-- [ ] BDD シナリオの検証手順 (監査 0 件 or 全定数化) がパスする
-- [ ] テストカバレッジが基準を満たす (既存 pin 維持)
+- [x] BDD シナリオの検証手順 (監査 0 件 or 全定数化) がパスする（下の監査一覧どおり7箇所を定数化し、matcher 本体の inline リテラルは 0 件。name/address/school は当初から定数化済み）
+- [x] テストカバレッジが基準を満たす (既存 pin 維持。tests/core 1040 passed 無変更)
 - [ ] コードレビュー完了（GitHub PR での approve を必須とする）
-- [ ] リファクタリング完了（定数化した場合は旧 inline 箇所の除去まで）
-- [ ] ロールバック手段の検討（挙動不変。revert で完結）
-- [ ] ドキュメント更新済み（監査結果を本 PBI の実装記録に残す）
+- [x] リファクタリング完了（旧 inline 箇所の除去まで。正規表現本体は1文字も変えず宣言位置のみ移動）
+- [x] ロールバック手段の検討（挙動不変。revert で完結）
+- [x] ドキュメント更新済み（監査結果を本 PBI の実装記録に残す）
+
+## 実装記録
+- 監査結果（2026-12-08・6ファイル全走査）: office 3箇所（hasCompoundDeptJoint・hasOwnDeptName の /部署名/ ×2、hasCompoundJobJoint の /役職/・/部署/）→ DEPT_NAME・JOB_OFFICE（既存）・DEPT_WORD に寄せた。/役職/ は既存 JOB_OFFICE 定数へ一本化（重複定義を作らない）。birth 4箇所（年月日の語信号 ×3、era exact ×2）→ BIRTH_MONTH/DAY/YEAR_WORD・ERA_EXACT（ERA_NAME とは別物。緩い共起信号と厳密一致を混ぜない）。misc 1箇所（hasDecadeOptions の /代/）→ DECADE_READING。name/address/school は matcher 本体に inline なし（定数参照のみ）で対応不要
+- 挙動不変の証拠: tests/core 1040 passed（変更前後で同一）＋ `make eval` 3 passed ＋ `make check` 緑（3621 passed＋expected fail 1）。正規表現本体の書き換えなし（宣言位置のみ移動・落とし穴どおり）

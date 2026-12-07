@@ -14,6 +14,14 @@ const ERA_CTX = /元号|年号|和暦|era|wareki|gengou/;
 // 元号/年号/和暦 alone are era evidence, but romaji hits (generation, operate) and
 // place names sharing era kanji (昭和区) need the ERA_CTX gate above.
 const ERA_NAME = /元号|年号|和暦|令和|平成|昭和|大正|明治/;
+// Month/day/year word signals hoisted out of the matcher bodies: declared
+// once so the per-field matchers share them. Bodies below are unchanged.
+// Anchored exact era-name match (standalone label). Distinct from ERA_NAME
+// (the loose co-occurrence signal used with ERA_CTX).
+const BIRTH_MONTH_WORD = /bday-month|(^|[^a-z])month|(^|[^\d年月日])月/;
+const BIRTH_DAY_WORD = /bday-day|(^|[^a-z])day|(^|[^\d年月日])日/;
+const BIRTH_YEAR_WORD = /bday-year|(^|[^a-z])year|(^|[^\d年月日])年/;
+const ERA_EXACT = /^(令和|平成|昭和|大正|明治)$/;
 
 // Entry order inside this array is match priority; the DISPATCH
 // composition in classify-rules.ts owns the overall order.
@@ -36,7 +44,7 @@ export const birthEntries: readonly MatcherEntry[] = [
     name: 'birth-month',
     match: (ctx) =>
       (BIRTH_CTX.test(ctx.ownText) || BIRTH_CTX.test(ctx.legendText)) &&
-      (/bday-month|(^|[^a-z])month|(^|[^\d年月日])月/.test(ctx.ownText) ||
+      (BIRTH_MONTH_WORD.test(ctx.ownText) ||
         hasOnly(optionText(ctx), '月', ['年', '日']))
         ? matchAs('birthMonth', 0.7)
         : null,
@@ -45,7 +53,7 @@ export const birthEntries: readonly MatcherEntry[] = [
     name: 'birth-day',
     match: (ctx) =>
       (BIRTH_CTX.test(ctx.ownText) || BIRTH_CTX.test(ctx.legendText)) &&
-      (/bday-day|(^|[^a-z])day|(^|[^\d年月日])日/.test(ctx.ownText) ||
+      (BIRTH_DAY_WORD.test(ctx.ownText) ||
         hasOnly(optionText(ctx), '日', ['年', '月']))
         ? matchAs('birthDay', 0.7)
         : null,
@@ -54,7 +62,7 @@ export const birthEntries: readonly MatcherEntry[] = [
     name: 'birth-year',
     match: (ctx) =>
       (BIRTH_CTX.test(ctx.ownText) || BIRTH_CTX.test(ctx.legendText)) &&
-      (/bday-year|(^|[^a-z])year|(^|[^\d年月日])年/.test(ctx.ownText) ||
+      (BIRTH_YEAR_WORD.test(ctx.ownText) ||
         hasOnly(optionText(ctx), '年', ['月', '日']))
         ? matchAs('birthYear', 0.7)
         : null,
@@ -65,8 +73,8 @@ export const birthEntries: readonly MatcherEntry[] = [
     match: (ctx) => {
       const eraByContext = ERA_CTX.test(`${ctx.ownText} ${ctx.legendText}`) && ERA_NAME.test(ctx.ownText);
       const eraExact =
-        /^(令和|平成|昭和|大正|明治)$/.test(ctx.m.label.trim()) ||
-        /^(令和|平成|昭和|大正|明治)$/.test(stripExample(ctx.m.placeholder).trim());
+        ERA_EXACT.test(ctx.m.label.trim()) ||
+        ERA_EXACT.test(stripExample(ctx.m.placeholder).trim());
       return eraByContext || eraExact ? matchAs('birthEra', 0.7) : null;
     },
   },

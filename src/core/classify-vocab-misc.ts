@@ -7,7 +7,10 @@ const GENDER = /性別|せいべつ|ジェンダー|gender|(^|[^a-z])sex([^a-z]|
 // A numeric age text box (年齢を数字で入力) must not qualify: only selects
 // and radio groups whose options carry decade (代) readings are decade fields.
 const AGE = /年齢|年代|ねんだい|年齢層|age/;
-const hasDecadeOptions = (o: SelectOption[]) => o.some((s) => /代/.test(s.text));
+// Decade-reading option marker (代). The options array differs per field,
+// so only the pattern is shared, not any per-field result.
+const DECADE_READING = /代/;
+const hasDecadeOptions = (o: SelectOption[]) => o.some((s) => DECADE_READING.test(s.text));
 
 // Website field vocabulary (School Website etc.). A field that wants a
 // URL reads apart from the school-name field, and no-fill is safer than
