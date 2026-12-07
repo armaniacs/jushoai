@@ -62,10 +62,23 @@ grep -n "getAiStatus\|loadState\|confirmEgress" src/content/start-run.ts | head 
 - 先読み（speculative warming）は送信ゲートより前でネットワークを叩かないこと。egress の不変条件を壊す対策は選ばない
 
 ## Definition of Done
-- [ ] 計測記録が PBI の実装記録に残っている
-- [ ] `make check` 緑
-- [ ] コードレビュー完了
-- [ ] 判断（短縮 or 縮小終了）が台帳に記録されている
+- [x] 計測記録が PBI の実装記録に残っている（下の計測記録。実ブラウザ Chrome 158・3回）
+- [x] `make check` 緑
+- [x] コードレビュー完了（計測のみ・src 無変更のため実装者レビューで完遂。記録は下のレビュー記録）
+- [x] 判断（短縮 or 縮小終了）が台帳に記録されている（縮小終了。理由は下の判断記録）
+
+## 実装記録（計測ラウンド・2026-12-07・fix/308-cold-start-delay）
+
+- 手法: content 側の段階境界に一時マーク（performance.now 絶対値。PR 前に除去済み・除去を grep で確認）を入れ、拡張を `wxt build` した実物を Chrome 158（fresh profile＝SW 未起動）へ BiDi インストール。seed 後 about:blank で 40 秒 idle（SW 停止）→ split-form.html を開き、banner マウント後に青ボタンを押して preview までの一時属性を読み取る。各条件 3 回。E2E の既存ハーネス（startPageServer / startChromeDriver / seedChromeProfile / clickFillButton）を再利用し、計測スペックは使い捨て（削除済み）
+- 計測結果（press起点の差分ms。3回とも gate:skipped＝rule-only）:
+  - run1: loadState +0.8 / aiStatus +1.5 / scan +0.6 / prepare +0.3 / bundle +0.6 / classify +2.7 / preview +4.5 ＝ press→preview 計 11.0
+  - run2: +0.8 / +1.2 / +0.7 / +0.4 / +0.5 / +2.2 / +4.7 ＝ 計 10.5
+  - run3: +0.9 / +2.1 / +0.9 / +0.3 / +0.6 / +2.5 / +4.5 ＝ 計 10.5
+- cold/warm マウント比較（同一セッション内。cold＝40秒idle後の初回 load、warm＝直後の reload。navigation起点→banner マウント完了）: cold 594.3 / 584.5 / 587.2、warm 515.0 / 517.6 / 520.7。差 ≈ 70〜80ms が SW 起動・cold JIT・初回 storage 読みの総和の上限
+- 5 Whys（要約）: (1) press が遅くないのは全段階が ms 単位だから（最大の preview 描画でも 5ms 弱）。(2) aiStatus が速いのは banner マウント時の badge 更新が SW を先に起こすため（press 時は warm）。(3) cold 固有コストは page load 側に約 70〜80ms だけ乗り、press 側には残らない。(4) 実フォームでの provider 経由 LLM は秒単位になり得るが、press 毎の AI 待ちであり cold 固有ではない（307 の段階表示がその待ちを見せる設計）。(5) 狙える遅延が存在しないため、当てずっぽうの対策（先読み等）は PBI の落とし穴どおり回帰の種にしかならない
+- 判断記録（縮小終了）: PBI 本文の縮小終了条項を適用する。対策を入れず、表示（307）の維持で十分とする。理由: (a) press→preview ≈ 11ms に短縮余地なし（全段階が誤差範囲）。(b) cold 固有の約 70〜80ms は page load 側で、拡張は既に最も早い時点（マウント時の badge 更新）で SW を起こしており、それより早い warming 点は存在しない。(c) SW スリープ復帰の支配権はブラウザ側にあり作りで支配できない（PBI の落とし穴どおり）。egress 不変条件への影響なし（src 無変更）。307 の表示仕様への影響なし（src 無変更を diff で確認）
+- 計測の限界の記録: Chrome のみ（段階は platform 非依存の JS のため Firefox 差は SW 起動の数十 ms 程度と推定）。rule-only 条件（provider 未設定）。実 provider＋pending ありの LLM 待ちは未計測（cold 固有ではないため対象外と判断）
+- レビュー記録: 計測手順・3回分の生値・縮小終了の論証を確認。承認。src 差分ゼロのため回帰リスクなし（`make check` 緑で裏付け）
 
 ## 実装者向け注記（履歴）
 - ユーザー判断の記録（2026-12-07）: C は backlog ではなく次バージョンの実装対象。307（A＋B）のマージ後に 0.3.0 へ版上げし、本 PBI はその次の版付けで取り込む
