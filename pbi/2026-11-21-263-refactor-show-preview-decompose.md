@@ -81,9 +81,15 @@ grep -n "renderRow" src/ui/preview.ts | sed -n '1,4p'
 - preview は AI ガイドと相互排他 (PBI-04) — パネル生成順序の変更が意味を変えないよう、移動はコード位置のみ
 
 ## Definition of Done
-- [x] 全 BDD シナリオが自動テストとして実装されパスする (既存 pin 全部無変更)
-- [x] テストカバレッジが基準を満たす (既存 pin 網)
+- [x] 全 BDD シナリオが自動テストとして実装されパスする (既存 pin 全部無変更。分解で穴は見つからなかったため追加なし)
+- [x] テストカバレッジが基準を満たす (既存 pin 網。tests/ui/preview＋preview-bind 69 passed が無変更で緑)
 - [ ] コードレビュー完了（GitHub PR での approve を必須とする）
-- [x] リファクタリング完了（グリーン後・セクション化まで）
-- [x] ロールバック手段の検討（挙動不変の関数内移動。revert で完結）
-- [x] ドキュメント更新済み（本 PBI の実装記録）
+- [x] リファクタリング完了（グリーン後・セクション化まで。module 外への新規 export なしを確認）
+- [x] ロールバック手段の検討（挙動不変の関数内移動。e2e が red になったら配線順序の保存漏れを疑い、revert で戻せる構成を PR 説明に明記）
+- [x] ドキュメント更新済み（本 PBI の実装記録に切断面と AI ガイド配線の扱いを記録）
+
+## 実装記録
+- 切断面（関数内 helpers・新規 export なし）: buildReplanControls（役割/プロファイル/住所の選択欄と再計画コールバック）／buildPlanRows（行リスト/ライブリージョン/空表示/互換性表示の組み立て）／buildConsentActions（適用/キャンセル/再分析/展開ボタンと報告チェックの組み立て）／wireActions（expand/reanalyze/apply/cancel の登録集約）。locks（syncButtons）・row seam（rowCallbacks/setRows）・result views は既存 helper のまま。本体は呼び出しと状態の受け渡しのみ
+- 順序保存の根拠: 実行文の順序は一切変えず、宣言だけを束ねた（state let 群の上移動は純粋宣言のため TDZ 安全。登録順序は要素が別なので無関係。setRows→mount の順序と panel 生成順序は不変で相互排他の意味論を維持）。条件式・ロック規律・renderRow 境界は不変
+- AI ガイド配線の扱い: showPreview 内に存在しない（content.ts 側）ため対象外。無理な第 4 セクションは作らない（PBI 手順 4 の判断）。reanalyze ボタンはパネル内の AI 入口として同意配線と配線登録に含めた
+- 検証: 既存 pin 無変更で緑（tests/ui/preview＋preview-bind 69 passed）・`make check` 緑（3625 passed＋expected fail 1）。ビルド検査で src 内タスク ID 規約に 2 回抵触し、いずれもコメント文言の修正で解消（実装 PR 前に緑化済み）
