@@ -39,6 +39,17 @@
 
 - `showError` 経路は変更しない。失敗時は busy 解除→ `showError` の順で、4秒復帰の挙動は現状維持。
 
+## 実装記録（as-built・v0.2.6 で実装済み）
+
+- `ButtonHandle.setBusy(stage: RunProgressStage)` の段階駆動 API で実装（boolean 案から変更）。段階表は `RUN_STAGE_TEXT`（`src/ui/button.ts`）に集約し、呼び側はキーのみ渡す。
+- 段階は4つ：`preparing`「準備中…」／`ai-check`「AI確認中…」／`classify`「分類中…」／`egress`「送信確認待ち…」。
+- 高速完了時も知覚できるよう最小表示時間を確保（PR #63）。
+- busy 層と `lastInfo` の分離、文言変更時の `reposition()`、全経路での解除は設計どおり。
+
+### 残論点
+
+- 「AI確認中…」の文言は、設計レビューで合意した「AIへの言及を避ける」方針と矛盾する（当該確認は通信を伴わないローカル計算）。「準備中…」への統合または「設定確認中…」等への言い換えを検討すること。PBI-307 の受け入れ時に判断する。
+
 ## テスト方針
 
 - 単体（多数）: busy の表示・解除・復帰（`lastInfo` 非汚染）、再押下パルス、`onPhase` 呼び順。
