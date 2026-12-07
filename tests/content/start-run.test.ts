@@ -514,8 +514,8 @@ describe('startRun: 実行段階の進捗表示', () => {
       confirmEgress: async () => ({ mode: 'ai', send: new Set(['b']) }),
     }));
     expect(run).not.toBeNull();
-    // preparing は guardedRun 側の所有: startRun は AI確認から分類までを更新する。
-    expect(stages).toEqual(['ai-check', 'egress', 'classify']);
+    // preparing は guardedRun 側の所有: startRun は分類以降の段階だけを更新する。
+    expect(stages).toEqual(['egress', 'classify']);
   });
 
   it('readiness 打ち切りでは段階を更新しない', async () => {
