@@ -1,5 +1,15 @@
 # PBI 台帳インデックス
 
+## 進行中からアーカイブ済み（2026-12-07・pbi-delivery-loop Phase 2 監査で未記録の完了7件を検出。実装済み・レビュー漏れのため事後レビュー＋単一クリーンアップ PR で完遂）
+
+- `archived/2026-11-22-266-chore-adachi-min-fixture.md`（順位 1。RICE 600。実装 7ae98ea＋fixture 追記3件。samples 登録・eval pin・addurl clean・`make eval` 3 passed を再実測し事後レビュー Approved。実ブラウザ手確認はユーザー作業）
+- `archived/2026-11-22-267-fix-sei-mei-boundary.md`（順位 2。RICE 320。境界テスト14 passed＋カナ帰属 pin 緑。事後レビュー Approved）
+- `archived/2026-11-22-268-feat-birth-tri-select.md`（順位 3。RICE 280。判定根拠がコードに残り corpus pin＋rules pin 緑。事後レビュー Approved）
+- `archived/2026-11-22-271-feat-juku-field.md`（順位 6。RICE 20。塾語彙＋隠し欄扱いがコード・corpus に残り eval pin＋samples 緑。事後レビュー Approved。combo 実ブラウザ手確認はユーザー作業）
+- `archived/2026-11-21-254-chore-office-boundary-comment-single.md`（順位 9。RICE 25。委譲2行への縮約をコード確認。事後レビュー Approved）
+- `archived/2026-11-21-257-chore-ownlegend-gate-explicit.md`（順位 12。RICE 18。契約コメント＋gate pin 3 passed・`make eval` 3 passed。事後レビュー Approved。CONTEXT.md 追記は後の最小化で整理済み）
+- `archived/2026-11-21-264-backlog-bad-response-named-constant.md`（順位 6。RICE 9。fold 定義点のみ定数化・挙動不変を 369 passed＋eval で確認。事後レビュー Approved）
+
 ## 進行中からアーカイブ済み（2026-12-07・ボタン無反応の報告対応。A＋B を1件に束ね。ユーザー決定。両件とも pbi-delivery-loop で完遂）
 
 - `archived/2026-12-07-307-fix-press-feedback-progress.md`（順位 1。RICE 12。押下直後の即時busy表示＋実行中再押下の可視応答＋段階プログレス。実装は PR #62/#63/#64 でマージ済み。残DoD は pbi-delivery-loop で片付け: 事後レビュー Approved（Minor 1 件修正）＋0.3.0 版上げ PR #66 マージ（タグ push とリリース実行はユーザー作業として残す））
@@ -103,20 +113,14 @@
 
 ## 進行中（2026-11-22・足立と人物分離の6件。ラウンド台帳に順位とRICEと依存を記録。1.0 後。2026-11-24 ユーザー決定）
 
-- `2026-11-22-00-backlog-adachi-person-round.md`（ラウンド台帳。足立対応と児童と保護者の人物分離の6件を個別PBI化。依存は採点より優先し266を先頭にした）
-- `2026-11-22-266-chore-adachi-min-fixture.md`（順位 1。RICE 600。足立の最小fixture）
-- `2026-11-22-267-fix-sei-mei-boundary.md`（順位 2。RICE 320。氏名id境界）
-- `2026-11-22-268-feat-birth-tri-select.md`（順位 3。RICE 280。生年月日3欄）
-- `2026-11-22-271-feat-juku-field.md`（順位 6。RICE 20。塾対応）
+- `2026-11-22-00-backlog-adachi-person-round.md`（ラウンド台帳。足立対応と児童と保護者の人物分離の6件を個別PBI化。依存は採点より優先し266を先頭にした。266/267/268/271 は2026-12-07の監査で完遂・アーカイブ済み）
 
 ## 進行中（2026-11-21・checking-team + アーキテクチャ発見の PBI 化。ラウンド台帳にインベントリ・RICE・受容判断を記録。1.0 後。2026-11-24 ユーザー決定）
 
 - `2026-11-21-00-backlog-checking-arch-round.md`（ラウンド台帳。checking-team 2026-11-21 (95/100・Medium 5 件は同ラウンドで修正済み) とアーキテクチャレビュー 2026-11-20 の発見 13 件を個別 PBI 化 (246-258)。受容判断 2 件は台帳のみに記録）
 - `2026-11-21-253-refactor-dismiss-flow-extract.md`（順位 8。RICE 35。除外クイック登録配線の dismiss-flow 抽出。アーキ候補 3）
-- `2026-11-21-254-chore-office-boundary-comment-single.md`（順位 9。RICE 25。緩和境界 WHY コメントの office 単一所有化）
 - `2026-11-21-255-refactor-matcher-module-level-regex.md`（順位 10。RICE 22。matcher 本体 inline 正規表現の module-level 化監査）
 - `2026-11-21-256-refactor-address-category-parse.md`（順位 11。RICE 20。address カテゴリ構築の型保護）
-- `2026-11-21-257-chore-ownlegend-gate-explicit.md`（順位 12。RICE 18。ownLegend の legend 側ゲート既定値の明示化）
 - `2026-11-21-258-refactor-refine-dropped-measure.md`（順位 13。RICE 15。refineDropped 計測源を dropped 数に寄せる）
 
 ## 進行中（2026-11-21・DRY/KISS 調査ラウンド。ラウンド台帳にインベントリ・受容判断を記録。1.0 後。2026-11-24 ユーザー決定）
@@ -124,7 +128,6 @@
 - `2026-11-21-01-backlog-drykiss-round.md`（ラウンド台帳。コード全体の DRY/KISS 調査 (2026-11-21) の発見 6 件を個別 PBI 化。K3 (mountButton) は既存候補棚継続、K4 (classifyField) は受容判断、K5 (buildPlan) は条件未到来として台帳に記録）
 - `2026-11-21-262-refactor-dismiss-dialog-decompose.md`（順位 4。RICE 14・着手条件発火型。showDismissDialog の 4 責務分解 ― 253 発火時に同時着手）
 - `2026-11-21-263-refactor-show-preview-decompose.md`（順位 5。RICE 14。showPreview の配線分解）
-- `2026-11-21-264-backlog-bad-response-named-constant.md`（順位 6。RICE 9。'bad-response' の fold 先既定を名前付き定数化）
 
 ## 進行中からアーカイブ済み（2026-11-22・PBI-265 dark確認のe2e自動化を実装・アーカイブ）
 
