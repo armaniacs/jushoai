@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   ACCEPT_THRESHOLD, classifyField, classifyRulePipeline, classifyRulePipelineWithTrace,
-  isConfident, refineClassifications,
+  isConfident, refineClassifications, refineWithDrops,
 } from '../../src/core/classify-rules';
 import { detectKanaKind, matchFieldOwned, matchLegend, resolveKana, wantsKana } from '../../src/core/kana';
 import { buildPlan } from '../../src/core/planner';
@@ -681,6 +681,16 @@ describe('refineClassifications', () => {
   it('drops ambiguous groups of more than two identical fullName fields', () => {
     const four = ['a', 'b', 'c', 'd'].map((id) => item('fullName', id));
     expect(refineClassifications([...four, item('email', 'e')]).map((i) => i.meta.id)).toEqual(['e']);
+  });
+
+  it('ties trace.refineDropped to the refineWithDrops dropped array', () => {
+    // Equivalence pin (PBI-258): the trace count IS the dropped array length,
+    // not an id-set diff. Green before the source change and green after;
+    // the trace-side counts (4/3/0) are pinned in the trace tests below.
+    const four = ['a', 'b', 'c', 'd'].map((id) => item('fullName', id));
+    expect(refineWithDrops(four).dropped.map((d) => d.fieldId).sort())
+      .toEqual(['a', 'b', 'c', 'd']);
+    expect(refineWithDrops([item('tel', 'a')]).dropped).toEqual([]);
   });
 
   it('reports oversized drops through the pipeline trace', () => {

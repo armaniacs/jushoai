@@ -376,7 +376,7 @@ function narrowAddress(items: Item[]): Item[] {
   return out;
 }
 
-function refineWithDrops(items: Item[]): { items: Item[]; dropped: SplitDrop[] } {
+export function refineWithDrops(items: Item[]): { items: Item[]; dropped: SplitDrop[] } {
   const out = items.map((i) => ({ ...i, cls: { ...i.cls } }));
   // outはmapで作ったdenseな実体配列であり、indices()産の添字は常に有効。
   // 個別の!ではなくこのat()に集約してundefinedを一箇所で narrowing する。
@@ -495,8 +495,9 @@ export interface RulePipelineTrace {
   initialUnconfident: FieldMeta[];
   // Fields whose category changed during the sibling refine step.
   refineChanged: number;
-  // Fields that disappeared during refine (currently the only disappearance
-  // path is oversized-group drops).
+  // Fields the refine step dropped (oversized-group drops — currently the
+  // only disappearance path). Counted from the refine's own dropped array,
+  // so a future disappearance path cannot widen this number silently.
   refineDropped: number;
 }
 
@@ -522,15 +523,17 @@ export function classifyRulePipelineWithTrace(
   const initialUnconfident = started.filter((r) => !isConfident(r.cls)).map((r) => r.meta);
   const resolved = resolveKana(started);
   const withRoles = resolved.map(withPersonRole);
-  const refined = refineClassifications(withRoles);
+  const { items: refined, dropped: refineDrops } = refineWithDrops(withRoles);
   const before = new Map(resolved.map((i) => [i.meta.id, i.cls.category]));
-  const afterIds = new Set(refined.map((i) => i.meta.id));
   const items = opts.englishPage === true ? applyEnglishPage(refined) : refined;
   return {
     items,
     initialUnconfident,
     refineChanged: refined.filter((i) => before.get(i.meta.id) !== i.cls.category).length,
-    refineDropped: resolved.filter((i) => !afterIds.has(i.meta.id)).length,
+    // The trace counts the refine's own drops (dropped.length), not an
+    // id-set diff against the refined items: future disappearance paths
+    // stay out of this number by construction.
+    refineDropped: refineDrops.length,
   };
 }
 
