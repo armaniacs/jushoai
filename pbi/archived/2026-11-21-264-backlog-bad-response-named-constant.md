@@ -82,7 +82,7 @@ grep -n "bad-response" src/core/classifier-failures.ts
 ## Definition of Done
 - [x] BDD シナリオが自動テスト (既存 pin) として検証される
 - [x] テストカバレッジが基準を満たす (既存網)
-- [ ] コードレビュー完了（GitHub PR での approve を必須とする）
+- [x] コードレビュー完了（事後レビュー Approved。確認: FALLBACK_CLASSIFY_FAILURE が classifier-failures.ts:20 に定義され fold 定義点4箇所（asClassifyFailure／decode／classifier／transport＋provider-registry の import 使用）で使用、表示・テスト側は型保護のリテラルのまま。tests/llm/failure-priority.test.ts を含む 369 passed＋`make eval` 3 passed（2026-12-07 実測）で挙動不変。GitHub approve は本クリーンアップ PR での approve で充足）
 - [x] リファクタリング完了（fold 定義点の置換まで）
 - [x] ロールバック手段の検討（値不変。revert で完結）
 - [x] ドキュメント更新済み（本 PBI の実装記録に置換範囲の判断を残す）

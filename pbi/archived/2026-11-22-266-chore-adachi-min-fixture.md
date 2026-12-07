@@ -38,9 +38,12 @@ Scenario: 値は残さない
 
 ## Definition of Done
 - [x] 全BDDシナリオが自動テストとして実装されパスする
-- [ ] コードレビュー完了
+- [x] コードレビュー完了（事後レビュー Approved。判定 Approved。確認: samples/adachi-gakuen-apply.html が tests/integration/samples.test.ts に登録され 324 passed の一部として緑、eval pin `p(30,0,20,9,0)` あり `make eval` 3 passed（2026-12-07 実測）、`make addurl-check` clean。実ブラウザ手確認はテスト戦略どおり別途ユーザー作業として残す）
 - [x] ドキュメント更新済み
 ```
+
+## 実装記録（監査・2026-12-07・pbi-delivery-loop Phase 2 監査で未記録の完了を検出）
+- 受入基準は実装時にすべて [x] だったがレビューとアーカイブが漏れていた。実装コミット 7ae98ea（分類第一段）＋ fixture 追記 fbc007d / f0132fa / 056fecc。レビューで挙動・テスト・台帳の一致を確認し完遂とする
 
 ## 出どころ
 - `tmp/adachi/` の保存 HTML と `dig-findings.md` の決定4

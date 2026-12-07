@@ -37,7 +37,7 @@ Scenario: 隠し欄に直書きしない
 
 ## Definition of Done
 - [x] 全BDDシナリオが自動テストとして実装されパスする
-- [ ] コードレビュー完了
+- [x] コードレビュー完了（事後レビュー Approved。確認: 塾語彙と隠し欄扱い（textCombo は confident unknown に停泊・送信値は隠し select）が classify-vocab-school.ts と corpus 注記に残り、morijuku／yotsuya-nyujuku の eval pin＋samples 324 passed が緑。実ブラウザでの combo 手確認はテスト戦略どおり別途ユーザー作業として残す）
 - [x] ドキュメント更新済み
 ```
 

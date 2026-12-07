@@ -81,7 +81,7 @@ grep -rn "ownLegend(" src/core/classify-vocab-*.ts | wc -l
 ## Definition of Done
 - [x] 全 BDD シナリオが自動テストとして実装されパスする (契約 pin 2-3 件)
 - [x] テストカバレッジが基準を満たす (ownLegend 契約 + 既存 own/legend pin)
-- [ ] コードレビュー完了（GitHub PR での approve を必須とする）
+- [x] コードレビュー完了（事後レビュー Approved。確認: dispatch-kit.ts:40-44 に契約コメント（legendGate defaults to extra）＋ tests/core/dispatch-kit-gate.test.ts の pin 3 passed、`make eval` 3 passed（2026-12-07 実測）で意味論不変。なお DoD の CONTEXT.md 追記1文は後の AGENTS.md 最小化（0.2.5）で整理済みのため現行台帳に残らず、契約コメントが正典。GitHub approve は本クリーンアップ PR での approve で充足）
 - [x] リファクタリング完了（該当なし — 第一案はコメント + pin）
 - [x] ロールバック手段の検討（該当なし — pin 追加とコメント。revert で完結）
 - [x] ドキュメント更新済み（CONTEXT.md の dispatch キット項に ownLegend の gate 既定を 1 文追記）

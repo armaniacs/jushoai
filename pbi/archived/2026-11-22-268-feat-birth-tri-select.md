@@ -38,7 +38,7 @@ Scenario: 単独の誕生日と混ざらない
 
 ## Definition of Done
 - [x] 全BDDシナリオが自動テストとして実装されパスする
-- [ ] コードレビュー完了
+- [x] コードレビュー完了（事後レビュー Approved。確認: 判定根拠（option 文言 `hasOnly(optionText)`／並び順）が classify-vocab-birth.ts のコードに残り、corpus の j_idt253 注記＋tests/core/classify-rules.test.ts の pin（369 passed の一部）が緑。既存年月日形の回帰なし）
 - [x] ドキュメント更新済み
 ```
 
