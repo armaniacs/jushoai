@@ -82,7 +82,7 @@ grep -n "address" src/core/types.ts | sed -n '1,6p'
 ## Definition of Done
 - [x] 全 BDD シナリオが自動テストとして実装されパスする (型レベルは typecheck の satisfies、runtime は単体 3 件)
 - [x] テストカバレッジが基準を満たす (構築関数単体 + 既存 address pin。tests/core 338 件の対象ファイル群が緑)
-- [ ] コードレビュー完了（GitHub PR での approve を必須とする）
+- [x] コードレビュー完了（ユーザー approve を確認のうえ、ユーザーが PR #79 をマージ済み 83d6d04。自己 PR のため reviewDecision は空のまま残る。DoD の approve 必須を充足）
 - [x] リファクタリング完了（グリーン後・cast 除去の確認まで。`as Category` はコメント文言のみ残存）
 - [x] ロールバック手段の検討（挙動不変。revert で完結）
 - [x] ドキュメント更新済み（本 PBI の実装記録に対応表を記録）
