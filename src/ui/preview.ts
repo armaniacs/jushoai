@@ -3,6 +3,7 @@ import type { Address, PersonRole, Profile } from '../core/types';
 import { fillResultLabel, type FillSummary } from '../dom/fill-plan';
 import { isMeasurable } from '../dom/geometry';
 import { OVERLAY_CSS } from './overlay';
+import { undoChipResultText } from './undo-chip';
 import { mountPanel, type PanelHandle } from './panel';
 
 // one opt-in candidate on a row (abbreviation, zip/kana dictionary assist). Rendered as an opt-in checkbox (unchecked =
@@ -639,17 +640,17 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
   };
   // post-undo confirmation — the restored/skipped counts and close
   // only. The breakdown report is gone because the history was consumed.
+  // The wording rides the chip's single source (undoChipResultText): the
+  // panel's skipped set (user/site value changes) is a subset of the chip's
+  // reason set, so the generalized sentence stays true here, and the two
+  // surfaces can never drift apart again. unresolved is always 0 on the
+  // live path — elements resolve live, nothing is left unresolvable.
   const showUndoResult = (restored: number, skipped: number): void => {
     const actions = document.createElement('div');
     actions.className = 'actions';
     const done = doneButton();
     actions.append(done);
-    swapToResult(
-      skipped > 0
-        ? `元に戻しました（${restored}件）。追記後の${skipped}件はそのままです`
-        : `元に戻しました（${restored}件）`,
-      actions,
-    );
+    swapToResult(undoChipResultText({ restored, skipped, unresolved: 0 }), actions);
     // The pressed undo button is gone with the result view, so keyboard focus
     // would strand on the page behind without this move (same rationale as
     // the report focus in showResult).

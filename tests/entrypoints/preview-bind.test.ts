@@ -238,6 +238,27 @@ describe('bindPreview applying lock', () => {
     expect(input.onClosed).toHaveBeenCalled();
   });
 
+  it('reports a site-rewritten row with the shared undo wording, not as appended', async () => {
+    let resolveApply!: (r: ApplyResult) => void;
+    const session = fakeSession({
+      apply: vi.fn(() => new Promise<ApplyResult>((r) => { resolveApply = r; })),
+      undoCount: 2,
+      // Site JS rewrote f2 after the fill (snapshot mismatch → skipped):
+      // not an append, so the appended-only wording would mislabel it.
+      undoLast: () => ({ restored: ['f1'], skipped: ['f2'] }),
+    });
+    const { root } = bind(session, false);
+    buttonIn(root, '入力する')!.click();
+    await vi.waitFor(() => expect(buttonIn(root, '入力中…')).toBeTruthy());
+    resolveApply({ applied: true, summary: summary(1, 2), display: { banner: null }, undoCount: 2 });
+    await vi.waitFor(() => expect(buttonIn(root, '元に戻す')).toBeTruthy());
+    buttonIn(root, '元に戻す')!.click();
+    await vi.waitFor(() => expect(buttonIn(root, '閉じる')).toBeTruthy());
+    expect(root.querySelector('.empty')?.textContent).toBe(
+      '元に戻しました（1件）。すでに戻ったか値が変わった1件は触れていません',
+    );
+  });
+
   it('shows the floating chip entry after an apply that left undo history', async () => {
     const sh = attachOpenShadow();
     const showUndoChip = vi.fn();

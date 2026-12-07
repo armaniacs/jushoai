@@ -568,8 +568,9 @@ describe('showResult: undo', () => {
       onUndo: () => handle.showUndoResult(1, 1),
     });
     buttonIn(root, '元に戻す')!.click();
-    expect(root.querySelector('.empty')?.textContent).toContain('元に戻しました（1件）');
-    expect(root.querySelector('.empty')?.textContent).toContain('追記後の1件はそのままです');
+    expect(root.querySelector('.empty')?.textContent).toBe(
+      '元に戻しました（1件）。すでに戻ったか値が変わった1件は触れていません',
+    );
     expect(buttonIn(root, '内訳をissueで報告')).toBeUndefined();
   });
 
