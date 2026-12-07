@@ -1,5 +1,9 @@
 # PBI 台帳インデックス
 
+## 進行中からアーカイブ済み（2026-12-08・PBI-263 を PR #83 でマージ済み。ユーザー approve で DoD 完遂のためアーカイブ。DRY/KISS ラウンドの実装対象は完遂）
+
+- `archived/2026-11-21-263-refactor-show-preview-decompose.md`（順位 5。RICE 14。実装 0400113 を PR #83 でマージ（a450110）。showPreview を4つの関数内 helper に分解（新規 export なし）、既存 pin 無変更で緑・`make check` 緑・CI 全緑、ユーザー approve で DoD 完遂）
+
 ## 進行中からアーカイブ済み（2026-12-08・PBI-258 を PR #81 でマージ済み。ユーザー approve で DoD 完遂のためアーカイブ）
 
 - `archived/2026-11-21-258-refactor-refine-dropped-measure.md`（順位 13。RICE 15。実装 7194b0c を PR #81 でマージ（e3ee5ce）。計測源を dropped.length へ、同値 pin＋eval 3 passed・`make check` 緑・CI 全緑、ユーザー approve で DoD 完遂）
@@ -135,9 +139,8 @@
 
 ## 進行中（2026-11-21・DRY/KISS 調査ラウンド。ラウンド台帳にインベントリ・受容判断を記録。1.0 後。2026-11-24 ユーザー決定）
 
-- `2026-11-21-01-backlog-drykiss-round.md`（ラウンド台帳。コード全体の DRY/KISS 調査 (2026-11-21) の発見 6 件を個別 PBI 化。K3 (mountButton) は既存候補棚継続、K4 (classifyField) は受容判断、K5 (buildPlan) は条件未到来として台帳に記録）
-- `2026-11-21-262-refactor-dismiss-dialog-decompose.md`（順位 4。RICE 14・着手条件発火型。showDismissDialog の 4 責務分解 ― 253 発火時に同時着手）
-- `2026-11-21-263-refactor-show-preview-decompose.md`（順位 5。RICE 14。showPreview の配線分解）
+- `2026-11-21-01-backlog-drykiss-round.md`（ラウンド台帳。コード全体の DRY/KISS 調査 (2026-11-21) の発見 6 件を個別 PBI 化。K3 (mountButton) は既存候補棚継続、K4 (classifyField) は受容判断、K5 (buildPlan) は条件未到来として台帳に記録。259/260/263/264 は完遂・アーカイブ済み）
+- `2026-11-21-262-refactor-dismiss-dialog-decompose.md`（順位 4。RICE 14・着手条件発火型。showDismissDialog の 4 責務分解 ― 253 発火時（次の除外系 PBI 起票時）に同時着手。2026-11-21 以降の除外系起票なしを 2026-12-08 に確認済み）
 
 ## 進行中からアーカイブ済み（2026-11-22・PBI-265 dark確認のe2e自動化を実装・アーカイブ）
 
