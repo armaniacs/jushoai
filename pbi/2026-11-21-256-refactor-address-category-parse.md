@@ -80,9 +80,13 @@ grep -n "address" src/core/types.ts | sed -n '1,6p'
 - Category の address 系が addressFull / addressNoPref / address1-4 / building 等を含む混在集合である点に注意 — 対応表は addr 番号のみを写像する
 
 ## Definition of Done
-- [ ] 全 BDD シナリオが自動テストとして実装されパスする (型レベルは typecheck、runtime は単体)
-- [ ] テストカバレッジが基準を満たす (構築関数単体 + 既存 address pin)
+- [x] 全 BDD シナリオが自動テストとして実装されパスする (型レベルは typecheck の satisfies、runtime は単体 3 件)
+- [x] テストカバレッジが基準を満たす (構築関数単体 + 既存 address pin。tests/core 338 件の対象ファイル群が緑)
 - [ ] コードレビュー完了（GitHub PR での approve を必須とする）
-- [ ] リファクタリング完了（グリーン後・cast 除去の確認まで）
-- [ ] ロールバック手段の検討（挙動不変。revert で完結）
-- [ ] ドキュメント更新済み（本 PBI の実装記録に対応表を記録）
+- [x] リファクタリング完了（グリーン後・cast 除去の確認まで。`as Category` はコメント文言のみ残存）
+- [x] ロールバック手段の検討（挙動不変。revert で完結）
+- [x] ドキュメント更新済み（本 PBI の実装記録に対応表を記録）
+
+## 実装記録
+- 対応表: ADDR_LINE capture "1"-"4" → address1-address4（ADDRESS_LINE_CATEGORIES、`satisfies Record<'1'|'2'|'3'|'4', Category>` で Category リネーム時に破壊）。capture が取れない場合は元から match しないため、`addressCategory` の null は到達不能な防御（意味論保存）。PBI の落とし穴どおり number 変換は使わず string のまま比較（NaN 問題なし）
+- テスト: Outside-In で tests/core/address-category.test.ts を先に RED（import 不在）→ 実装 → entries 置換 → GREEN。既存 address 系 pin・`make eval` 3 passed・`make check` 緑（3624 passed＋expected fail 1）。211 ファイル目は本テストの追加分
