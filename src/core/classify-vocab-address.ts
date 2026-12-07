@@ -4,6 +4,21 @@ import type { Category } from './types';
 
 const COUNTRY = /country/i;
 const ADDR_LINE = /address[_-]?([1-4])/i;
+// Maps an ADDR_LINE capture ("1"-"4") to its Category. The single owner of
+// the capture↔category correspondence: a Category rename breaks the build
+// here (satisfies) instead of slipping through an `as Category` cast.
+// Anything outside 1-4 yields null and the caller keeps no-match.
+const ADDRESS_LINE_CATEGORIES = {
+  '1': 'address1',
+  '2': 'address2',
+  '3': 'address3',
+  '4': 'address4',
+} as const satisfies Record<'1' | '2' | '3' | '4', Category>;
+
+export function addressCategory(n: string | undefined): Category | null {
+  if (n !== '1' && n !== '2' && n !== '3' && n !== '4') return null;
+  return ADDRESS_LINE_CATEGORIES[n];
+}
 const POSTAL_CODE = /postal[-_ ]?code/i;
 const OVERSEAS_CTX = /country|postal|city|state|province|region|street|building|apartment/i;
 const FOREIGN_MARK = /半角英数|海外|foreign|english|alphabet/i;
@@ -23,8 +38,9 @@ export const addressEntries: readonly MatcherEntry[] = [
     name: 'address-line-own',
     match: (ctx) => {
       const addrLine = ctx.ownText.match(ADDR_LINE);
-      return addrLine && OVERSEAS_CTX.test(ctx.overseasCtx)
-        ? matchAs(`address${addrLine[1]}` as Category, 0.7)
+      const category = addressCategory(addrLine?.[1]);
+      return addrLine && category && OVERSEAS_CTX.test(ctx.overseasCtx)
+        ? matchAs(category, 0.7)
         : null;
     },
   },
@@ -32,8 +48,9 @@ export const addressEntries: readonly MatcherEntry[] = [
     name: 'address-line-legend',
     match: (ctx) => {
       const addrLegend = ctx.legendText.match(ADDR_LINE);
-      return addrLegend && OVERSEAS_CTX.test(ctx.overseasCtx)
-        ? matchAs(`address${addrLegend[1]}` as Category, 0.65)
+      const category = addressCategory(addrLegend?.[1]);
+      return addrLegend && category && OVERSEAS_CTX.test(ctx.overseasCtx)
+        ? matchAs(category, 0.65)
         : null;
     },
   },
