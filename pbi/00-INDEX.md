@@ -1,5 +1,9 @@
 # PBI 台帳インデックス
 
+## 進行中からアーカイブ済み（2026-12-08・PBI-255 を PR #77 でマージ済み。ユーザー approve で DoD 完遂のためアーカイブ）
+
+- `archived/2026-11-21-255-refactor-matcher-module-level-regex.md`（順位 10。RICE 22。実装 0191eb4 を PR #77 でマージ（6518f81）。語彙6ファイル監査で7箇所を定数化（本体不変）、core 1040 passed・eval 3 passed・`make check` 緑・CI 全緑、ユーザー approve で DoD 完遂）
+
 ## 進行中からアーカイブ済み（2026-12-07・pbi-delivery-loop Phase 2 監査で未記録の完了7件を検出。実装済み・レビュー漏れのため事後レビュー＋単一クリーンアップ PR で完遂）
 
 - `archived/2026-11-22-266-chore-adachi-min-fixture.md`（順位 1。RICE 600。実装 7ae98ea＋fixture 追記3件。samples 登録・eval pin・addurl clean・`make eval` 3 passed を再実測し事後レビュー Approved。実ブラウザ手確認はユーザー作業）
@@ -118,8 +122,7 @@
 ## 進行中（2026-11-21・checking-team + アーキテクチャ発見の PBI 化。ラウンド台帳にインベントリ・RICE・受容判断を記録。1.0 後。2026-11-24 ユーザー決定）
 
 - `2026-11-21-00-backlog-checking-arch-round.md`（ラウンド台帳。checking-team 2026-11-21 (95/100・Medium 5 件は同ラウンドで修正済み) とアーキテクチャレビュー 2026-11-20 の発見 13 件を個別 PBI 化 (246-258)。受容判断 2 件は台帳のみに記録）
-- `2026-11-21-253-refactor-dismiss-flow-extract.md`（順位 8。RICE 35。除外クイック登録配線の dismiss-flow 抽出。アーキ候補 3）
-- `2026-11-21-255-refactor-matcher-module-level-regex.md`（順位 10。RICE 22。matcher 本体 inline 正規表現の module-level 化監査）
+- `2026-11-21-253-refactor-dismiss-flow-extract.md`（順位 8。RICE 35。除外クイック登録配線の dismiss-flow 抽出。アーキ候補 3。着手条件（次の除外系 PBI 起票）未到来のため残置継続。2026-11-21 以降の除外系起票なしを 2026-12-08 に確認。255 は完遂・アーカイブ済み（上の節））
 - `2026-11-21-256-refactor-address-category-parse.md`（順位 11。RICE 20。address カテゴリ構築の型保護）
 - `2026-11-21-258-refactor-refine-dropped-measure.md`（順位 13。RICE 15。refineDropped 計測源を dropped 数に寄せる）
 
