@@ -265,6 +265,64 @@ describe('showPreview row controls lock', () => {
     expect(fixIn(root).disabled).toBe(true);
     expect(boxIn(root).disabled).toBe(true);
   });
+
+  it('drops a programmatic reanalyze click while applying and runs it after the wait', () => {
+    const onReanalyze = vi.fn(async () => {});
+    const { handle, root } = open({ rows: [makeRow('ok')], onReanalyze });
+    handle.setApplying(true);
+    expect(buttonIn(root, 'AI で分析')!.disabled).toBe(true);
+    // jsdom delivers a dispatched click even on a disabled button, so this
+    // exercises the listener guard, not the attribute alone.
+    buttonIn(root, 'AI で分析')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(onReanalyze).not.toHaveBeenCalled();
+    handle.setApplying(false);
+    buttonIn(root, 'AI で分析')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(onReanalyze).toHaveBeenCalledOnce();
+  });
+
+  it('drops a programmatic reanalyze click while a reanalysis is already running', async () => {
+    let resolve!: () => void;
+    const onReanalyze = vi.fn(() => new Promise<void>((r) => { resolve = r; }));
+    const { root } = open({ rows: [makeRow('ok')], onReanalyze });
+    buttonIn(root, 'AI で分析')!.click();
+    await vi.waitFor(() => expect(onReanalyze).toHaveBeenCalledOnce());
+    buttonIn(root, '分析中…')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(onReanalyze).toHaveBeenCalledOnce();
+    resolve();
+    await vi.waitFor(() => expect(buttonIn(root, 'AI で分析')!.disabled).toBe(false));
+  });
+
+  it('drops a programmatic fix click while applying and runs it after the wait', () => {
+    const onFix = vi.fn();
+    const { handle, root } = open({ rows: [candidateRow()], onFix });
+    handle.setApplying(true);
+    expect(fixIn(root).disabled).toBe(true);
+    // Same jsdom premise as the reanalyze test above: the dispatched click
+    // reaches the listener despite the disabled attribute.
+    fixIn(root).dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(onFix).not.toHaveBeenCalled();
+    handle.setApplying(false);
+    fixIn(root).dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(onFix).toHaveBeenCalledWith('f1', '姓');
+  });
+
+  it('drops a programmatic candidate toggle while applying and runs it after the wait', () => {
+    const notedRow = (): PreviewRow => ({
+      ...candidateRow(), status: 'warn-no-value', display: '',
+    });
+    const { handle, root } = open({ rows: [notedRow()], onFix: () => {} });
+    const box = boxIn(root);
+    const note = root.querySelector('.note')!;
+    expect(note.className).toBe('note');
+    handle.setApplying(true);
+    box.checked = true;
+    box.dispatchEvent(new Event('change', { bubbles: true }));
+    // The guarded listener returns before the note flip, so nothing changes.
+    expect(note.className).toBe('note');
+    handle.setApplying(false);
+    box.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(note.className).toBe('note muted');
+  });
 });
 
 describe('showPreview coverage summary', () => {

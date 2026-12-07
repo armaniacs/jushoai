@@ -67,10 +67,15 @@ grep -n "addEventListener\|syncButtons\|selectLocked" src/ui/preview.ts | head -
 - コードコメントにタスク ID（PBI 番号等）を書かない（リポジトリ規約）
 
 ## Definition of Done
-- [ ] 全BDDシナリオが自動テストとして実装されパスする
+- [x] 全BDDシナリオが自動テストとして実装されパスする
 - [ ] コードレビュー完了（GitHub PR での approve を必須とする）
-- [ ] ガード判定の基準（ロック状態の真実源の参照方法）を実装記録に残す
-- [ ] ドキュメント更新済み（製品挙動に触れない防御のため CHANGELOG 不要の判断を記録）
+- [x] ガード判定の基準（ロック状態の真実源の参照方法）を実装記録に残す
+- [x] ドキュメント更新済み（製品挙動に触れない防御のため CHANGELOG 不要の判断を記録）
+
+## 実装記録
+- 実装（2026-12-07・fix/304-lock-listener-guards）: ガード判定の真実源は `showPreview` 内の `isLocked` reader（旧 `selectLocked` を改名。`busy || applying` の単一式で、syncButtons が disabled 属性へ書く式と同一）。参照方法はリスナー生成時の reader 受け渡し（303 パターン）: renderSelect は第5引数 `isLocked?` で受け、行内コントロールは `RenderRowCallbacks.isLocked` に必須化して `showPreview` の `rowCallbacks` で渡す。`isLocked` はイベント発火時に読む（render 時に capture しない）ため、待ちの最中に setRows で作り直された行も同じ判定になる。再分析 listener は `if (busy)` → `if (isLocked())` に寄せた（busy のみ見ていた穴を閉じる。解放は syncButtons 単一経路のため 298/300 の解放経路分離に影響なし）
+- テスト: `tests/ui/preview.test.ts` の `showPreview row controls lock` に4件追加（適用待ち中の再分析・直す・候補トグル programmatic 発火の不発＋待ち明けの実行、再分析中の再押下不発）。jsdom は無効要素にも合成イベントを届ける前提を各テストにコメント。Red（3件失敗・busy 側 pin は既存ガードで通過）→ Green（43 passed）を確認
+- CHANGELOG 不要の判断: 利用者可視の挙動変更なし（既存の disabled 保護と同等の到達不能経路をリスナー側でも閉じる防御のみ）。文言・表示・フロー不変のため節追加なし
 
 ## 出どころ
 - ラウンド D（PR #59・892a761）ブランチ全体レビュー Minor 1（preview.ts:501 再分析 listener が busy のみ）+ Minor 2（行内リスナーは属性のみ保護・303 との非対称）（2026-12-06、進捗台帳 `.superpowers/sdd/progress.md`）

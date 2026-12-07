@@ -196,6 +196,11 @@ interface RenderRowCallbacks {
   // the 分類を直す entry. The chooser (and the remember step) live
   // with the onFix handler in the caller.
   onFix?: (fieldId: string, label: string) => void;
+  // The panel lock state both row listeners guard on. Read at event time
+  // (not captured at render): setRows re-creates rows mid-wait and every
+  // render path ends in syncButtons, so a row born locked must refuse
+  // programmatic events the same way a row locked later does.
+  isLocked: () => boolean;
   // Collects an opt-in candidate checkbox into the approval bookkeeping.
   addCandidate(id: string, box: HTMLInputElement): void;
   // Collects the row's fix button so the lock set can disable it in the
@@ -248,6 +253,9 @@ const renderRow = (r: PreviewRow, callbacks: RenderRowCallbacks): HTMLLIElement 
       text.textContent = CANDIDATE_TEXT[c.kind];
       wrap.append(box, text);
       box.addEventListener('change', () => {
+        // Same guard as the selects: a programmatic toggle dispatched
+        // mid-lock must not reach the approval bookkeeping either.
+        if (callbacks.isLocked()) return;
         if (note) note.className = box.checked ? 'note muted' : 'note';
         callbacks.onCandidateToggle();
       });
@@ -263,7 +271,12 @@ const renderRow = (r: PreviewRow, callbacks: RenderRowCallbacks): HTMLLIElement 
     fix.className = 'fix';
     fix.textContent = '直す';
     fix.setAttribute('aria-label', `${r.label} の分類を直す`);
-    fix.addEventListener('click', () => { void onFix(fieldId, r.label); });
+    fix.addEventListener('click', () => {
+      // A fix click opens the chooser whose decision re-plans the session,
+      // so it refuses the wait the same way the candidate toggle does.
+      if (callbacks.isLocked()) return;
+      void onFix(fieldId, r.label);
+    });
     callbacks.addFix(fix);
     li.append(fix);
   }
@@ -290,10 +303,12 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
   // either window re-plans the session and can skew what the pending
   // transaction records away from what it actually injects.
   const lockedSelects: HTMLSelectElement[] = [];
-  // The lock state the select listeners guard on — the same `busy || applying`
-  // expression syncButtons writes to the disabled attribute, so the listener
-  // and the attribute share one source of truth.
-  const selectLocked = (): boolean => busy || applying;
+  // Every listener in the panel guards on this lock state — the same
+  // `busy || applying` expression syncButtons writes to the disabled
+  // attribute, so the listeners and the attributes share one source of truth.
+  // Guarded on the state, not the attribute: a programmatic event dispatched
+  // mid-lock must not reach the recording path either.
+  const isLocked = (): boolean => busy || applying;
   let usage: HTMLParagraphElement | null = null;
   const syncUsage = (): void => {
     if (!usage) return;
@@ -309,7 +324,7 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
       const rendered = renderSelect(ROLE_CAPTIONS[role], opts.profiles, current, (id) => {
         roleSelection.onChange(role, id);
         syncUsage();
-      }, selectLocked);
+      }, isLocked);
       roleSelects.push({ role, select: rendered.select });
       lockedSelects.push(rendered.select);
       panel.append(rendered.label);
@@ -319,14 +334,14 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
     syncUsage();
     panel.append(usage);
   } else if (opts.profiles.length > 1) {
-    const profile = renderSelect('プロファイル', opts.profiles, opts.selectedProfileId, opts.onProfileChange, selectLocked);
+    const profile = renderSelect('プロファイル', opts.profiles, opts.selectedProfileId, opts.onProfileChange, isLocked);
     lockedSelects.push(profile.select);
     panel.append(profile.label);
   }
 
   let addressSelect: HTMLSelectElement | null = null;
   if (opts.addresses.length > 1) {
-    const address = renderSelect('住所', opts.addresses, opts.selectedAddressId, opts.onAddressChange, selectLocked);
+    const address = renderSelect('住所', opts.addresses, opts.selectedAddressId, opts.onAddressChange, isLocked);
     lockedSelects.push(address.select);
     panel.append(address.label);
     addressSelect = address.select;
@@ -460,6 +475,7 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
   // fix entry live here, the DOM assembly lives in renderRow.
   const rowCallbacks: RenderRowCallbacks = {
     onFix,
+    isLocked,
     addCandidate: (id, box) => { candidateBoxes.push({ id, box }); },
     addFix: (button) => { fixButtons.push(button); },
     onCandidateToggle: syncHasOk,
@@ -498,7 +514,10 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
   };
   if (onReanalyze) {
     reanalyze!.addEventListener('click', () => {
-      if (busy) return;
+      // Guarded on the shared lock reader, not just busy: a programmatic
+      // click dispatched in the apply wait must not start a reanalysis
+      // whose replan would skew the pending transaction's recording.
+      if (isLocked()) return;
       setReanalyzing(true);
       // Defer the call into the chain so a synchronously throwing handler
       // becomes a rejection instead of escaping the listener uncaught.
