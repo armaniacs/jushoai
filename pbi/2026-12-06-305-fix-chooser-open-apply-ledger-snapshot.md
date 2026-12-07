@@ -71,10 +71,15 @@ grep -n "recategorize" src/ui/preview.ts | head -10
 - コードコメントにタスク ID（PBI 番号等）を書かない（リポジトリ規約）
 
 ## Definition of Done
-- [ ] 全BDDシナリオが自動テストとして実装されパスする
+- [x] 全BDDシナリオが自動テストとして実装されパスする
 - [ ] コードレビュー完了（GitHub PR での approve を必須とする）
-- [ ] 設計判断（スナップショット等）と理由が実装記録に残っている
-- [ ] ドキュメント更新済み（利用者から見える挙動変化の有無を判断し、CHANGELOG 記載の要否を記録）
+- [x] 設計判断（スナップショット等）と理由が実装記録に残っている
+- [x] ドキュメント更新済み（利用者から見える挙動変化の有無を判断し、CHANGELOG 記載の要否を記録）
+
+## 実装記録
+- 設計判断（2026-12-07・fix/305-chooser-apply-ledger-snapshot）: 案 A（トランザクション開始時スナップショット）を採用。案 B（承認の延期）は chooser の UX を変え侵襲が大きく、案 C（chooser の閉鎖）は 300 の「開いた編集は残す」判断と矛盾するため不採択。機序: `runApplyTransaction` は `injectPlan(state.plan)` の参照を呼出時に固定するが、`recordCarryover` は await 後に `state.plan` を、`recordApproval` は `state.approvalRows` を読むため、待ち中の recategorize が両者だけを新 plan へずらす。入口で `plan`／`approvalRows` を固定し、注入・引き継ぎ・帳簿の3者が同一 plan を指すようにした。適用前の再計画はスナップショット時点（トランザクション開始）に折り込み済みのため影響なし（pin テストで固定）。`state.plan` への略記承認の書き戻しは従来どおり維持し、観測可能な状態差分をスナップショット分だけに閉じた
+- テスト: `tests/entrypoints/preview-bind.test.ts` の apply window 棟に2件追加（待ち中最中の recategorize で帳簿・引き継ぎが開始時 plan に留まる＋適用前 recategorize は帳簿に載る）。Red（1件失敗・帳簿が再計画に追従）→ Green（38 passed、既存 fill-flow テスト無変更で緑）
+- CHANGELOG 不要の判断を記録: 利用者可視の挙動変化なし（帳簿ずれは将来の承認記憶に波及する内部不整合で、表示・フロー不変）。300 と同じく節追加なし
 
 ## 出どころ
 - 300 実装記録の残存経路分析（アーカイブ `pbi/archived/2026-12-06-300-fix-row-controls-apply-wait-lock.md`・実装報告書 `.superpowers/sdd/pbi-300-report.md`）

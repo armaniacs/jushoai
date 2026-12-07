@@ -543,6 +543,37 @@ describe('bindPreview apply window with the real flow', () => {
     expect(byId.get('f-last')!.value).toBe('山田');
   });
 
+  it('keeps the approval ledger on the apply-start plan when a chooser decides mid-wait', async () => {
+    let resolveInject!: (r: FillReport) => void;
+    const injectPlan = vi.fn((): Promise<FillReport> => new Promise((r) => { resolveInject = r; }));
+    const { injected, recorded, carried, root, session } = await realBind({ injectPlan });
+    buttonIn(root, '入力する')!.click();
+    // 連動待ちの代わりに手動解決 promise で待ちを固定する。
+    await vi.waitFor(() => expect(buttonIn(root, '入力中…')).toBeTruthy());
+    // 開いたままの chooser で「決める」を押したつもり: 待ちの最中の
+    // recategorize は注入 plan を作り直すが、帳簿は適用開始時の plan に
+    // 留まらなければならない（注入値は開始時の plan の参照で凍っている）。
+    session.recategorize('f-last', 'firstName');
+    resolveInject(reportOf(summary(2, 2)));
+    await vi.waitFor(() => expect(root.host.isConnected).toBe(false));
+    const injectedById = new Map(injected[0]!.map((p) => [p.fieldId, p.value]));
+    // 帳簿も引き継ぎも、注入したのと同じ開始時 plan の値を指す。
+    expect(recorded).toHaveLength(1);
+    expect(recorded[0]!.map((r) => r.display)).toEqual([...injectedById.values()]);
+    expect(carried.map((c) => c.value)).toEqual([...injectedById.values()]);
+    expect(injectedById.get('f-last')).toBe('山田');
+  });
+
+  it('records a pre-apply recategorize in the ledger (the snapshot is taken at apply time)', async () => {
+    const { recorded, root, session } = await realBind({});
+    // 適用前の修正はユーザーの承認した形なので、帳簿に載らなければならない。
+    // スナップショットは flow 開始時ではなくトランザクション開始時に取る。
+    session.recategorize('f-last', 'firstName');
+    buttonIn(root, '入力する')!.click();
+    await vi.waitFor(() => expect(recorded).toHaveLength(1));
+    expect(recorded[0]!.map((r) => [r.label, r.display])).toContainEqual(['氏名（姓）', '太郎']);
+  });
+
   it('holds the select lock through the reanalysis so the approval records the injected plan', async () => {
     let resolveReanalyze!: (r: SessionClassifyResult) => void;
     const classify = vi.fn((_metas: FieldMeta[], opts: { force?: boolean }): Promise<SessionClassifyResult> =>

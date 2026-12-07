@@ -106,7 +106,10 @@ export interface FillApplyState {
   // The rows of the latest re-plan, kept current by replan(): the shape the
   // user approves can change after start() (role defaults, profile/role
   // switches, recategorize, reanalyze), so recordApproval must record these
-  // rows — the applied shape — not the start() snapshot.
+  // rows — the applied shape — not the start() snapshot. The apply
+  // transaction freezes them once more at its own entry (runApplyTransaction):
+  // a recategorize landing mid-wait must not move the ledger away from the
+  // injected plan.
   approvalRows: PreviewRow[];
   metas: FieldMeta[];
   metasById: Map<string, FieldMeta>;
@@ -128,16 +131,27 @@ export async function runApplyTransaction(
   // hidden, moved, or covered. The panel stays open for cancel or retry.
   const consent = env.checkConsent(decisions.panel);
   if (!consent.ok) return { applied: false, reason: consent.reason };
+  // Freeze the transaction inputs at entry. A chooser left open may decide
+  // (recategorize) mid-wait — a cascade plan holds the transaction open on an
+  // awaited injectPlan — replacing state.plan/approvalRows. Injection,
+  // carryover, and the approval ledger must all describe the same
+  // user-approved plan, so they read the entry snapshots instead of the
+  // live state. Pre-apply replans are already folded in (the snapshot is
+  // taken here, not at start()), only mid-transaction replans are frozen out.
+  const plan = decisions.approvedAbbrevs && decisions.approvedAbbrevs.size > 0
+    ? applyAbbrevApprovals(state.plan, decisions.approvedAbbrevs)
+    : state.plan;
+  const approvalRows = state.approvalRows;
   // only the preview's explicit approval promotes an abbreviation
   // candidate into the fill plan; without it the row keeps warn-maxlength
   // and nothing injects (NOT-TODO 12). The flip happens here, once per
   // apply, so the fill module keeps its single "status ok fills" contract.
   if (decisions.approvedAbbrevs && decisions.approvedAbbrevs.size > 0) {
-    state.plan = applyAbbrevApprovals(state.plan, decisions.approvedAbbrevs);
+    state.plan = plan;
   }
   // Inject before persisting so the saved selection reflects an attempted
   // application; the outcomes ride the return value for display and retry.
-  const report: FillReport = await env.injectPlan(state.plan);
+  const report: FillReport = await env.injectPlan(plan);
   state.lastUndo = report.undo;
   const summary = report.summary;
   env.persistSelection({ profileId: state.profileId, addressId: state.addressId });
@@ -149,7 +163,7 @@ export async function runApplyTransaction(
     // A plan fieldId is built from the same metasById, so the lookup cannot
     // miss in practice — the guard keeps a contract drift from throwing
     // inside apply after the injection already happened.
-    env.recordCarryover(state.plan.flatMap((p) => {
+    env.recordCarryover(plan.flatMap((p) => {
       if (!p.value || p.status === 'cascade-wait') return [];
       const meta = state.metasById.get(p.fieldId);
       const key = meta ? fieldKeyFor(meta) : null;
@@ -187,7 +201,7 @@ export async function runApplyTransaction(
   // Post-apply bookkeeping folded in from PreviewBindInput:
   // the approval memory, the per-site assignment, and the one-shot guest
   // consumption all ride the same transaction instead of trailing callbacks.
-  env.recordApproval?.(state.approvalRows);
+  env.recordApproval?.(approvalRows);
   env.recordAssignment?.(state.profileId);
   env.onApplied?.();
   return { applied: true, summary, display, undoCount: state.lastUndo.length };
