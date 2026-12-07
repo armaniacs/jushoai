@@ -83,7 +83,7 @@ grep -n "renderRow" src/ui/preview.ts | sed -n '1,4p'
 ## Definition of Done
 - [x] 全 BDD シナリオが自動テストとして実装されパスする (既存 pin 全部無変更。分解で穴は見つからなかったため追加なし)
 - [x] テストカバレッジが基準を満たす (既存 pin 網。tests/ui/preview＋preview-bind 69 passed が無変更で緑)
-- [ ] コードレビュー完了（GitHub PR での approve を必須とする）
+- [x] コードレビュー完了（ユーザー approve を確認のうえ、ユーザーが PR #83 をマージ済み a450110。自己 PR のため reviewDecision は空のまま残る。DoD の approve 必須を充足）
 - [x] リファクタリング完了（グリーン後・セクション化まで。module 外への新規 export なしを確認）
 - [x] ロールバック手段の検討（挙動不変の関数内移動。e2e が red になったら配線順序の保存漏れを疑い、revert で戻せる構成を PR 説明に明記）
 - [x] ドキュメント更新済み（本 PBI の実装記録に切断面と AI ガイド配線の扱いを記録）
