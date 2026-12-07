@@ -61,7 +61,7 @@ grep -n "追記後の\|showUndoResult\|元に戻しました" src/ui/preview.ts 
 
 ## Definition of Done
 - [x] 全BDDシナリオが自動テストとして実装されパスする（修正の場合の表示 pin＋reset 経路 edge。won't-fix ではないため判断記録は修正側）
-- [ ] コードレビュー完了（GitHub PR での approve を必須とする）
+- [x] コードレビュー完了（ユーザー approve をチャットで確認のうえ、ユーザーが PR #72 をマージ済み 194b03b。自己 PR のため reviewDecision は空のまま残る。DoD の approve 必須を充足）
 - [x] 判断（修正 / won't-fix）と理由が実装記録に残っている
 - [x] ドキュメント更新済み（文言変更は利用者可視のため CHANGELOG [Unreleased] Fixed に1行。302 の chip 文言変更と同一運用）
 
