@@ -68,7 +68,7 @@ grep -n "追記後の\|showUndoResult\|元に戻しました" src/ui/preview.ts 
 ## 実装記録
 - 判断（2026-12-07・chore/306-panel-undo-wording-decision）: 修正する。won't-fix は採らない。理由: (b) サイト側 reset はパネル live 経路でも起こり得る（undoFill は snapshot 不一致を原因不問で skipped にするため、reset だけを除外できない）。(b) への反論は成立しないため、旧文言「追記後のN件はそのままです」を残す選択肢はない。(302 実装記録の (c) 論証＝live 履歴は1行1要素で先行行の復元ずれなし、は維持する。パネルの skipped 理由集合は {(a) 追記・編集、(b) reset} であり、チップの {(a),(b),(c)} の部分集合なので、チップ側の一般文言はパネルでも真のままである）
 - 修正: `showUndoResult` の文言組み立てを `undoChipResultText({restored, skipped, unresolved: 0})` へ一本化（文字列の重複排除・302 の単一化の精神。live 経路の unresolved は常に 0）。skipped=0 の正常系文言「元に戻しました（N件）」は不変
-- テスト: 表示 pin を全文一致へ強化（追記文言の回帰を検出）＋ reset 経路 edge を preview-bind 統合テストで追加（undoLast が skipped を返す→パネルに共有文言）。Red（2件失敗）→ Green（80 passed、undo-chip 既存 pin 無変更で緑）。e2e は「元に戻しました」の部分一致 assert のため影響なし（着手時再確認どおり）
+- テスト: 表示 pin を全文一致へ強化（追記文言の回帰を検出）＋ reset 経路 edge を preview-bind 統合テストで追加（undoLast が skipped を返す→パネルに共有文言）。Red（2件失敗）→ Green（80 passed、undo-chip 既存 pin 無変更で緑）。e2e は「元に戻しました」の部分一致 assert のため影響なし（着手時再確認どおり）。CI 1回目は chrome E2E の partial banner テストのみ失敗（TimeoutError・本変更の経路外）→ 失敗 job 再実行で全緑のためフレイキーと判定（5 Whys 記録: 部分バナーは showError 経路で本変更の showUndoResult 経路と無関係・同一コードの直前 PR #71 では緑）
 
 ## 出どころ
 - 302 実装記録の範囲外申告（preview.ts 側の同文言が reset 時に技術的に不正確・アーカイブ `pbi/archived/2026-12-06-302-refactor-undo-type-dedup-chip-wording.md`）
