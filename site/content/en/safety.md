@@ -65,11 +65,11 @@ Network permission is not requested at install. When you save in the settings pa
 
 ## Temporary data kept only in tab memory
 
-These three kinds of temporary data live only in per-tab memory and are never written to extension storage or audit logs, never exported, never sent externally, and disappear when the tab closes.
+These three kinds of temporary data live only in memory and are never written to extension storage or audit logs, never exported, never sent externally, and disappear when the tab closes. Guest and carryover values are also discarded when the page is reloaded or another page loads.
 
 - **Undo history**: holds only the fields and values of the latest fill, in per-tab memory in the extension's background; cleared when the tab closes.
-- **Guest values (`ゲストで入力`)**: throwaway values not saved to storage. Consumed after that one fill or discarded when the tab closes.
-- **Multi-page carryover values**: values entered on earlier pages of a multi-step form in the same tab, offered as suggestions on later pages; discarded when the tab closes.
+- **Guest values (`ゲストで入力`)**: throwaway values not saved to storage. Consumed after that one fill or discarded when you leave the page.
+- **Multi-page carryover values**: values entered on earlier steps of a multi-step form, offered as suggestions on later steps; discarded when you leave the page.
 
 ## Isolated UI
 

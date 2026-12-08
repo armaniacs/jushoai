@@ -38,12 +38,12 @@ Dragging the button (about 20 seconds)
 
 ### Preview and apply
 
+When you press the button, its label changes to `準備中…` (preparing). With AI on, it then shows `送信確認待ち…` (waiting for your approval to send) and `分類中…` (classifying) as needed. Pressing it again while it runs does not start a second run.
+
 1. Click `JushoAI で入力`. (If AI is enabled and there are fields the rules cannot identify, `AI判定で送る内容` opens first before sending anything.)
 2. The preview (`入力内容の確認`) opens. Choose the profile and address at the top (when 2 or more profiles exist and a form has both child and guardian sections, `児童用` and `保護者用` dropdowns appear; on revisits to the same form, unchanged rows collapse into `前回と同じ` and can be expanded via `前回と同じ欄を表示`—see [Everyday scenarios](./scenarios.md)).
 3. Review the compatibility summary (`x / y 欄に入力できます（承認後に注入します）`) and the list of fields and values. Rows with a note are skipped. Overflowing building names (`略記して入れる`) and missing-field dictionary lookups (`補助候補を入れる`) appear as opt-in checkboxes.
 4. Click `入力する` (fill in) to enter values into all fields without a note (plus any opt-in candidates you checked).
-
-When you press the button, its label changes to `準備中…` (preparing). With AI on, it then shows `送信確認待ち…` (waiting for your approval to send) and `分類中…` (classifying) as needed. Pressing it again while it runs does not start a second run.
 
 | Note | Meaning |
 |---|---|

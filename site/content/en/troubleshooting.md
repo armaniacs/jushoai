@@ -101,7 +101,7 @@ The list of registered profiles and addresses, and which ones are in use. `AI �
 
 ### Why is what I typed in guest mode gone next time?
 
-`ゲストで入力` (fill as guest) is a one-shot feature that never writes to extension storage or the audit log. The values live strictly in tab memory and disappear once that single fill completes or when you close the tab. For values you want to reuse, register them under Profiles and Addresses on the settings page.
+`ゲストで入力` (fill as guest) is a one-shot feature that never writes to extension storage or the audit log. The values live only in the current page's memory and disappear once that single fill completes or when you leave the page. For values you want to reuse, register them under Profiles and Addresses on the settings page.
 
 ### What does the connection test do?
 
