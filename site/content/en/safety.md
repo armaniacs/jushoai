@@ -24,7 +24,7 @@ JushoAI handles names and addresses. It is therefore built on three rules: never
 
 Right after filling, `元に戻す` (undo) on the result screen restores only the fields JushoAI filled to their empty state. A field you added text to afterwards no longer matches, so it is left alone.
 
-Only the latest fill can be undone. The history lives strictly in page/tab memory: it is never saved or sent, and it disappears when the tab closes.
+Only the latest fill can be undone, and only once. Besides the result screen, you can use the `元に戻す` (undo) chip at the bottom right of the page. The chip disappears after 60 seconds. It appears again when you reload, or move to another page of the same site, in the same tab. The history lives only in per-tab memory in the extension's background; it is never saved or sent outside your device, and it is discarded when the tab closes. It is also lost if the browser suspends the extension's background process. Fields with neither `name` nor `id` cannot be restored after a reload.
 
 ## Values come from fixed processing
 
@@ -65,9 +65,9 @@ Network permission is not requested at install. When you save in the settings pa
 
 ## Temporary data kept only in tab memory
 
-These three kinds of temporary data live strictly in tab memory and are never written to extension storage or audit logs, never exported, never sent externally, and disappear when the tab closes.
+These three kinds of temporary data live only in per-tab memory and are never written to extension storage or audit logs, never exported, never sent externally, and disappear when the tab closes.
 
-- **Undo history**: holds only the fields filled in the latest run so they can be restored; cleared when navigating away or closing the tab.
+- **Undo history**: holds only the fields and values of the latest fill, in per-tab memory in the extension's background; cleared when the tab closes.
 - **Guest values (`ゲストで入力`)**: throwaway values not saved to storage. Consumed after that one fill or discarded when the tab closes.
 - **Multi-page carryover values**: values entered on earlier pages of a multi-step form in the same tab, offered as suggestions on later pages; discarded when the tab closes.
 

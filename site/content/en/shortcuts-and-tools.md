@@ -71,7 +71,7 @@ You can inspect or delete taught entries anytime under `覚えた対応付け` (
 
 ## Undo
 
-Right after filling, `元に戻す` (undo) on the result screen restores only the fields JushoAI filled back to empty. Fields you edited afterward are left alone. See [How JushoAI keeps your data safe](./safety.md) for how it works.
+Right after filling, `元に戻す` (undo) on the result screen restores only the fields JushoAI filled back to empty (or use the chip at the bottom right of the page). Fields you edited afterward are left alone. See [How JushoAI keeps your data safe](./safety.md) for how it works.
 
 ## What to read next
 

@@ -59,7 +59,7 @@ Because the field's label, heading, or placeholder contains text that looks like
 
 ### I am worried about wrong input.
 
-The preview lets you check fields and values before anything is filled. Only fields without a note are filled. Fields that already have a value are not overwritten, and values that exceed `maxlength` or fail `pattern` are not filled. Right after filling, `元に戻す` (undo) lets you restore the filled fields.
+The preview lets you check fields and values before anything is filled. Only fields without a note are filled. Fields that already have a value are not overwritten, and values that exceed `maxlength` or fail `pattern` are not filled. Right after filling, `元に戻す` (undo) lets you restore the filled fields (or use the chip at the bottom right of the page).
 
 ### Which forms does it work on?
 

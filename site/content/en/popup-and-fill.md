@@ -56,7 +56,7 @@ Fields classified by AI carry the `AI判定` (decided by AI) badge, and you can 
 Once filling finishes (when undoable fields were filled or some fields were not applied), the panel switches to **`入力結果`** (fill results):
 
 - Displays `適用済み x / y件（未適用 z件）` (applied x / y, unapplied z) and a per-outcome breakdown.
-- Click `元に戻す` (undo) right afterward to restore only the fields JushoAI filled back to empty (fields you edited afterward are left untouched).
+- Click `元に戻す` (undo) right afterward to restore only the fields JushoAI filled back to empty (fields you edited afterward are left untouched). The chip at the bottom right of the page does the same.
 - Click `内訳をissueで報告` (report breakdown as issue) to open a pre-filled GitHub issue draft containing only the counts, minimized page URL, provider, and extension version (no profile values or field text).
 - When true runtime failures leave fields unapplied (such as detached or missing fields), the in-page form button also keeps the `一部のみ適用（x/y件）` status banner.
 

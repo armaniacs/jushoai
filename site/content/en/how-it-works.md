@@ -57,7 +57,7 @@ The AI classifies only the fields the rules cannot identify. It does not produce
 - A value that does not match the field's `pattern` attribute is skipped with a warning. Overly complex regular expressions or overly long values skip checking safely so the tab cannot freeze.
 - `readonly` and `disabled` fields are skipped.
 - The postal code field is filled last, to avoid conflicts with forms that auto-complete the address.
-- Right after filling, `元に戻す` (undo) on the result screen restores only the fields JushoAI filled.
+- Right after filling, `元に戻す` (undo) on the result screen restores only the fields JushoAI filled (or use the chip at the bottom right of the page).
 
 ## Unsupported fields
 
