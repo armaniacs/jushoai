@@ -4,6 +4,10 @@
 
 形式は [Keep a Changelog](https://keepachangelog.com/ja/1.1.0/) に従い、バージョンは [Semantic Versioning](https://semver.org/lang/ja/) に従う。
 
+## [Unreleased]
+
+- 青ボタン押下後の待ち時間に進捗が見えるようにした（回転表示・段階＋経過秒・再押下の応答）。実行内容の変更はない
+
 ## [0.3.1] - 2026-12-09
 
 ### Changed
