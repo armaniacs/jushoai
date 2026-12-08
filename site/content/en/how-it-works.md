@@ -63,4 +63,4 @@ The AI classifies only the fields the rules cannot identify. It does not produce
 
 The extension supports `text`, `email`, `tel`, `search` and `date` inputs, `select` lists, and gender and decade radio button groups.
 
-Checkboxes, file inputs, multi-line text areas (`textarea`), and radio buttons other than gender and decade are not supported. Site search boxes, cram-school search assist inputs, chained filter dropdowns and fields that cannot be classified are also left untouched. See [Supported fields](./supported-fields.md) for the full list.
+Checkboxes, file inputs, multi-line text areas (`textarea`), and radio buttons other than gender and decade are not supported. Site search boxes, cram-school search assist inputs, school filter dropdowns and fields that cannot be classified are also left untouched. See [Supported fields](./supported-fields.md) for the full list.

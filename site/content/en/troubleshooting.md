@@ -37,7 +37,7 @@ First run `接続テスト（保存済みの設定で実行）` (connection test
 
 - **The `JushoAI で入力` button does not appear**: it appears only on a form with at least 3 `text`, `email`, `tel`, `search` or `date` inputs, `select` lists and radio button groups combined, where at least 2 can be identified. Hidden fields are not counted.
 - **The settings page opens**: you have not registered a profile and at least one address.
-- **A field is not filled**: only fields without a note are filled. The preview adds a note to fields that are already filled, too long, fail the `pattern` check, have no matching option, or have no registered value. `readonly` and `disabled` fields are skipped. Cram-school search assist inputs (kept empty on purpose so only the visual box isn't filled) and chained dropdowns whose options load after a prior selection are also left untouched or unapplied.
+- **A field is not filled**: only fields without a note are filled. The preview adds a note to fields that are already filled, too long, fail the `pattern` check, have no matching option, or have no registered value. `readonly` and `disabled` fields are skipped. Cram-school search assist inputs (kept empty on purpose so only the visual box isn't filled) are also left untouched. A dependent dropdown stays empty if no matching option appears within 10 seconds.
 - **Some fields are not supported**: `type=date` birthday fields are supported. Checkboxes, file inputs, multi-line text areas (`textarea`) and radio buttons other than gender and decade are out of scope. Fields that cannot be identified are not filled.
 - **The postal code is filled last**: this avoids conflicts with forms that complete the address automatically.
 
