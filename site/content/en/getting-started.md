@@ -66,7 +66,7 @@ A `JushoAI で入力` (fill with JushoAI) button appears near any form that has 
 4. Fields classified by AI carry the `AI判定` (decided by AI) badge.
 5. On forms with both child and guardian sections when you have 2 or more profiles registered, `児童用` (child) and `保護者用` (guardian) dropdowns appear at the top so you can assign separate profiles in one pass ([Everyday scenarios](./scenarios.md)).
 6. Click `入力する` (fill in). Only fields without a note (plus any opt-in candidates you checked) are filled.
-7. After applying, the panel switches to `入力結果` (fill results), where `元に戻す` (undo) lets you restore only the fields JushoAI filled back to empty right afterward.
+7. After applying, the panel switches to `入力結果` (fill results), where `元に戻す` (undo) lets you restore only the fields JushoAI filled back to empty right afterward (or use the chip at the bottom right of the page).
 
 Close without filling using Esc or `キャンセル` (cancel). Fields you edit yourself while the preview is open are not overwritten, and postal code fields are filled last to avoid conflicts with forms that auto-complete addresses.
 

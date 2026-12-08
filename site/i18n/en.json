@@ -21,7 +21,7 @@
       { "title": "Child and guardian profiles in one pass", "body": "On school and cram-school forms, JushoAI infers child and guardian roles automatically so you can fill both from separate profiles at once. It also suggests per-site profiles and shortens previews on revisits." },
       { "title": "Review in a preview before filling", "body": "Review every field and value first; filled fields are never overwritten, and overflow or pattern mismatches trigger warnings. You can undo right after filling, use one-shot guest mode without saving, or fill a single field." },
       { "title": "Rules first, AI as a helper", "body": "Fields are classified by rules first; only ambiguous ones go to your configured AI. You can review what is sent before sending ambiguous fields to AI, and the values themselves are produced by fixed logic." },
-      { "title": "Designed to keep your values local", "body": "Your profile and address values never leave your browser. AI calls send only field metadata, and temporary data such as multi-page carryover or guest input stays strictly in tab memory." },
+      { "title": "Designed to keep your values local", "body": "Your profile and address values never leave your browser. AI calls send only field metadata, and temporary data such as multi-page carryover or guest input stays only in memory." },
       { "title": "Unobtrusive button and dark mode", "body": "The \"JushoAI で入力\" button avoids fields with a translucent background, can be dragged aside, and can be hidden or registered as an excluded URL right from its \"X\" button. All screens follow your OS dark mode." }
     ]
   },
@@ -77,7 +77,7 @@
     "items": [
       { "title": "Nothing is filled until you approve", "body": "Pressing the button does not fill anything. Only the fields you confirm in the preview and approve with the fill button are filled. There is no auto-fill on page load." },
       { "title": "No overwriting, no truncating", "body": "Fields that already have a value are never overwritten. Values longer than maxlength or failing a field's pattern are skipped with a warning rather than truncated or forced in. Read-only and disabled fields are skipped too." },
-      { "title": "Undo after filling", "body": "Right after filling, the undo button restores only the fields JushoAI filled to their previous state; fields you edited afterwards are left alone. This history—like guest entries and multi-page carryover—lives strictly in tab memory and is never saved or sent." },
+      { "title": "Undo after filling", "body": "Right after filling, undo on the result screen or at the bottom right of the page restores only the fields JushoAI filled; fields you edited afterwards are left alone. This history—like guest entries and multi-page carryover—lives only in memory and is never saved or sent outside your device." },
       { "title": "Rules make the values, AI only classifies", "body": "AI only classifies ambiguous fields; rules produce every value, and AI is off by default. Before anything leaves the browser, the \"AI判定で送る内容\" panel lets you inspect metadata, keeps \"（要確認）\" rows excluded by default (toggleable per \"（要確認）\" row), lets \"ルールのみで入力する\" skip AI entirely, and never sends learned mappings." },
       { "title": "Strict checks on the destination", "body": "https only (http only for localhost and similar). Internal network addresses are rejected, and DNS results are checked when you save and again just before each call. Redirects are not followed. A new destination receives nothing until you have reviewed its IP addresses and approved it." },
       { "title": "Minimal keys and permissions", "body": "API keys are stored encrypted with AES-GCM and are never shown on the settings page. Network permission is not requested at install; only the saved provider's host is requested, when you save." },
@@ -122,7 +122,7 @@
       { "q": "Does it work on every form?", "a": "It handles common controls (text, email, tel, search, date including type=date, dropdowns, and gender/age-group radios), covering names, addresses, school/grade/cram school and workplace/department/job title. Unclassifiable fields, checkboxes and cross-origin iframes are left alone." },
       { "q": "Ollama returns 403.", "a": "Allow the extension's origin (chrome-extension:// followed by the extension ID) in Ollama's OLLAMA_ORIGINS setting." },
       { "q": "What if a form has fields for both a child and a guardian?", "a": "When you have 2 or more profiles registered and the form includes both child and guardian sections, the preview shows separate \"児童用\" (child) and \"保護者用\" (guardian) selectors so you can fill both in one pass." },
-      { "q": "Can I fill someone else's info once without saving it?", "a": "Yes. Open \"ゲストで入力\" (fill as guest) from the toolbar icon to enter values for a single fill without saving them to settings or using your 10-profile limit. Everything stays in tab memory and disappears afterward." }
+      { "q": "Can I fill someone else's info once without saving it?", "a": "Yes. Open \"ゲストで入力\" (fill as guest) from the toolbar icon to enter values for a single fill without saving them to settings or using your 10-profile limit. Everything stays in the page's memory and disappears afterward." }
     ],
     "more": "More questions and fixes are here"
   },

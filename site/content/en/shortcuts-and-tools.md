@@ -15,7 +15,7 @@ Use this when you want to fill one field instead of the whole form.
 - Put the cursor in the field and press `Alt+J`.
 - Or right-click the field and choose `JushoAI: この欄に入力` (fill this field with JushoAI; the menu text is in Japanese).
 
-Both run the same rule pipeline (including furigana conversion), your learned mappings for that site, and multi-page carryover within the same tab, with no AI and no external requests.
+Both run the same rule pipeline (including furigana conversion), your learned mappings for that site, and multi-page carryover, with no AI and no external requests.
 
 - Before injecting anything, the `この欄に入力` (fill this field) confirmation panel opens so you can check the value (`注入する` to fill, `キャンセル` or Esc to cancel).
 - Already-filled fields, `readonly` or `disabled` fields, values exceeding `maxlength` or failing `pattern`, dropdowns with no matching option, missing profile values, and unclassifiable fields are never filled—instead `この欄には入力できません` (cannot fill this field) shows the reason.
@@ -71,7 +71,7 @@ You can inspect or delete taught entries anytime under `覚えた対応付け` (
 
 ## Undo
 
-Right after filling, `元に戻す` (undo) on the result screen restores only the fields JushoAI filled back to empty. Fields you edited afterward are left alone. See [How JushoAI keeps your data safe](./safety.md) for how it works.
+Right after filling, `元に戻す` (undo) on the result screen restores only the fields JushoAI filled back to empty (or use the chip at the bottom right of the page). Fields you edited afterward are left alone. See [How JushoAI keeps your data safe](./safety.md) for how it works.
 
 ## What to read next
 

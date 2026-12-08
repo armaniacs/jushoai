@@ -31,7 +31,7 @@ When you are helping a family member or friend fill out a form once, or want to 
 
 - **Works before registering anything**: guest mode works even when you have no regular profile or address saved yet (it stays disabled on excluded URLs in `起動しないURL`).
 - **Never mixes with saved data**: for that single fill, your guest entries replace stored profiles and addresses. Fields you leave blank in guest mode stay empty instead of falling back to your saved data.
-- **Consumed and never persisted**: the values are consumed once applied, live strictly in tab memory, and are never written to browser storage, audit logs, history, or JSON export. Closing the tab discards them immediately.
+- **Consumed and never persisted**: the values are consumed once applied, live only in the current page's memory, and are never written to browser storage, audit logs, history, or JSON export. Reloading the page or closing the tab discards them.
 
 ## Save time on sites you revisit (shortened preview and per-site profile)
 
@@ -44,11 +44,11 @@ When you come back to a site you use often—such as a reservation portal or sch
 
 ## Carry values across multi-page forms
 
-On multi-step (wizard) forms inside the same tab, values you approved and entered on an earlier page are carried over as candidates for matching fields on later pages.
+On multi-step (wizard) forms that switch screens without loading a new page, values you approved and entered on an earlier step are carried over as candidates for matching fields on later steps. Nothing is carried over when `次へ` (next) loads a new page.
 
 - **How it helps**: values JushoAI entered on an earlier step (for example via `ゲストで入力` in guest mode, or when blank in the active profile or address) carry over to matching text-like `input` fields with the same `name` or `id` on later pages. Any registered value in the active profile or address still takes priority.
 - **Scope**: applies to text-like `input` fields only (`select` dropdowns and radio buttons must match each page's own options). Single-field fill (`Alt+J` or right-click) also uses carried-over values; see [Single-field fill, import, export and management](./shortcuts-and-tools.md).
-- **Tab-only lifetime**: carried values live strictly in tab memory. Closing the tab discards them at once, and they are never saved to storage, written to audit logs, exported, or sent externally.
+- **Tab-only lifetime**: carried values live only in the current page's memory. Reloading, loading another page or closing the tab discards them, and they are never saved to storage, written to audit logs, exported, or sent externally.
 
 ## Opt-in candidates for overflow and missing values
 

@@ -88,7 +88,7 @@ Apart from AI settings and the audit log, the following data stays strictly on y
 | Learned mappings | Browser storage (key `jushoai:field-mappings`). Domain + field signature (`name` / `id`) to category only (up to 500 entries). No profile values | No (plain text) | Oldest are deleted past the cap | Delete from the list on the settings page | Never |
 | Approval memory for shortened preview | Browser storage (key `jushoai:site-approvals`). Digests (hashes) of approved rows and selected IDs only (up to 100 sites). No raw values or labels | No (plain text) | Oldest are deleted past the cap | Automatic deletion past the cap only | Never |
 | Per-site profile hints | Browser storage (key `jushoai:site-profile-assignments`). Host name to profile ID only (up to 100 sites). No profile values | No (plain text) | Oldest are deleted past the cap | Automatic deletion past the cap only | Never |
-| Temporary memory (`元に戻す`, `ゲストで入力`, multi-page carryover) | Tab memory only. Not saved to storage or audit logs; disappears when the tab closes | Not applicable (never stored) | Disappears when the tab closes | Close the tab | Never |
+| Temporary memory (`元に戻す`, `ゲストで入力`, multi-page carryover) | Memory only (undo history in per-tab memory in the extension's background, the rest inside the current page). Not saved to storage or audit logs | Not applicable (never stored) | Disappears when the tab closes (guest and carryover also when you leave the page) | Close the tab | Never |
 
 The audit log and API keys are described in detail in `Audit log` and `How API keys are stored` above. In short: the audit log stays in `chrome.storage.local` (key `jushoai:audit-log`) in plain text and is deleted automatically after 7 days (oldest first when past the cap). You can delete it at any time with `ログを削除` (delete the log) on the settings page. Page-derived text can contain personal information, so handle the records at your own responsibility. API keys are saved in `chrome.storage.local` (key `jushoai:ai-settings`) encrypted with AES-GCM and are kept until replaced or deleted. Checking `保存済みの API キーを削除する` (delete the saved API key) and saving on the settings page removes them.
 
@@ -109,6 +109,8 @@ Reporting features open a pre-filled GitHub Issue draft only when you explicitly
 - **Partial-apply report (`内訳をissueで報告`)**: includes only counts per result (applied, already filled, too long, etc.), a minimized page URL (origin + first path segment), provider name, and extension version. No field metadata or category names are included.
 - **Re-analysis report (`開発に報告する`)**: includes the minimized page URL, provider name, extension version, before/after classifications, and field metadata (`name`, `htmlId`, `label`, `placeholder`, nearby heading, clipped to 80 characters each). If page text contains personal information, remove it before submitting the Issue.
 - **Bug report from settings (`不具合報告`)**: opens an empty template with only the extension version.
+
+If the page is on an IP address, a host name without a dot, or an internal name such as `.local` or `.internal`, the report says `intranet` instead of the host name.
 
 ## Other safeguards
 

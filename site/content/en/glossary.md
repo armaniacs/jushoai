@@ -30,7 +30,7 @@ When a single form contains sections for both a child and a guardian, JushoAI as
 
 ## Guest
 
-A one-shot, unsaved entry mode opened from `ゲストで入力` (fill as guest) in the toolbar popup. Typed values stay strictly in tab memory and disappear after that single fill or when the tab closes. See [How JushoAI keeps your data safe](./safety.md).
+A one-shot, unsaved entry mode opened from `ゲストで入力` (fill as guest) in the toolbar popup. Typed values stay only in the current page's memory and disappear after that single fill or when you leave the page. See [How JushoAI keeps your data safe](./safety.md).
 
 ## Learned mappings
 

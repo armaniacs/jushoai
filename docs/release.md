@@ -2,7 +2,7 @@
 
 ## 事前確認
 
-1. `make check`（typecheck + test + build）が通る
+1. `make check`（typecheck、lint、test、両ブラウザのビルドと manifest 検査、web-ext lint）が通る
 2. `make site` が通る
 3. `samples/` のサンプルフォームで、入力とプレビューを手動確認する
 4. `package.json` の `version` と `CHANGELOG.md` の見出しを、リリースするバージョンにする

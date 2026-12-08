@@ -24,6 +24,8 @@ JushoAI scans `text`, `email`, `tel`, `search` and `date` inputs and `select` li
 | Address | Prefecture, city, street, building, whole address (one field) | Prefecture dropdowns match spelling variants and numeric codes. Building overflow offers abbreviations; blank prefecture/city can use postal-code lookup candidates. |
 | English address | Country, address lines 1 to 4, postal code | When the address has an English address. |
 
+When prefecture, city, school, grade or cram-school dropdowns sit next to each other and choosing one loads the options of the next, JushoAI fills them in order. It waits up to 10 seconds for the next options. If nothing matches, it leaves the field empty and warns you. It never picks `海外` (overseas) or `その他` (other). It does not wait when another field sits between the dropdowns.
+
 ## Fields it does not support
 
 - Checkboxes, file inputs, multi-line text areas (`textarea`) and other input types
@@ -39,7 +41,6 @@ Even among supported input types, JushoAI leaves the following fields untouched 
 - **Site search boxes**: unlabeled inputs named `q`, `query`, `keyword`, etc. are treated as search boxes so they are never mistaken for name fields.
 - **Cram-school search assist inputs**: visual filter inputs in combo widgets are left alone so JushoAI does not fill only the display box while the underlying submission value stays empty.
 - **Prefecture/city filter dropdowns for picking a school**: excluded so filters for narrowing down a school list are not misclassified as your home address.
-- **Chained dropdowns whose options load after a prior selection**: because matching options do not exist yet, JushoAI stops safely with the `一致する選択肢がないため入力しません` (no matching option) warning.
 
 ## Out of scope
 

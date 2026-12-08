@@ -33,7 +33,7 @@ In Chrome, install from the [Chrome Web Store](https://chromewebstore.google.com
 1. In the settings page, register profiles (up to 10) and addresses (up to 10) independently; each address can be tied to the profile that uses it. To test before entering real personal data, click `架空の名前と住所を作って試す` (create a fictional name and address to try) at the top of the settings page.
 2. Click `JushoAI で入力` (fill with JushoAI), which appears near the form.
 3. Review the summary (`x / y 欄に入力できます（承認後に注入します）`) and field list in the preview (`入力内容の確認`), then click `入力する` (fill in).
-4. After applying, `入力結果` (fill results) appears, where `元に戻す` (undo) lets you restore only the fields JushoAI filled back to empty right afterward.
+4. After applying, `入力結果` (fill results) appears, where `元に戻す` (undo) lets you restore only the fields JushoAI filled back to empty right afterward. The undo chip at the bottom right also reappears after reloading a page of the same site.
 
 The button appears where it does not overlap fields, can be dragged (or moved with arrow keys) if it gets in the way, and uses a translucent background so underlying fields remain legible. In-page buttons, previews, and dialogs automatically follow your OS light/dark mode.
 
@@ -42,9 +42,9 @@ The toolbar icon shows what is registered and which profile is in use. Already-f
 ### Key features
 
 - **Child and guardian profiles**: On school or cram-school forms with both child and guardian sections, JushoAI infers each role and lets you fill both from separate profiles in one pass.
-- **One-shot guest mode (`ゲストで入力`)**: Open from the toolbar popup to fill someone else's details once without saving to settings (kept strictly in tab memory).
+- **One-shot guest mode (`ゲストで入力`)**: Open from the toolbar popup to fill someone else's details once without saving to settings (kept only in the page's memory).
 - **Shortened previews and per-site profile hints**: Revisiting the same form collapses unchanged rows into `前回と同じ` and suggests the profile you used on that host first.
-- **Multi-page carryover**: Values approved on earlier steps of a multi-page form inside the same tab are offered for matching fields on later pages (tab memory only).
+- **Multi-page carryover**: On multi-step forms that advance without loading a new page, values approved on earlier steps are offered for matching fields on later steps (page memory only).
 - **Opt-in assist candidates**: Proposes building-name abbreviations on `maxlength` overflow (`略記して入れる`), local kana reading lookups when furigana is blank, and postal-prefix lookups when prefecture/city is blank (`補助候補を入れる`)—all unchecked by default.
 - **Single-field fill and learned mappings**: Fill one focused field via `Alt+J` or right-click (`JushoAI: この欄に入力`), or teach a site-specific meaning with `直す` in the preview (learned fields are never sent to AI).
 - **Import from form and JSON migration**: Draft a profile or address from an open form (`フォームから取り込む`), or export/import JSON across browsers.
