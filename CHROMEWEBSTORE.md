@@ -1,6 +1,6 @@
 # Chrome Web Store Listing - JushoAI
 
-> Last Updated: 2026-11-16
+> Last Updated: 2026-12-08
 
 本書は JushoAI の Chrome ウェブストア公開に関する Single Source of Truth である。ストアの入力欄と本書の対応する章の内容が食い違った場合、本書を正としてストア側を直す。
 
@@ -37,6 +37,10 @@ JushoAI は、日本式の申込フォーム (姓名・フリガナ・分割さ�
 - プロファイルも住所も10件まで登録できます。住所は使うプロファイルに結び付けられます
 - フォームの近くに出る「JushoAI で入力」ボタンから使います。ボタンが邪魔なときはドラッグでどかせます
 - AI を呼び出すたびに、送った内容と応答の記録を端末内に7日間だけ残します。設定ページの「通信の監査ログ」で確認・ダウンロード・削除できます
+- 入力した直後は「元に戻す」で、入れた欄だけを戻せます
+- 学校や塾の申込では、児童用と保護者用のプロファイルを使い分けて入力できます
+- 都道府県を選ぶと市区町村が読み込まれるような連動する選択欄は、順に入力します
+- 保存せず 1 回だけ使う「ゲストで入力」と、1 欄だけの入力ができます
 
 使い方
 1. 拡張機能の設定ページで、プロファイル (氏名・フリガナ・メール・電話番号) と住所を登録します
@@ -45,7 +49,7 @@ JushoAI は、日本式の申込フォーム (姓名・フリガナ・分割さ�
 
 プライバシーと権限のお願い
 - 登録したプロファイルの値は外部に送りません。AI を使う設定にしたときだけ、ルールで判定できない欄の情報 (欄の名前・ラベル・入力例・見出しなど) を、選んだプロバイダーに送ります
-- 「すべてのサイトのデータを読み取って変更する」の確認は、どの申込ページでも入力欄を見分けるために使います。ページを開いただけでは何も読み取らず、何も送りません
+- 「すべてのサイトのデータを読み取って変更する」の確認は、どの申込ページでも入力欄を見分けるために使います。ページを開くと、ボタンを出すかどうかを決めるために入力欄を端末内で調べます。何も送りません
 - 画面の表示は日本語専用です (意図的な仕様です)
 
 サポート
@@ -61,17 +65,21 @@ Key features
 - Fields are classified by built-in rules first; only fields the rules cannot decide go to the AI provider you choose (an OpenAI-compatible API, Gemini, or the browser built-in AI). Entered values are produced by fixed processing, never invented by AI
 - Before anything is entered, a preview lists every field and value for your approval. Fields that already have input are left alone, and values longer than the field limit are skipped with a warning
 - Save up to 10 profiles and 10 addresses. Each address belongs to the profile that uses it
-- Start from the "Fill with JushoAI" button near the form. If the button covers anything, drag it aside
+- Start from the "JushoAI で入力" button near the form. If the button covers anything, drag it aside
 - Every AI call leaves a log of the sent content and the reply on your device for 7 days. Review, download, or delete it from the audit log page in settings
+- Right after filling, undo restores only the fields that were filled
+- On school and cram-school forms, fill the child and guardian fields from separate profiles
+- Dependent dropdowns, such as a city list that loads after you pick a prefecture, are filled in order
+- Fill once as a guest without saving, or fill a single field
 
 How to use
 1. Register your profile (name, furigana, email, phone) and addresses on the extension settings page
-2. Press "Fill with JushoAI" near the form
+2. Press "JushoAI で入力" near the form
 3. Check the field and value list in the preview, then press "入力する"
 
 Privacy and permission notes
 - Your saved profile values are never sent anywhere. Only when you turn AI on, information about fields the rules cannot decide (field names, labels, examples, nearby headings) goes to the provider you chose
-- The "read and change data on all sites" prompt is needed to tell fields apart on any application page. Merely opening a page reads and sends nothing
+- The "read and change data on all sites" prompt is needed to tell fields apart on any application page. Opening a page checks its fields on your device to decide whether to show the button, and sends nothing
 - The extension screens are intentionally Japanese-only
 
 Support
@@ -127,7 +135,7 @@ Japanese (画面の表示は日本語専用。ストアの説明文は日本語�
 | https://*/* | optional_host_permissions | AI 判定でクラウドのプロバイダー (OpenAI 互換 API または Gemini) を選んだとき、その選んだ宛先への分類の問い合わせを送るために使います。初期状態では送らず、設定の保存時に毎回ブラウザーの確認が出て、拒否した場合は AI を使わずルールだけで動作します。 |
 | http://localhost/* | optional_host_permissions | 自分のパソコン上で動く AI (Ollama や LM Studio など) を使う設定のときに、その宛先への分類の問い合わせを送るために使います。外部のサイトには送りません。保存時のブラウザーの確認は https 宛先と同様に出ます。 |
 | http://127.0.0.1/* | optional_host_permissions | 上と同じく、自分のパソコン上で動く AI を数字表記の宛先で使う設定のときの送り先として使います。外部のサイトには送らず、保存時のブラウザーの確認も同様に出ます。 |
-| content_scripts <all_urls> | content_scripts matches | 「JushoAI で入力」を押したページで、入力欄の種類 (氏名・フリガナ・住所など) を見分けてプレビューの一覧を作るために、表示中のページの入力欄を読み取ります。ページを開いただけでは読み取りも送信も行わず、入力の実行はプレビューの承認があった欄だけです。 |
+| content_scripts <all_urls> | content_scripts matches | 表示中のページの入力欄の種類 (氏名・フリガナ・住所など) を端末内で見分けて、「JushoAI で入力」ボタンの表示とプレビューの一覧作成に使います。ページを開いただけでは何も送信せず、入力の実行はプレビューの承認があった欄だけです。 |
 
 (審査官向けの具体的な理由を各1文以上で記載。「動くために必要」は使っていない)
 
@@ -149,7 +157,7 @@ Japanese (画面の表示は日本語専用。ストアの説明文は日本語�
 | Location | No | No | - | No |
 | Web history | No | No | - | No |
 | User activity | No | No | - | No |
-| Website content | Yes (入力実行時に表示中の入力欄とそのラベル・見出しを読み取る) | AI 設定時のみ Yes (ルールで判定できない欄の情報だけを、選んだプロバイダーに送る。ブラウザー内蔵 AI は端末内で動き、外部に送らない) | 入力欄の分類 | 選んだクラウドのプロバイダーのみ (ブラウザー内蔵 AI の場合はなし) |
+| Website content | Yes (表示中の入力欄とそのラベル・見出しを読み取る) | AI 設定時のみ Yes (ルールで判定できない欄の情報だけを、選んだプロバイダーに送る。ブラウザー内蔵 AI は端末内で動き、外部に送らない) | 入力欄の分類 | 選んだクラウドのプロバイダーのみ (ブラウザー内蔵 AI の場合はなし) |
 
 (実装との一致: プロファイル値は外部送信しないこと、AI 利用時のみ欄の情報 (name・label・placeholder・見出し・type・maxlength など) を選択プロバイダーに送ること、API キーは AES-GCM の封筒 (エンベロープ) で暗号化したまま保存し使うときだけ復号すること、通信先 host 権限は optional で設定保存時に要求することは、src/ai/* と src/llm/* の実装のとおりである。ラベルや見出しはページ上の文言のため、ページに表示されている個人情報が送信内容に含まれることがある)
 
@@ -194,6 +202,14 @@ https://armaniacs.github.io/jushoai/ (package.json の homepage と一致)
 
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
+| 0.3.0 | 2026-12-07 | 処理中表示の段階の整理、「元に戻す」の結果表示の文言統一。 | 未提出 |
+| 0.2.6 | 2026-12-07 | ボタンを押した直後の処理中表示と二重実行の防止。 | Submitted (release.yml 自動) |
+| 0.2.5 | 2026-12-06 | 再読み込み後の「元に戻す」、適用待ちと再分析中の操作ロック、連動セレクトの不一致の即時判定。 | 承認待ち (release.yml) |
+| 0.2.4 | 2026-12-05 | 親子連動セレクトの順次入力、公開 Issue に内部ホスト名を載せない修正。 | Submitted (release.yml 自動) |
+| 0.2.3 | 2026-12-02 | ドキュメントサイトのリデザイン。 | Submitted (release.yml 自動) |
+| 0.2.2 | 2026-12-01 | 開発依存の更新（cross-spawn の脆弱性解消）。 | Submitted (release.yml 自動) |
+| 0.2.1 | 2026-12-01 | 郵便番号の補助候補を全国対応。 | Submitted (release.yml 自動) |
+| 0.2.0 | 2026-11-25 | 元に戻す、役割別プロファイル、1 欄入力、覚えた対応付け、ゲスト入力などの追加。 | Submitted (Release 作成の step は失敗) |
 | 0.1.39 | 2026-11-20 | fixture 雛形の type=date 対応と上書きガード、開発依存の更新（node-forge 脆弱性解消）、誕生日語 1 欄型判定の拡張、oxlint 導入。 | Submitted (release.yml 自動) |
 | 0.1.38 | 2026-11-18 | 除外登録の即時取り消しと解除先案内、ダイアログの a11y（Esc・フォーカス・読み上げ）、除外 URL 一致規則の修正（origin + セグメント境界）、mail 語誤判定の修正、クラウド分類の待ち時間上限の復元、pattern ReDoS の fall-open。 | Submitted (release.yml 自動) |
 | 0.1.37 | 2026-11-18 | ドキュメントサイトの全面改修（表とコード枠のキーボードスクロール、コピー結果の表示統一、現在地表示、FAQ アニメ、動画の遅延読込と MP4 化）。 | Submitted (release.yml 自動) |

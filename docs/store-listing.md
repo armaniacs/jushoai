@@ -32,6 +32,10 @@ JushoAI
 - 入力済みの欄は上書きしません。maxlength を超える値は切り詰めず、警告して入力しません
 - React や Vue で作られたフォームにも入力できます
 - 英語のページでは、姓名をローマ字、住所を英語住所の項目で入力します
+- 入力した直後は「元に戻す」で、入れた欄だけを戻せます
+- 学校や塾の申込では、児童用と保護者用のプロファイルを使い分けて入力できます
+- 都道府県を選ぶと市区町村が読み込まれるような連動する選択欄は、順に入力します
+- 保存せず 1 回だけ使う「ゲストで入力」と、1 欄だけの入力ができます
 
 プライバシー
 - 初期設定では AI を使わず、外部への通信はありません
@@ -42,7 +46,7 @@ JushoAI
 - AI を呼び出した記録は端末内に 7 日間だけ残り、設定ページで確認・削除できます
 
 使い方
-1. 設定ページでプロファイルを登録します
+1. 設定ページでプロファイルと住所を登録します
 2. フォームのあるページで「JushoAI で入力」を押します
 3. プレビューを確認して承認します
 
@@ -62,6 +66,10 @@ Features
 - Fields that already have a value are never overwritten. Values longer than maxlength are not truncated; they are skipped with a warning
 - Works with forms built with React or Vue
 - On English pages, fills names in romaji and addresses in English-style fields
+- Right after filling, undo restores only the fields that were filled
+- On school and cram-school forms, fill the child and guardian fields from separate profiles
+- Dependent dropdowns, such as a city list that loads after you pick a prefecture, are filled in order
+- Fill once as a guest without saving, or fill a single field
 
 Privacy
 - By default no AI is used and nothing is sent anywhere
@@ -72,7 +80,7 @@ Privacy
 - A log of AI calls is kept on your device for 7 days only, and can be viewed or deleted on the settings page
 
 How to use
-1. Register your profile on the settings page
+1. Register your profile and address on the settings page
 2. Press "JushoAI で入力" on a page with a form
 3. Review the preview and approve
 
