@@ -680,6 +680,19 @@ describe('mountButton', () => {
       expect(badge().textContent).toBe('AI 有効');
     });
 
+    it('emphasizes visibly on pulseBusy and then settles back', () => {
+      vi.useFakeTimers();
+      const { handle, wrap, button, badge } = mount();
+      handle.setStatus({ status: 'available', provider: 'built-in' });
+      handle.setBusy('classify');
+      handle.pulseBusy();
+      expect(wrap().classList.contains('pulse')).toBe(true);
+      expect(button().textContent).toBe('分類中…');
+      expect(badge().textContent).toBe('AI 有効');
+      vi.advanceTimersByTime(400);
+      expect(wrap().classList.contains('pulse')).toBe(false);
+    });
+
     it('does not announce busy progress through aria-live', () => {
       const { handle, button, badge } = mount();
       handle.setBusy('preparing');

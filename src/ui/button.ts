@@ -127,6 +127,7 @@ const CSS = `
   @media (prefers-reduced-motion: reduce) {
     .wrap.busy::before { animation: none; border-top-color: rgba(255,255,255,.35); opacity: .7; }
   }
+  .wrap.pulse { filter: brightness(1.25); }
   .dismiss { all: initial; position: absolute; top: -10px; right: -10px; width: 22px; height: 22px;
     border-radius: 50%; background: rgba(0,0,0,.45); color: #fff;
     font: 700 13px/22px system-ui, sans-serif; text-align: center; cursor: pointer;
@@ -298,6 +299,7 @@ export function mountButton(
   let lastInfo: AiStatusInfo = INITIAL;
   let statusKnown = false;
   let errorTimer: number | undefined;
+  let pulseTimer: number | undefined;
   let busyStage: RunProgressStage | null = null;
   let busyTimer: number | undefined;
   let busyStartedAt = 0;
@@ -378,8 +380,14 @@ export function mountButton(
     pulseBusy() {
       // Re-press while running: no double run. Re-asserting the busy wording
       // is itself the visible answer (the display never goes idle mid-run),
-      // plus a reposition so a layout shift cannot strand it.
-      if (busyStage) button.textContent = RUN_STAGE_TEXT[busyStage];
+      // plus a brief emphasis and a reposition so a layout shift cannot strand it.
+      renderBusy();
+      wrap.classList.remove('pulse');
+      // アニメーション再発火のためのリフロー強制ではなくクラスの付け直しで十分
+      // （transition のない単発強調のため）。
+      wrap.classList.add('pulse');
+      window.clearTimeout(pulseTimer);
+      pulseTimer = window.setTimeout(() => wrap.classList.remove('pulse'), 300);
       handle.reposition();
     },
     reposition(avoid?: Rect[]) {
@@ -441,6 +449,7 @@ export function mountButton(
       // would still flip text and reposition after the timeout, extending the
       // handle's closure past teardown.
       window.clearTimeout(errorTimer);
+      window.clearTimeout(pulseTimer);
       window.clearInterval(busyTimer);
       // Drop an in-flight drag's window listeners: without this, a destroyed
       // banner keeps dragging the (removed) host after the release.
