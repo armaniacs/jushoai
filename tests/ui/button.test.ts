@@ -795,5 +795,29 @@ describe('mountButton', () => {
       handle.clearBusy();
       expect(host.style.left).toBe('50px');
     });
+
+    it('skips redraw when the busy text is unchanged', () => {
+      vi.useFakeTimers();
+      const { handle } = mount();
+      const spy = vi.spyOn(handle, 'reposition');
+      handle.setBusy('classify');
+      spy.mockClear();
+      // 同一段階・同一秒の再 setBusy: 文言は '分類中…' のまま変わらない。
+      handle.setBusy('classify');
+      // renderBusy 由来の再計算は省かれ、setBusy 本体の1回だけ残る。
+      expect(spy).toHaveBeenCalledTimes(1);
+    });
+
+    it('recalculates when the busy text changes', () => {
+      vi.useFakeTimers();
+      const { handle, button } = mount();
+      const spy = vi.spyOn(handle, 'reposition');
+      handle.setBusy('classify');
+      spy.mockClear();
+      vi.advanceTimersByTime(1000);
+      // 1秒経過で文言が '分類中… 1秒' に変わる: 更新＋再計算が行われる。
+      expect(button().textContent).toBe('分類中… 1秒');
+      expect(spy.mock.calls.length).toBeGreaterThanOrEqual(1);
+    });
   });
 });
