@@ -43,6 +43,8 @@ Dragging the button (about 20 seconds)
 3. Review the compatibility summary (`x / y 欄に入力できます（承認後に注入します）`) and the list of fields and values. Rows with a note are skipped. Overflowing building names (`略記して入れる`) and missing-field dictionary lookups (`補助候補を入れる`) appear as opt-in checkboxes.
 4. Click `入力する` (fill in) to enter values into all fields without a note (plus any opt-in candidates you checked).
 
+When you press the button, its label changes to `準備中…` (preparing). With AI on, it then shows `送信確認待ち…` (waiting for your approval to send) and `分類中…` (classifying) as needed. Pressing it again while it runs does not start a second run.
+
 | Note | Meaning |
 |---|---|
 | `入力済みのため上書きしません` | The field already has a value. |
@@ -84,6 +86,8 @@ Removing an entry from the list and saving brings JushoAI back on that page.
 When rules cannot identify some fields, click `AI で分析` (analyze with AI) in the preview to reclassify them using your configured AI provider. Running `AI で分析` from inside the preview re-sends non-excluded fields without reopening `AI判定で送る内容`. See [Setting up an AI provider](./ai-providers.md) for setup details.
 
 After reanalysis completes, a `開発に報告する` (report to developers) checkbox appears next to `入力する`. If you check it before clicking `入力する`, a public GitHub issue draft opens with the minimized URL, classification results, and field metadata—never your profile values.
+
+While a fill is waiting or reanalysis is running, you cannot change the profile, address or role selectors, use `直す` (fix), or toggle suggestion checkboxes.
 
 ## What to read next
 

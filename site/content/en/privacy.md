@@ -110,6 +110,8 @@ Reporting features open a pre-filled GitHub Issue draft only when you explicitly
 - **Re-analysis report (`開発に報告する`)**: includes the minimized page URL, provider name, extension version, before/after classifications, and field metadata (`name`, `htmlId`, `label`, `placeholder`, nearby heading, clipped to 80 characters each). If page text contains personal information, remove it before submitting the Issue.
 - **Bug report from settings (`不具合報告`)**: opens an empty template with only the extension version.
 
+If the page is on an IP address, a host name without a dot, or an internal name such as `.local` or `.internal`, the report says `intranet` instead of the host name.
+
 ## Other safeguards
 
 Safeguards while filling, destination checks and UI isolation are described in [How JushoAI keeps your data safe](./safety.md).
