@@ -1,4 +1,5 @@
 import { validateProfile } from './core/profile';
+import { KvStoreSaveError, readKv, writeKv } from './kv-store';
 import type { KvSpec } from './kv-store';
 import {
   EMPTY_ADDRESS, EMPTY_PROFILE, type Address, type Profile, type StoredData,
@@ -64,6 +65,7 @@ export class StorageReadError extends Error {
 
 export function isQuotaExceededError(err: unknown): boolean {
   if (err instanceof StorageSaveError) return isQuotaExceededError(err.cause);
+  if (err instanceof KvStoreSaveError) return isQuotaExceededError(err.cause);
   const text = err instanceof Error ? `${err.name} ${err.message}` : String(err);
   return /quota/i.test(text);
 }
@@ -80,13 +82,12 @@ export function parseLastUsed(raw: unknown): LastUsed {
 }
 
 export async function loadLastUsed(): Promise<LastUsed> {
-  const result = await chrome.storage.local.get(LAST_KEY);
-  return parseLastUsed(result[LAST_KEY]);
+  return readKv(LAST_USED_STORE);
 }
 
 export async function saveLastUsed(v: LastUsed): Promise<void> {
   try {
-    await chrome.storage.local.set({ [LAST_KEY]: v });
+    await writeKv(LAST_USED_STORE, v);
   } catch (err) {
     throw new StorageSaveError('最終使用状態の保存に失敗しました', err);
   }
@@ -109,13 +110,12 @@ export function parseBackupMeta(raw: unknown): BackupMeta {
 }
 
 export async function loadBackupMeta(): Promise<BackupMeta> {
-  const result = await chrome.storage.local.get(BACKUP_KEY);
-  return parseBackupMeta(result[BACKUP_KEY]);
+  return readKv(BACKUP_STORE);
 }
 
 export async function saveBackupMeta(v: BackupMeta): Promise<void> {
   try {
-    await chrome.storage.local.set({ [BACKUP_KEY]: v });
+    await writeKv(BACKUP_STORE, v);
   } catch (err) {
     throw new StorageSaveError('バックアップ状態の保存に失敗しました', err);
   }
@@ -123,8 +123,10 @@ export async function saveBackupMeta(v: BackupMeta): Promise<void> {
 
 // The profile store's load specs: the flow-unit loader
 // (src/content/flow-state.ts) batches these with the learning stores' specs so
-// a flow reads all its keys in one get([keys...]) call. loadData/loadLastUsed
-// keep their own reads and error modes; the specs only supply key + parse.
+// a flow reads all its keys in one get([keys...]) call. loadData/loadLastUsed/
+// loadBackupMeta go through readKv/writeKv; saveData/saveImported keep direct
+// access only for the versioned envelope (unknown-key/version preservation has
+// no KvSpec hook).
 export const DATA_STORE: KvSpec<StoredData> = {
   key: KEY,
   parse: (raw) => migrateData(raw as LegacyStoredData | undefined),
@@ -316,8 +318,7 @@ export function migrateData(
 }
 
 export async function loadData(): Promise<StoredData> {
-  const result = await chrome.storage.local.get(KEY);
-  return migrateData(result[KEY] as LegacyStoredData | undefined);
+  return readKv(DATA_STORE);
 }
 
 // Serializes the in-memory lists back into the versioned envelope (WHY): an

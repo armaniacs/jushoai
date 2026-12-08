@@ -1,6 +1,6 @@
 import { AuditedClassifier, type TracedClassifier } from '../ai/audited-classifier';
 import { capAuditPageUrl, minimizeAuditPageUrl, type AuditPurpose, type AuditRecorder } from '../ai/audit-log';
-import { createGeminiClassifier, createOpenAiClassifier, HttpAuthError, HttpRequestError, isRejectedStatus } from '../ai/http-classifiers';
+import { createGeminiClassifier, createOpenAiClassifier, HttpAuthError, httpFailureKind } from '../ai/http-classifiers';
 import { originOf } from '../ai/key-reentry';
 import type { FirstDialVerdict } from '../ai/first-dial';
 import { requiredHostOrigins } from '../ai/permissions';
@@ -211,20 +211,14 @@ export class ProviderRegistry {
     return null;
   }
 
-  // Single source of the throw-path failure vocabulary: classify() and test()
-  // share the 401/403 and rejected-shape rows; only the unknown row is
-  // route-specific (UNKNOWN_FAILURE_BY_ROUTE, pinned by tests). Auth recording
-  // lives in authFailure, so this mapping is only reached after that fold
-  // returned null; the HttpAuthError arm stays so a future call site that
-  // skips the fold still gets the right reason. Success-path bookkeeping
-  // (authFailed add/delete) stays with each caller. ClassifyFailure and
-  // TestFailure are the same literal set under two names, so this return type
-  // satisfies both wire shapes.
+  // Throw-path vocabulary shares the HTTP-error fold with the attempt path
+  // (httpFailureKind): only the unknown row stays route-specific
+  // (UNKNOWN_FAILURE_BY_ROUTE, pinned by tests). Auth recording lives in
+  // authFailure, so this mapping is only reached after that fold returned
+  // null. ClassifyFailure and TestFailure are the same literal set under two
+  // names, so this return type satisfies both wire shapes.
   private mapFailure(e: unknown, route: FailureRoute): TestFailure {
-    if (e instanceof HttpAuthError) return 'auth';
-    if (e instanceof HttpRequestError && isRejectedStatus(e.status)) return 'rejected';
-    if (e instanceof HttpRequestError) return 'network';
-    return UNKNOWN_FAILURE_BY_ROUTE[route];
+    return httpFailureKind(e) ?? UNKNOWN_FAILURE_BY_ROUTE[route];
   }
 
   async classify(

@@ -668,7 +668,7 @@ describe('mountButton', () => {
       vi.advanceTimersByTime(4000);
       // transient 復帰はバッジだけを lastInfo に戻す: busy 文言は混ざらない。
       expect(badge().textContent).toBe('AI 有効');
-      expect(button().textContent).toBe('分類中…');
+      expect(button().textContent).toBe('分類中… 4秒');
     });
 
     it('keeps the busy wording on pulseBusy without touching the badge', () => {
@@ -680,12 +680,103 @@ describe('mountButton', () => {
       expect(badge().textContent).toBe('AI 有効');
     });
 
+    it('emphasizes visibly on pulseBusy and then settles back', () => {
+      vi.useFakeTimers();
+      const { handle, wrap, button, badge } = mount();
+      handle.setStatus({ status: 'available', provider: 'built-in' });
+      handle.setBusy('classify');
+      handle.pulseBusy();
+      expect(wrap().classList.contains('pulse')).toBe(true);
+      expect(button().textContent).toBe('分類中…');
+      expect(badge().textContent).toBe('AI 有効');
+      vi.advanceTimersByTime(400);
+      expect(wrap().classList.contains('pulse')).toBe(false);
+    });
+
+    it('keeps elapsed seconds on pulseBusy after the timer has ticked', () => {
+      vi.useFakeTimers();
+      const { handle, wrap, button, badge } = mount();
+      handle.setStatus({ status: 'available', provider: 'built-in' });
+      handle.setBusy('classify');
+      vi.advanceTimersByTime(3000);
+      expect(button().textContent).toBe('分類中… 3秒');
+      handle.pulseBusy();
+      // sec-preserving path: the pulse must not reset the wording to sec=0.
+      expect(button().textContent).toBe('分類中… 3秒');
+      expect(badge().textContent).toBe('AI 有効');
+      expect(wrap().classList.contains('pulse')).toBe(true);
+      vi.advanceTimersByTime(400);
+      expect(wrap().classList.contains('pulse')).toBe(false);
+      expect(button().textContent).toBe('分類中… 3秒');
+    });
+
+    it('is a no-op for the pulse class when idle', () => {
+      vi.useFakeTimers();
+      const { handle, wrap, button } = mount();
+      handle.pulseBusy();
+      expect(wrap().classList.contains('pulse')).toBe(false);
+      expect(button().textContent).toBe('JushoAI で入力');
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
     it('does not announce busy progress through aria-live', () => {
       const { handle, button, badge } = mount();
       handle.setBusy('preparing');
       handle.pulseBusy();
       expect(button().hasAttribute('aria-live')).toBe(false);
       expect(badge().hasAttribute('aria-live')).toBe(false);
+    });
+
+    it('appends elapsed seconds while busy and keeps counting across stages', () => {
+      vi.useFakeTimers();
+      const { handle, button } = mount();
+      handle.setBusy('preparing');
+      // 呼び直後は秒なし（既存の同期的文言を維持）。
+      expect(button().textContent).toBe('準備中…');
+      vi.advanceTimersByTime(1000);
+      expect(button().textContent).toBe('準備中… 1秒');
+      // 段階遷移ではカウンタをリセットしない（総経過時間）。
+      handle.setBusy('classify');
+      expect(button().textContent).toBe('分類中… 1秒');
+      vi.advanceTimersByTime(7000);
+      expect(button().textContent).toBe('分類中… 8秒');
+    });
+
+    it('stops the busy timer on clearBusy and destroy', () => {
+      vi.useFakeTimers();
+      const { handle, button } = mount();
+      handle.setBusy('classify');
+      expect(vi.getTimerCount()).toBe(1);
+      vi.advanceTimersByTime(3000);
+      expect(button().textContent).toBe('分類中… 3秒');
+      handle.clearBusy();
+      expect(button().textContent).toBe('JushoAI で入力');
+      expect(vi.getTimerCount()).toBe(0);
+      handle.setBusy('classify');
+      expect(vi.getTimerCount()).toBe(1);
+      handle.destroy();
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('does not announce elapsed progress through aria-live', () => {
+      vi.useFakeTimers();
+      const { handle, button } = mount();
+      handle.setBusy('classify');
+      vi.advanceTimersByTime(5000);
+      expect(button().hasAttribute('aria-live')).toBe(false);
+    });
+
+    it('shows a spinner while busy without adding DOM children to the button', () => {
+      const { handle, button, wrap, css } = mount();
+      handle.setBusy('classify');
+      // スピナーは .wrap の busy クラス＋::before で表現し、button の子は増やさない
+      // （innerHTML 禁止の既存 pin を守る）。
+      expect(wrap().classList.contains('busy')).toBe(true);
+      expect(button().children).toHaveLength(0);
+      expect(css()).toMatch(/\.wrap\.busy::before \{[^}]*animation: jushoai-spin/);
+      expect(css()).toContain('@media (prefers-reduced-motion: reduce)');
+      handle.clearBusy();
+      expect(wrap().classList.contains('busy')).toBe(false);
     });
 
     it('repositions after a busy wording change (button width changes)', () => {

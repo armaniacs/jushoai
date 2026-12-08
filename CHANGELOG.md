@@ -6,6 +6,16 @@
 
 ## [Unreleased]
 
+- 青ボタン押下後の待ち時間に進捗が見えるようにした（回転表示・段階＋経過秒・再押下の応答）。実行内容の変更はない
+
+## [0.3.1] - 2026-12-09
+
+### Changed
+
+- 内部構造の整理（外部挙動は不変）。プロファイル・最終使用・バックアップの読み書きを `kv-store` 経由に一本化し、保存失敗の外向き型（`StorageSaveError`）は維持した。`saveData/saveImported` の版付き envelope 経路は温存した
+- AI分類の失敗理由の `instanceof` 判定を `httpFailureKind` に一本化した（試行経路とレジストリ経路の二重化を解消）。監査語彙の status 粒度と状態系ポーリングの `null` 契約は維持した
+- 同期プリフィルタを `src/content/prefilter.ts`、幅寄せ・パターン適合判定を `src/core/planner-guards.ts` に切り出した（無変更移動）。カナ語彙の重複表記を `KANA_WORDS` に一本化し、新規種別の配置先（語彙系→`DISPATCH`、連絡先・氏名形状→`classifyText`）をコメントに明記した
+
 ## [0.3.0] - 2026-12-08
 
 ### Fixed

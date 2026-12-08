@@ -19,6 +19,12 @@ const UNKNOWN_STATUS: AiStatusInfo = { status: 'unavailable', provider: 'none' }
 // Single backbone for the background calls: public signatures (timeout
 // argument, null fallback) stay put while timeout/parse additions land here.
 // Thin wrappers above keep their types and defaults untouched.
+// WHY null on any failure (vs classify-transport's 'network'): these are
+// status/test/audit polling paths whose callers already treat "unknown" as a
+// single UI state (UNKNOWN_STATUS / null disables AI and keeps rule-only
+// fill working). The classify failure reason travels on the classify wire
+// response itself, not through here, so preserving it here would change the
+// public signature without a reader.
 async function callBackground<T>(msg: unknown, ms: number, parse: (v: unknown) => T | null): Promise<T | null> {
   try {
     return parse(await sendWithTimeout(msg, ms));

@@ -125,16 +125,23 @@ export interface RetryOptions {
 export const isRejectedStatus = (status: number | null): boolean =>
   status === 400 || status === 422;
 
-// the unified seam's failureReason for one HTTP attempt, mirroring the
-// classify-branch mapping in ProviderRegistry.mapFailure (which stays the owner
-// of the throw-path vocabulary). Success and offline/empty fast paths report
-// null; auth rejections report 'auth', rejected shapes 'rejected', other HTTP
-// failures 'network', and anything else 'bad-response'.
-const failureReasonOf = (error: unknown): 'auth' | 'rejected' | 'network' | 'bad-response' => {
+// Single owner of the HTTP-error kind: the attempt return-value mapping
+// (failureReasonOf below) and the registry throw-path mapping
+// (ProviderRegistry.mapFailure) share this fold so instanceof logic lives in
+// one place. null means "not an HTTP-shaped error" and each caller applies its
+// own unknown-row (attempt: FALLBACK_CLASSIFY_FAILURE, registry: route table).
+export function httpFailureKind(error: unknown): 'auth' | 'rejected' | 'network' | null {
   if (error instanceof HttpAuthError) return 'auth';
   if (error instanceof HttpRequestError) return isRejectedStatus(error.status) ? 'rejected' : 'network';
-  return FALLBACK_CLASSIFY_FAILURE;
-};
+  return null;
+}
+
+// the unified seam's failureReason for one HTTP attempt. Success and
+// offline/empty fast paths report null; auth rejections report 'auth',
+// rejected shapes 'rejected', other HTTP failures 'network', and anything else
+// 'bad-response'.
+const failureReasonOf = (error: unknown): 'auth' | 'rejected' | 'network' | 'bad-response' =>
+  httpFailureKind(error) ?? FALLBACK_CLASSIFY_FAILURE;
 
 // Bounded response read: the Content-Length check rejects an oversized body
 // before a single byte is consumed, and the stream reader caps bodies that

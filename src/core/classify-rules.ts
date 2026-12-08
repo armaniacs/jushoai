@@ -56,6 +56,11 @@ const AUTOCOMPLETE = new Map<string, Category>([
 // and every matcher has a name visible in stack traces. Domain vocab modules
 // own their entry slices (classify-vocab-*); the spread order below is the
 // single owner of the overall priority.
+// New-kind placement contract (two paths on purpose): role/school/office/
+// gender/address/age/name vocab kinds go in DISPATCH slices; contact-identifier
+// (email/tel/fax/zip) and name-shape (LAST/FIRST/FULL_NAME/addressFull) kinds
+// go in classifyText's source loop below (different confidence scale
+// 0.8/0.7/0.65 vs DISPATCH 0.7/0.65). A kind must not live in both.
 const DISPATCH: readonly MatcherEntry[] = [
   ...birthEntries,
   ...schoolEntries,

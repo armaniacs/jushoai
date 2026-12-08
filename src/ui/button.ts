@@ -120,6 +120,14 @@ const CSS = `
   .badge[data-status="disabled"] { background: rgba(0,0,0,.3); }
   .hint { position: absolute; width: 1px; height: 1px; overflow: hidden;
     clip-path: inset(50%); white-space: nowrap; }
+  .wrap.busy::before { content: ''; flex: none; width: 12px; height: 12px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,.35); border-top-color: var(--jushoai-banner-fg);
+    animation: jushoai-spin 0.9s linear infinite; }
+  @keyframes jushoai-spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) {
+    .wrap.busy::before { animation: none; border-top-color: rgba(255,255,255,.35); opacity: .7; }
+  }
+  .wrap.pulse { filter: brightness(1.25); }
   .dismiss { all: initial; position: absolute; top: -10px; right: -10px; width: 22px; height: 22px;
     border-radius: 50%; background: rgba(0,0,0,.45); color: #fff;
     font: 700 13px/22px system-ui, sans-serif; text-align: center; cursor: pointer;
@@ -291,7 +299,16 @@ export function mountButton(
   let lastInfo: AiStatusInfo = INITIAL;
   let statusKnown = false;
   let errorTimer: number | undefined;
+  let pulseTimer: number | undefined;
   let busyStage: RunProgressStage | null = null;
+  let busyTimer: number | undefined;
+  let busyStartedAt = 0;
+  const renderBusy = () => {
+    if (!busyStage) return;
+    const sec = Math.max(0, Math.floor((Date.now() - busyStartedAt) / 1000));
+    button.textContent = sec === 0 ? RUN_STAGE_TEXT[busyStage] : `${RUN_STAGE_TEXT[busyStage]} ${sec}秒`;
+    handle.reposition();
+  };
   // Blockers cached in document coordinates at scan time; converted
   // to viewport space at reposition time, so a scroll never needs a fresh
   // sweep. hasPosition tracks whether a position has been written: the first
@@ -336,26 +353,48 @@ export function mountButton(
       handle.reposition();
     },
     setBusy(stage) {
+      const first = busyStage === null;
       busyStage = stage;
       // The progress rides the main button's wording (textContent only —
-      // page-derived strings never reach here, stages come from the
-      // RUN_STAGE_TEXT table). The badge keeps the status layer untouched,
-      // so a transient error restore cannot leak a busy wording into it.
+      // stages come from the RUN_STAGE_TEXT table; page-derived strings
+      // never reach here). The badge keeps the status layer untouched, so a
+      // transient error restore cannot leak a busy wording into it.
       // No aria-live: progress must not chatter (errors alone are polite).
-      button.textContent = RUN_STAGE_TEXT[stage];
-      // The wording change moves the host width: recompute like setStatus.
+      if (first) {
+        busyStartedAt = Date.now();
+        window.clearInterval(busyTimer);
+        busyTimer = window.setInterval(renderBusy, 1000);
+      }
+      renderBusy();
+      wrap.classList.add('busy');
       handle.reposition();
     },
     clearBusy() {
       busyStage = null;
+      window.clearInterval(busyTimer);
+      busyTimer = undefined;
+      window.clearTimeout(pulseTimer);
+      pulseTimer = undefined;
+      wrap.classList.remove('busy');
+      wrap.classList.remove('pulse');
       if (button.textContent !== IDLE_BUTTON_LABEL) button.textContent = IDLE_BUTTON_LABEL;
       handle.reposition();
     },
     pulseBusy() {
+      // Idle guard: no busy state means no pulse emphasis. renderBusy()
+      // is already a no-op for text/badge when idle; the pulse class must
+      // be a no-op too so an idle re-press never flashes the banner.
+      if (!busyStage) return;
       // Re-press while running: no double run. Re-asserting the busy wording
       // is itself the visible answer (the display never goes idle mid-run),
-      // plus a reposition so a layout shift cannot strand it.
-      if (busyStage) button.textContent = RUN_STAGE_TEXT[busyStage];
+      // plus a brief emphasis and a reposition so a layout shift cannot strand it.
+      renderBusy();
+      wrap.classList.remove('pulse');
+      // アニメーション再発火のためのリフロー強制ではなくクラスの付け直しで十分
+      // （transition のない単発強調のため）。
+      wrap.classList.add('pulse');
+      window.clearTimeout(pulseTimer);
+      pulseTimer = window.setTimeout(() => wrap.classList.remove('pulse'), 300);
       handle.reposition();
     },
     reposition(avoid?: Rect[]) {
@@ -417,6 +456,8 @@ export function mountButton(
       // would still flip text and reposition after the timeout, extending the
       // handle's closure past teardown.
       window.clearTimeout(errorTimer);
+      window.clearTimeout(pulseTimer);
+      window.clearInterval(busyTimer);
       // Drop an in-flight drag's window listeners: without this, a destroyed
       // banner keeps dragging the (removed) host after the release.
       window.removeEventListener('pointermove', onDragMove);
