@@ -299,6 +299,14 @@ export function mountButton(
   let statusKnown = false;
   let errorTimer: number | undefined;
   let busyStage: RunProgressStage | null = null;
+  let busyTimer: number | undefined;
+  let busyStartedAt = 0;
+  const renderBusy = () => {
+    if (!busyStage) return;
+    const sec = Math.max(0, Math.floor((Date.now() - busyStartedAt) / 1000));
+    button.textContent = sec === 0 ? RUN_STAGE_TEXT[busyStage] : `${RUN_STAGE_TEXT[busyStage]} ${sec}秒`;
+    handle.reposition();
+  };
   // Blockers cached in document coordinates at scan time; converted
   // to viewport space at reposition time, so a scroll never needs a fresh
   // sweep. hasPosition tracks whether a position has been written: the first
@@ -343,19 +351,26 @@ export function mountButton(
       handle.reposition();
     },
     setBusy(stage) {
+      const first = busyStage === null;
       busyStage = stage;
       // The progress rides the main button's wording (textContent only —
-      // page-derived strings never reach here, stages come from the
-      // RUN_STAGE_TEXT table). The badge keeps the status layer untouched,
-      // so a transient error restore cannot leak a busy wording into it.
+      // stages come from the RUN_STAGE_TEXT table; page-derived strings
+      // never reach here). The badge keeps the status layer untouched, so a
+      // transient error restore cannot leak a busy wording into it.
       // No aria-live: progress must not chatter (errors alone are polite).
-      button.textContent = RUN_STAGE_TEXT[stage];
+      if (first) {
+        busyStartedAt = Date.now();
+        window.clearTimeout(busyTimer);
+        busyTimer = window.setInterval(renderBusy, 1000);
+      }
+      renderBusy();
       wrap.classList.add('busy');
-      // The wording change moves the host width: recompute like setStatus.
       handle.reposition();
     },
     clearBusy() {
       busyStage = null;
+      window.clearInterval(busyTimer);
+      busyTimer = undefined;
       wrap.classList.remove('busy');
       if (button.textContent !== IDLE_BUTTON_LABEL) button.textContent = IDLE_BUTTON_LABEL;
       handle.reposition();
@@ -426,6 +441,7 @@ export function mountButton(
       // would still flip text and reposition after the timeout, extending the
       // handle's closure past teardown.
       window.clearTimeout(errorTimer);
+      window.clearInterval(busyTimer);
       // Drop an in-flight drag's window listeners: without this, a destroyed
       // banner keeps dragging the (removed) host after the release.
       window.removeEventListener('pointermove', onDragMove);
