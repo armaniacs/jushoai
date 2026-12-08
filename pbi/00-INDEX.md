@@ -1,5 +1,9 @@
 # PBI 台帳インデックス
 
+## 進行中からアーカイブ済み（2026-12-09・PBI-309 を PR #89 でマージ済み。ユーザー approve で DoD 完遂のためアーカイブ）
+
+- `archived/2026-12-09-309-refactor-busy-progress-polish.md`（busy表示の仕上げ。文言不変ティックの描画・再計算スキップ＋タイマー不変条件のコメント。実装 32e0f7a / a35f765 を PR #89 でマージ（4a6bb54）。タスクレビュー2件 Approved・全体最終レビュー Ready to merge（指摘なし）。最終検証で関連テスト緑。台帳登録なしで PBI→plan→SDD まで完遂したため登録とアーカイブを同時に実施（ドリフト解消））
+
 ## 進行中からアーカイブ済み（2026-12-09・PBI-292 を PR #88 でマージ済み。ユーザー approve で DoD 完遂のためアーカイブ）
 
 - `archived/2026-12-09-292-feat-busy-progress-feedback.md`（青ボタンの実行中フィードバック強化。スピナー・段階＋経過秒・再押下の強調応答を `src/ui/button.ts` 内に完結（呼び出し側無変更）。実装 7551dbe / 53b2128 / 1d5cc47＋修正波 667af46 を PR #88 でマージ（7392b30）。タスクレビュー4件 Approved・全体最終レビュー Ready to merge・修正波再レビュー Approved。最終検証で全テスト緑（211ファイル・3632 passed＋期待失敗1）。CHANGELOG は Unreleased 節に記載。台帳登録なしで brainstorm→PBI→plan→SDD まで完遂したため登録とアーカイブを同時に実施（ドリフト解消）。なお serial 292 は3件目（2026-12-02 site-redesign・2026-12-04 intranet-host-disclosure に続く。日付 prefix で一意のためファイル名衝突なし））
