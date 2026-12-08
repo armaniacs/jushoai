@@ -693,6 +693,32 @@ describe('mountButton', () => {
       expect(wrap().classList.contains('pulse')).toBe(false);
     });
 
+    it('keeps elapsed seconds on pulseBusy after the timer has ticked', () => {
+      vi.useFakeTimers();
+      const { handle, wrap, button, badge } = mount();
+      handle.setStatus({ status: 'available', provider: 'built-in' });
+      handle.setBusy('classify');
+      vi.advanceTimersByTime(3000);
+      expect(button().textContent).toBe('分類中… 3秒');
+      handle.pulseBusy();
+      // sec-preserving path: the pulse must not reset the wording to sec=0.
+      expect(button().textContent).toBe('分類中… 3秒');
+      expect(badge().textContent).toBe('AI 有効');
+      expect(wrap().classList.contains('pulse')).toBe(true);
+      vi.advanceTimersByTime(400);
+      expect(wrap().classList.contains('pulse')).toBe(false);
+      expect(button().textContent).toBe('分類中… 3秒');
+    });
+
+    it('is a no-op for the pulse class when idle', () => {
+      vi.useFakeTimers();
+      const { handle, wrap, button } = mount();
+      handle.pulseBusy();
+      expect(wrap().classList.contains('pulse')).toBe(false);
+      expect(button().textContent).toBe('JushoAI で入力');
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
     it('does not announce busy progress through aria-live', () => {
       const { handle, button, badge } = mount();
       handle.setBusy('preparing');

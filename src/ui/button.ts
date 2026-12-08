@@ -362,7 +362,7 @@ export function mountButton(
       // No aria-live: progress must not chatter (errors alone are polite).
       if (first) {
         busyStartedAt = Date.now();
-        window.clearTimeout(busyTimer);
+        window.clearInterval(busyTimer);
         busyTimer = window.setInterval(renderBusy, 1000);
       }
       renderBusy();
@@ -373,11 +373,18 @@ export function mountButton(
       busyStage = null;
       window.clearInterval(busyTimer);
       busyTimer = undefined;
+      window.clearTimeout(pulseTimer);
+      pulseTimer = undefined;
       wrap.classList.remove('busy');
+      wrap.classList.remove('pulse');
       if (button.textContent !== IDLE_BUTTON_LABEL) button.textContent = IDLE_BUTTON_LABEL;
       handle.reposition();
     },
     pulseBusy() {
+      // Idle guard: no busy state means no pulse emphasis. renderBusy()
+      // is already a no-op for text/badge when idle; the pulse class must
+      // be a no-op too so an idle re-press never flashes the banner.
+      if (!busyStage) return;
       // Re-press while running: no double run. Re-asserting the busy wording
       // is itself the visible answer (the display never goes idle mid-run),
       // plus a brief emphasis and a reposition so a layout shift cannot strand it.
