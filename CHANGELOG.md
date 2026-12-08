@@ -4,7 +4,13 @@
 
 形式は [Keep a Changelog](https://keepachangelog.com/ja/1.1.0/) に従い、バージョンは [Semantic Versioning](https://semver.org/lang/ja/) に従う。
 
-## [Unreleased]
+## [0.3.1] - 2026-12-09
+
+### Changed
+
+- 内部構造の整理（外部挙動は不変）。プロファイル・最終使用・バックアップの読み書きを `kv-store` 経由に一本化し、保存失敗の外向き型（`StorageSaveError`）は維持した。`saveData/saveImported` の版付き envelope 経路は温存した
+- AI分類の失敗理由の `instanceof` 判定を `httpFailureKind` に一本化した（試行経路とレジストリ経路の二重化を解消）。監査語彙の status 粒度と状態系ポーリングの `null` 契約は維持した
+- 同期プリフィルタを `src/content/prefilter.ts`、幅寄せ・パターン適合判定を `src/core/planner-guards.ts` に切り出した（無変更移動）。カナ語彙の重複表記を `KANA_WORDS` に一本化し、新規種別の配置先（語彙系→`DISPATCH`、連絡先・氏名形状→`classifyText`）をコメントに明記した
 
 ## [0.3.0] - 2026-12-08
 

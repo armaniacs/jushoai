@@ -45,9 +45,13 @@ const COMPANY_WORD = /会社|法人|企業|団体|店舗|事業所|営業所|社
 const DEPT_NAME = /部署名/;
 const hasCompoundDeptJoint = (own: string): boolean =>
   DEPT_NAME.test(own) && COMPANY_WORD.test(own);
-// Single owner of the kana-note/birth-context exclusion shared by the
-// office gate predicates below.
-const KANA_NOTE = /カナ|フリガナ|かな|kana/i;
+// Single owner of the kana-note vocabulary shared by the office gate
+// predicates and the company-kana conjunction below. The katakana set lives
+// here once so a future addition (e.g. a new kana word) cannot update one
+// side and leave the other behind; the latin half keeps each side's own
+// case flag (gate: /i, conjunction: case-sensitive) so behavior is unchanged.
+const KANA_WORDS = 'カナ|フリガナ|かな';
+const KANA_NOTE = new RegExp(`${KANA_WORDS}|kana`, 'i');
 const officeContextExcluded = (own: string): boolean =>
   KANA_NOTE.test(own) || BIRTH_CTX.test(own);
 export const officeEligible = (own: string): boolean => {
@@ -107,8 +111,11 @@ const officeLegendEligible = (own: string): boolean =>
 // is listed explicitly). norm folds fullwidth parentheses into ASCII, so the
 // regex does not depend on parentheses surviving and reads only word
 // co-occurrence (both 会社名（フリガナ） and 会社名(フリガナ) match).
-const COMPANY_KANA =
-  /(?=.*(?:(?:会社|法人)名|(?:(?<!応募)(?<!申込)団体名)|社名))(?=.*(?:フリガナ|カナ|かな|kana))/;
+// The kana half reuses KANA_WORDS (same katakana set as KANA_NOTE); only the
+// latin case flag differs on purpose (conjunction stays case-sensitive).
+const COMPANY_KANA = new RegExp(
+  `(?=.*(?:(?:会社|法人)名|(?:(?<!応募)(?<!申込)団体名)|社名))(?=.*(?:${KANA_WORDS}|kana))`,
+);
 // The 会社名フリガナ conjunction gate. The own side opens on the field
 // itself, the legend side when the shared heading carries the conjunction
 // (a company_kana field under a 会社名（フリガナ） th heading has no Japanese

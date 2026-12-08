@@ -2,7 +2,7 @@ import type { AttemptOutcome, ClassifySchedule, FieldClassifier } from '../core/
 import type { Category, FieldMeta } from '../core/types';
 import type { AuditDraft, AuditRecorder, AuditResult } from './audit-log';
 import { clipAuditResponse } from './audit-log';
-import { HttpAuthError, HttpRequestError } from './http-classifiers';
+import { HttpRequestError, httpFailureKind } from './http-classifiers';
 
 // Prompt text sent and raw output of one classify attempt, carried on the
 // return value instead of a mutable out-param.
@@ -37,7 +37,10 @@ export interface TracedClassifier extends FieldClassifier {
 export type AuditContext = Pick<AuditDraft, 'provider' | 'host' | 'model' | 'purpose' | 'pageUrl'>;
 
 export function resultOf(e: unknown): AuditResult {
-  if (e instanceof HttpAuthError) return 'auth-error';
+  // Auth kind shares the HTTP-error fold (httpFailureKind); the remaining
+  // audit rows keep status granularity (null vs 2xx vs http) that the wire
+  // vocabulary ('network') intentionally collapses, so only the auth arm is shared.
+  if (httpFailureKind(e) === 'auth') return 'auth-error';
   if (e instanceof HttpRequestError) {
     if (e.status === null) return 'network-error';
     return e.status >= 200 && e.status < 300 ? 'invalid-response' : 'http-error';
