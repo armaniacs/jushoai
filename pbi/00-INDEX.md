@@ -1,5 +1,9 @@
 # PBI 台帳インデックス
 
+## 進行中からアーカイブ済み（2026-12-09・PBI-292 を PR #88 でマージ済み。ユーザー approve で DoD 完遂のためアーカイブ）
+
+- `archived/2026-12-09-292-feat-busy-progress-feedback.md`（青ボタンの実行中フィードバック強化。スピナー・段階＋経過秒・再押下の強調応答を `src/ui/button.ts` 内に完結（呼び出し側無変更）。実装 7551dbe / 53b2128 / 1d5cc47＋修正波 667af46 を PR #88 でマージ（7392b30）。タスクレビュー4件 Approved・全体最終レビュー Ready to merge・修正波再レビュー Approved。最終検証で全テスト緑（211ファイル・3632 passed＋期待失敗1）。CHANGELOG は Unreleased 節に記載。台帳登録なしで brainstorm→PBI→plan→SDD まで完遂したため登録とアーカイブを同時に実施（ドリフト解消）。なお serial 292 は3件目（2026-12-02 site-redesign・2026-12-04 intranet-host-disclosure に続く。日付 prefix で一意のためファイル名衝突なし））
+
 ## 進行中からアーカイブ済み（2026-12-08・PBI-263 を PR #83 でマージ済み。ユーザー approve で DoD 完遂のためアーカイブ。DRY/KISS ラウンドの実装対象は完遂）
 
 - `archived/2026-11-21-263-refactor-show-preview-decompose.md`（順位 5。RICE 14。実装 0400113 を PR #83 でマージ（a450110）。showPreview を4つの関数内 helper に分解（新規 export なし）、既存 pin 無変更で緑・`make check` 緑・CI 全緑、ユーザー approve で DoD 完遂）

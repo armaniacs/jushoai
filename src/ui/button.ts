@@ -303,11 +303,16 @@ export function mountButton(
   let busyStage: RunProgressStage | null = null;
   let busyTimer: number | undefined;
   let busyStartedAt = 0;
-  const renderBusy = () => {
-    if (!busyStage) return;
+  const renderBusy = (): boolean => {
+    if (!busyStage) return false;
     const sec = Math.max(0, Math.floor((Date.now() - busyStartedAt) / 1000));
-    button.textContent = sec === 0 ? RUN_STAGE_TEXT[busyStage] : `${RUN_STAGE_TEXT[busyStage]} ${sec}秒`;
+    const next = sec === 0 ? RUN_STAGE_TEXT[busyStage] : `${RUN_STAGE_TEXT[busyStage]} ${sec}秒`;
+    // 同文言の再描画は省く: textContent への同一値の書き換えも、
+    // 幅が変わらない以上意味を持たない位置の再計算も行わない。
+    if (button.textContent === next) return false;
+    button.textContent = next;
     handle.reposition();
+    return true;
   };
   // Blockers cached in document coordinates at scan time; converted
   // to viewport space at reposition time, so a scroll never needs a fresh
@@ -360,6 +365,9 @@ export function mountButton(
       // never reach here). The badge keeps the status layer untouched, so a
       // transient error restore cannot leak a busy wording into it.
       // No aria-live: progress must not chatter (errors alone are polite).
+      // Timer invariant: the 1s ticker starts only on the first setBusy.
+      // Stage transitions (preparing → egress → classify) keep busyStartedAt,
+      // so the counter shows total elapsed, not per-stage elapsed.
       if (first) {
         busyStartedAt = Date.now();
         window.clearInterval(busyTimer);
