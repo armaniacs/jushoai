@@ -365,6 +365,9 @@ export function mountButton(
       // never reach here). The badge keeps the status layer untouched, so a
       // transient error restore cannot leak a busy wording into it.
       // No aria-live: progress must not chatter (errors alone are polite).
+      // Timer invariant: the 1s ticker starts only on the first setBusy.
+      // Stage transitions (preparing → egress → classify) keep busyStartedAt,
+      // so the counter shows total elapsed, not per-stage elapsed.
       if (first) {
         busyStartedAt = Date.now();
         window.clearInterval(busyTimer);
