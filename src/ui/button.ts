@@ -120,6 +120,13 @@ const CSS = `
   .badge[data-status="disabled"] { background: rgba(0,0,0,.3); }
   .hint { position: absolute; width: 1px; height: 1px; overflow: hidden;
     clip-path: inset(50%); white-space: nowrap; }
+  .wrap.busy::before { content: ''; flex: none; width: 12px; height: 12px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,.35); border-top-color: var(--jushoai-banner-fg);
+    animation: jushoai-spin 0.9s linear infinite; }
+  @keyframes jushoai-spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) {
+    .wrap.busy::before { animation: none; border-top-color: rgba(255,255,255,.35); opacity: .7; }
+  }
   .dismiss { all: initial; position: absolute; top: -10px; right: -10px; width: 22px; height: 22px;
     border-radius: 50%; background: rgba(0,0,0,.45); color: #fff;
     font: 700 13px/22px system-ui, sans-serif; text-align: center; cursor: pointer;
@@ -343,11 +350,13 @@ export function mountButton(
       // so a transient error restore cannot leak a busy wording into it.
       // No aria-live: progress must not chatter (errors alone are polite).
       button.textContent = RUN_STAGE_TEXT[stage];
+      wrap.classList.add('busy');
       // The wording change moves the host width: recompute like setStatus.
       handle.reposition();
     },
     clearBusy() {
       busyStage = null;
+      wrap.classList.remove('busy');
       if (button.textContent !== IDLE_BUTTON_LABEL) button.textContent = IDLE_BUTTON_LABEL;
       handle.reposition();
     },

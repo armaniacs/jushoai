@@ -688,6 +688,19 @@ describe('mountButton', () => {
       expect(badge().hasAttribute('aria-live')).toBe(false);
     });
 
+    it('shows a spinner while busy without adding DOM children to the button', () => {
+      const { handle, button, wrap, css } = mount();
+      handle.setBusy('classify');
+      // スピナーは .wrap の busy クラス＋::before で表現し、button の子は増やさない
+      // （innerHTML 禁止の既存 pin を守る）。
+      expect(wrap().classList.contains('busy')).toBe(true);
+      expect(button().children).toHaveLength(0);
+      expect(css()).toMatch(/\.wrap\.busy::before \{[^}]*animation: jushoai-spin/);
+      expect(css()).toContain('@media (prefers-reduced-motion: reduce)');
+      handle.clearBusy();
+      expect(wrap().classList.contains('busy')).toBe(false);
+    });
+
     it('repositions after a busy wording change (button width changes)', () => {
       vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(500);
       vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(0);
