@@ -1,5 +1,9 @@
 # PBI 台帳インデックス
 
+## 進行中からアーカイブ済み（2026-12-10・PBI-310 実装完了。DoD 完遂のためアーカイブ。ブランチ refactor/architecture-deepening 上で未マージ）
+
+- `archived/2026-12-09-310-fix-review-findings-followup.md`（コードレビュー指摘の対応。Critical 1件は先行修正済み（select同期喪失→syncSelectValues＋回帰テスト）。S1 role重複解消・S2 manager遅延束縛コメント・S3 drop-liveテスト・S5 未知IDガードを実装。最終検証で `make check` グリーン。候補1〜7の実装と同一ブランチ）
+
 ## 進行中からアーカイブ済み（2026-12-09・PBI-309 を PR #89 でマージ済み。ユーザー approve で DoD 完遂のためアーカイブ）
 
 - `archived/2026-12-09-309-refactor-busy-progress-polish.md`（busy表示の仕上げ。文言不変ティックの描画・再計算スキップ＋タイマー不変条件のコメント。実装 32e0f7a / a35f765 を PR #89 でマージ（4a6bb54）。タスクレビュー2件 Approved・全体最終レビュー Ready to merge（指摘なし）。最終検証で関連テスト緑。台帳登録なしで PBI→plan→SDD まで完遂したため登録とアーカイブを同時に実施（ドリフト解消））
