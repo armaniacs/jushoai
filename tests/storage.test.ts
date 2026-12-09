@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { StorageReadError, StorageSaveError, isQuotaExceededError, isReady, loadBackupMeta, loadData, loadLastUsed, migrateData, parseBackupMeta, resolveAddressId, resolveLastId, saveBackupMeta, saveData, saveImported, saveLastUsed } from '../src/storage';
+import { StorageReadError, StorageSaveError, isQuotaExceededError, loadBackupMeta, loadData, loadLastUsed, migrateData, parseBackupMeta, resolveAddressId, resolveLastId, saveBackupMeta, saveData, saveImported, saveLastUsed } from '../src/storage';
+import { isReady } from '../src/core/profile';
 import { exportTransferFile, importTransferFile } from '../src/transfer';
 import { buildPlan } from '../src/core/planner';
 import { EMPTY_ADDRESS, EMPTY_PROFILE, type Item, type StoredData } from '../src/core/types';

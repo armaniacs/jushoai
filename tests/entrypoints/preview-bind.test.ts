@@ -10,8 +10,9 @@ import { EMPTY_ADDRESS, EMPTY_PROFILE } from '../../src/core/types';
 import type { PersonRole } from '../../src/core/types';
 import { hintForButton } from '../../src/ai/failure-text';
 import { FEEDBACK_REPO } from '../../src/feedback/issue-url';
-import { attachOpenShadow, buttonIn, makeRow, makeMeta } from '../helpers';
-import type { PreviewHandle, PreviewRow } from '../../src/ui/preview';
+import { attachOpenShadow, buttonIn, makeRow, makeMeta, fakeFillUndo } from '../helpers';
+import type { PreviewHandle } from '../../src/ui/preview';
+import type { PreviewRow } from '../../src/ui/preview-model';
 
 // Wiring test for the preview binding extracted from run(): the real
 // preview mounts in jsdom (same pattern as tests/ui/preview.test.ts) and a
@@ -35,12 +36,14 @@ const fakeSession = (overrides: Partial<FillFlow> = {}): FillFlow => ({
   selectedAddressId: 'a1',
   selectedRoleProfileIds: {},
   categoryFor: () => 'unknown',
+  isApplying: false,
   start: async () => ({ excluded: false, rows: [], failureReason: null }),
   reanalyze: async () => null,
   selectProfile: () => [],
   selectAddress: () => [],
   selectRoleProfile: () => [],
   recategorize: () => [],
+  recategorizeAndLearn: () => [],
   apply: () => Promise.resolve({ applied: false, reason: 'unused' }),
   undoCount: 0,
   undoLast: () => null,
@@ -131,7 +134,7 @@ describe('bindPreview wiring', () => {
     const session = fakeSession({
       apply: vi.fn(async (decisions: ApplyDecisions): Promise<ApplyResult> => {
         receivedPanel = decisions.panel;
-        return { applied: true, summary: summary(2, 2), display: { banner: null }, undoCount: 0 };
+        return { applied: true, summary: summary(2, 2), display: { banner: null }, presentResult: false, showChip: false };
       }),
     });
     const { root, input } = bind(session, false);
@@ -145,7 +148,7 @@ describe('bindPreview wiring', () => {
 
   it('keeps a partial apply in result mode and reports on demand', async () => {
     const session = fakeSession({
-      apply: vi.fn(async (): Promise<ApplyResult> => ({ applied: true, summary: summary(1, 2), display: { banner: null }, undoCount: 0 })),
+      apply: vi.fn(async (): Promise<ApplyResult> => ({ applied: true, summary: summary(1, 2), display: { banner: null }, presentResult: true, showChip: false })),
     });
     const { root, input } = bind(session, false);
     buttonIn(root, '入力する')!.click();
@@ -181,9 +184,19 @@ describe('bindPreview wiring', () => {
 describe('bindPreview applying lock', () => {
   it('locks the panel for a pending transaction and resolves into the open panel', async () => {
     let resolveApply!: (r: ApplyResult) => void;
+    // Models the session-owned lock the view consults: a static false would
+    // let every mid-wait dismissal through, hiding the guard under test.
+    let applying = false;
     const session = fakeSession({
-      apply: vi.fn(() => new Promise<ApplyResult>((r) => { resolveApply = r; })),
+      apply: vi.fn((decisions: ApplyDecisions) => {
+        applying = true;
+        decisions.panel.setApplying(true);
+        return new Promise<ApplyResult>((r) => {
+          resolveApply = (v) => { applying = false; decisions.panel.setApplying(false); r(v); };
+        });
+      }),
     });
+    Object.defineProperty(session, 'isApplying', { get: () => applying });
     const { root, input, preview } = bind(session, false);
     buttonIn(root, '入力する')!.click();
     // The transaction is pending: the apply button shows the wait and the
@@ -208,18 +221,26 @@ describe('bindPreview applying lock', () => {
     buttonIn(root, '入力中…')!.click();
     expect(session.apply).toHaveBeenCalledOnce();
     // The wait resolves into the normal clean-apply close.
-    resolveApply({ applied: true, summary: summary(2, 2), display: { banner: null }, undoCount: 0 });
+    resolveApply({ applied: true, summary: summary(2, 2), display: { banner: null }, presentResult: false, showChip: false });
     await vi.waitFor(() => expect(root.host.isConnected).toBe(false));
     expect(input.onClosed).toHaveBeenCalled();
   });
 
   it('keeps the undo reachable through result mode after the wait', async () => {
     let resolveApply!: (r: ApplyResult) => void;
+    let applying = false;
     const session = fakeSession({
-      apply: vi.fn(() => new Promise<ApplyResult>((r) => { resolveApply = r; })),
+      apply: vi.fn((decisions: ApplyDecisions) => {
+        applying = true;
+        decisions.panel.setApplying(true);
+        return new Promise<ApplyResult>((r) => {
+          resolveApply = (v) => { applying = false; decisions.panel.setApplying(false); r(v); };
+        });
+      }),
       undoCount: 1,
       undoLast: () => ({ restored: ['f1'], skipped: [] }),
     });
+    Object.defineProperty(session, 'isApplying', { get: () => applying });
     const { root, input } = bind(session, false);
     buttonIn(root, '入力する')!.click();
     await vi.waitFor(() => expect(buttonIn(root, '入力中…')).toBeTruthy());
@@ -228,7 +249,7 @@ describe('bindPreview applying lock', () => {
     buttonIn(root, 'キャンセル')!.click();
     expect(input.onClosed).not.toHaveBeenCalled();
     // Partial apply with undo history: result mode with 元に戻す renders.
-    resolveApply({ applied: true, summary: summary(1, 2), display: { banner: null }, undoCount: 1 });
+    resolveApply({ applied: true, summary: summary(1, 2), display: { banner: null }, presentResult: true, showChip: true });
     await vi.waitFor(() => expect(buttonIn(root, '元に戻す')).toBeTruthy());
     buttonIn(root, '元に戻す')!.click();
     await vi.waitFor(() => expect(buttonIn(root, '閉じる')).toBeTruthy());
@@ -241,7 +262,12 @@ describe('bindPreview applying lock', () => {
   it('reports a site-rewritten row with the shared undo wording, not as appended', async () => {
     let resolveApply!: (r: ApplyResult) => void;
     const session = fakeSession({
-      apply: vi.fn(() => new Promise<ApplyResult>((r) => { resolveApply = r; })),
+      apply: vi.fn((decisions: ApplyDecisions) => {
+        decisions.panel.setApplying(true);
+        return new Promise<ApplyResult>((r) => {
+          resolveApply = (v) => { decisions.panel.setApplying(false); r(v); };
+        });
+      }),
       undoCount: 2,
       // Site JS rewrote f2 after the fill (snapshot mismatch → skipped):
       // not an append, so the appended-only wording would mislabel it.
@@ -250,7 +276,7 @@ describe('bindPreview applying lock', () => {
     const { root } = bind(session, false);
     buttonIn(root, '入力する')!.click();
     await vi.waitFor(() => expect(buttonIn(root, '入力中…')).toBeTruthy());
-    resolveApply({ applied: true, summary: summary(1, 2), display: { banner: null }, undoCount: 2 });
+    resolveApply({ applied: true, summary: summary(1, 2), display: { banner: null }, presentResult: true, showChip: true });
     await vi.waitFor(() => expect(buttonIn(root, '元に戻す')).toBeTruthy());
     buttonIn(root, '元に戻す')!.click();
     await vi.waitFor(() => expect(buttonIn(root, '閉じる')).toBeTruthy());
@@ -264,7 +290,7 @@ describe('bindPreview applying lock', () => {
     const showUndoChip = vi.fn();
     const session = fakeSession({
       apply: vi.fn(async (): Promise<ApplyResult> => (
-        { applied: true, summary: summary(2, 2), display: { banner: null }, undoCount: 2 }
+        { applied: true, summary: summary(2, 2), display: { banner: null }, presentResult: true, showChip: true }
       )),
       undoCount: 2,
       undoLast: vi.fn(() => ({ restored: ['f1', 'f2'], skipped: [] })),
@@ -293,7 +319,7 @@ describe('bindPreview applying lock', () => {
     const showUndoChip = vi.fn();
     const session = fakeSession({
       apply: vi.fn(async (): Promise<ApplyResult> => (
-        { applied: true, summary: summary(2, 2), display: { banner: null }, undoCount: 0 }
+        { applied: true, summary: summary(2, 2), display: { banner: null }, presentResult: false, showChip: false }
       )),
     });
     const onClosed = vi.fn();
@@ -514,6 +540,7 @@ describe('bindPreview apply window with the real flow', () => {
       isExcluded: () => false,
       recordCarryover: (entries) => { carried.push(...entries); },
       recordApproval: (rows) => { recorded.push(rows); },
+      undoHistory: fakeFillUndo(),
     };
     const flow = createFillFlow({
       input: {

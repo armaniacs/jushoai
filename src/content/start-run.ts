@@ -5,10 +5,9 @@ import { isEnglishPageText } from '../core/page-language';
 import { prepare } from '../core/classify-once';
 import { mergeLlmSkip, shouldDisableClassifier, type EgressPlan } from '../core/egress-plan';
 import type { FieldClassifier } from '../core/classifier';
-import type { CarryEntry, Carryover } from '../core/carryover';
+import type { Carryover } from '../core/carryover';
 import type { ClassifyFailure } from '../core/classifier-failures';
 import type { ApprovalRecord } from '../core/site-approval';
-import type { StashedUndoEntry } from '../undo-stash';
 import type { Address, FieldMeta, Profile } from '../core/types';
 import type { AiStatusInfo } from '../ai/types';
 import { egressRowsFor, type EgressRow } from '../ai/egress-preview';
@@ -20,15 +19,16 @@ import {
 import { scanContainer } from '../dom/detect-forms';
 import type { ScannedField } from '../dom/scan-fields';
 import type { ButtonHandle } from '../ui/button';
-import { isReady } from '../storage';
+import { isReady } from '../core/profile';
 import { openOptionsRequest } from '../messages';
 import { loadRunState, type RunStateBundle } from './flow-state';
-import { buildRunEnv } from './run-env';
-import { createFillFlow, type FillBundle, type FillFlow, type FillStart } from './fill-flow';
+import { assembleFillSession } from './fill-session';
+import type { FillBundle, FillFlow, FillStart } from './fill-flow';
+import type { TabPorts } from './ports';
 
 // The run startup phase, owned by one module: the batched state read →
 // AI status / download → classifier selection → egress gate → guest
-// resolution → buildRunEnv → session creation. content.ts keeps the one-line
+// resolution → session assembly. content.ts keeps the one-line
 // call plus the preview wiring, so a run-start change lands here and nowhere
 // else.
 //
@@ -39,22 +39,18 @@ import { createFillFlow, type FillBundle, type FillFlow, type FillStart } from '
 
 export interface StartRunDeps {
   // Content-script state owners (tab memory, panels, exclusion gate) have no
-  // module-level default — content.ts passes its own instances. The tab
-  // memory ports are references by design: fillOne and the message handlers
-  // share the same owner, and the snapshot/consume conventions stay with it.
+  // module-level default — content.ts passes its own instances.
   guest(): GuestValues | null;
   carryover(): Carryover;
-  mergeCarryover(entries: readonly CarryEntry[]): void;
-  consumeGuest(snapshot: GuestValues | null): void;
+  // tab-memory ports (carryover merge・guest 消費・undo 履歴)。所有は
+  // content.ts のまま、fill 側の env へ素通しする (fillOne とメッセージ
+  // ハンドラが同一インスタンスを共有)。共有の形は ports が所有する。
+  tab: TabPorts;
   setLastFailure(failure: ClassifyFailure | null): void;
-  // undo 履歴の退避 (再起動をまたぐタブメモリ) と undo 実行時の消費。
-  // タブメモリの持ち物は content.ts が所有するため参照で受ける。
-  stashUndo(entries: readonly StashedUndoEntry[], host: string): void;
-  dropStashedUndo(): void;
   closePanels(): void;
   isExcluded(): boolean;
   // Startup ports. Unspecified members fall back to the real modules — the
-  // same pattern buildRunEnv uses for its side-effect ports.
+  // same pattern the session factory uses for its side-effect ports.
   loadState?(): Promise<RunStateBundle>;
   getAiStatus?(): Promise<AiStatusInfo>;
   requestDownload?(): Promise<boolean>;
@@ -206,15 +202,12 @@ export async function startRun(
     ? [guestProfile(activeGuest)]
     : assignedFirst(data.profiles, assignedProfileId);
   const sessionAddresses = activeGuest ? [guestAddress(activeGuest)] : data.addresses;
-  // the whole apply transaction (consent→inject→persist→
-  // carryover→feedback→banner＋承認/割当/guest後処理) is assembled by
-  // buildRunEnv. The values are the startup's own resolved locals; the only
-  // thing that reaches buildRunEnv as a dependency is the side-effect port
-  // set. recordApproval reads the session selection at apply time, but the
-  // session only exists after the bundle — hence the late-bound getter over
-  // the mutable holder below (startRun-internal wiring, not a deps port).
-  let session: FillFlow;
-  const bundle = buildRunEnv({
+  // the whole apply transaction (consent→inject→push→persist→
+  // carryover→stash→feedback→banner＋承認/割当/guest後処理) is assembled by
+  // the fill-session factory. The values are the startup's own resolved
+  // locals; the only thing that reaches the factory as a dependency is the
+  // side-effect port set (tab refs pass straight through).
+  const { bundle, session } = assembleFillSession({
     profiles: sessionProfiles,
     addresses: sessionAddresses,
     lastProfileId: last.profileId,
@@ -233,7 +226,6 @@ export async function startRun(
     host: hostOf(getHref()),
     provider: info.provider,
     version: getVersion(),
-    selection: () => ({ profileId: session.selectedProfileId, addressId: session.selectedAddressId }),
   }, {
     // side-effect ports only; anything with a real-module default is left
     // unspecified on purpose (fillField, cascade, openUrl, persist, storage,
@@ -246,13 +238,11 @@ export async function startRun(
     // through the port, so the read itself is injectable).
     url: { href: () => getHref(), host: () => hostOf(getHref()) },
     tab: {
-      mergeCarryover: deps.mergeCarryover,
-      consumeGuest: deps.consumeGuest,
-      stashUndo: (entries) => { deps.stashUndo(entries, hostOf(getHref())); },
-      dropStashedUndo: deps.dropStashedUndo,
+      mergeCarryover: deps.tab.mergeCarryover,
+      consumeGuest: deps.tab.consumeGuest,
+      undoHistory: deps.tab.undoHistory,
     },
   });
-  session = createFillFlow(bundle);
   button.setBusy('classify');
   const started = await session.start();
   // The classifier keeps working rule-only when AI fails, so surface WHY it

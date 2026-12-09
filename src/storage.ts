@@ -1,4 +1,3 @@
-import { validateProfile } from './core/profile';
 import { KvStoreSaveError, readKv, writeKv } from './kv-store';
 import type { KvSpec } from './kv-store';
 import {
@@ -408,6 +407,3 @@ export async function saveImported(
     throw new StorageSaveError('プロファイルの保存に失敗しました', err);
   }
 }
-
-export const isReady = (data: StoredData): boolean =>
-  data.profiles.some((p) => validateProfile(p).length === 0) && data.addresses.length > 0;

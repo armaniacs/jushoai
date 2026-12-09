@@ -126,9 +126,9 @@ describe('showDismissDialog with register', () => {
 
 describe('showDismissDialog a11y', () => {
   it('ダイアログに role と aria-label がある', () => {
-    const { root } = showWithOpenRoot({ onClose: vi.fn(), onUndo: vi.fn() });
-    const box = root.querySelector('[role="dialog"]');
-    expect(box?.getAttribute('aria-label')).toBe('JushoAI の非表示ダイアログ');
+    const { dialog } = showWithOpenRoot({ onClose: vi.fn(), onUndo: vi.fn() });
+    expect(dialog.host.getAttribute('role')).toBe('dialog');
+    expect(dialog.host.getAttribute('aria-label')).toBe('JushoAI の非表示ダイアログ');
   });
 });
 
@@ -155,7 +155,7 @@ describe('showDismissDialog auto-hide', () => {
   it('ホバー中は残りホバー解除で閉じる', () => {
     vi.useFakeTimers();
     const { dialog, root } = showWithOpenRoot({ onClose: vi.fn(), onUndo: vi.fn() });
-    const box = root.querySelector('[role="dialog"]')!;
+    const box = root.querySelector('.box')!;
     box.dispatchEvent(new Event('pointerenter', { bubbles: true }));
     vi.advanceTimersByTime(15000);
     expect(document.body.contains(dialog.host)).toBe(true);
@@ -385,7 +385,7 @@ describe('showDismissDialog a11y focus and announce', () => {
 
   it('自動クローズ予定が本文に明示される', () => {
     const { root } = showWithOpenRoot({ onClose: vi.fn(), onUndo: vi.fn() });
-    const box = root.querySelector('[role="dialog"]')!;
+    const box = root.querySelector('.box')!;
     expect(box.textContent).toContain('15秒後に自動で閉じます');
   });
 });
@@ -591,13 +591,13 @@ describe('showDismissDialog register success view', () => {
 
   it('BDD: 成功表示に解除先の文言が出る', () => {
     const { root } = showSuccessView();
-    const box = root.querySelector('[role="dialog"]')!;
+    const box = root.querySelector('.box')!;
     expect(box.textContent).toContain('解除は設定ページの『起動しないURL』から');
   });
 
   it('成功表示は登録の結果と自動クローズ予定を伝える', () => {
     const { root } = showSuccessView();
-    const box = root.querySelector('[role="dialog"]')!;
+    const box = root.querySelector('.box')!;
     expect(box.textContent).toContain('起動しないURLに登録しました');
     expect(box.textContent).toContain('15秒後に自動で閉じます');
   });
@@ -629,7 +629,7 @@ describe('showDismissDialog register success view', () => {
       },
     });
     dialog.showRegisterSuccess(vi.fn());
-    const box = root.querySelector('[role="dialog"]')!;
+    const box = root.querySelector('.box')!;
     expect(box.textContent).toContain('解除は設定ページの『起動しないURL』から');
     expect(box.textContent).not.toContain('このサイト全体:');
   });
@@ -645,7 +645,7 @@ describe('showDismissDialog register success view', () => {
 
   it('フォーカスは undo ボタンでなくダイアログ箱に置かれる', () => {
     const { root } = showSuccessView();
-    const box = root.querySelector('[role="dialog"]') as HTMLElement;
+    const box = root.querySelector('.box') as HTMLElement;
     expect(root.activeElement).toBe(box);
     expect(box.getAttribute('tabindex')).toBe('-1');
   });
@@ -756,7 +756,7 @@ describe('showDismissDialog register success auto-close', () => {
         onRegister: vi.fn(),
       },
     });
-    const box = root.querySelector('[role="dialog"]') as HTMLElement;
+    const box = root.querySelector('.box') as HTMLElement;
     // The pointer rests on the box from the submit click when success shows.
     box.dispatchEvent(new Event('pointerenter', { bubbles: true }));
     dialog.showRegisterSuccess(vi.fn());

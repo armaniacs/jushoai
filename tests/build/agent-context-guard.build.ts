@@ -104,4 +104,26 @@ describe('agent-context guards', () => {
     expect(checked).toBeGreaterThan(0);
     expect(bad.slice(0, 5)).toEqual([]);
   });
+
+  // content/ seams speak ports, not real modules: store and DOM-impl value
+  // imports live only in the two wiring modules (flow-state reads,
+  // fill-session writes). Everything else injects through content/ports, and
+  // the entrypoint wires the real modules once. Type-only imports stay free:
+  // they name slots without creating runtime edges.
+  it('src/content micro-modules import no store or DOM-impl modules (ports only)', () => {
+    const allowed = new Set(['src/content/fill-session.ts', 'src/content/flow-state.ts']);
+    const banned = [
+      '../storage', '../kv-store', '../mapping-store',
+      '../approval-store', '../assignment-store', '../dom/fill',
+    ];
+    const hits: string[] = [];
+    for (const file of srcFiles().filter((f) => f.startsWith('src/content/') && !allowed.has(f))) {
+      const code = stripComments(readFileSync(file, 'utf8'));
+      for (const m of code.matchAll(/(?:import|export)(?!\s+type)[^;]*?from\s*['"]([^'"]+)['"]/g)) {
+        const spec = m[1] ?? '';
+        if (banned.includes(spec)) hits.push(`${file}: imports ${spec}`);
+      }
+    }
+    expect(hits).toEqual([]);
+  });
 });
