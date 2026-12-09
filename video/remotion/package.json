@@ -9,8 +9,8 @@
     "render-dismiss": "node render.mjs --comp DismissVideo --out ../output/dismiss-register.mp4"
   },
   "dependencies": {
-    "@remotion/bundler": "^4.0.0",
-    "@remotion/cli": "^4.0.0",
+    "@remotion/bundler": "^4.0.549",
+    "@remotion/cli": "^4.0.549",
     "@remotion/renderer": "^4.0.0",
     "playwright": "^1.50.0",
     "react": "^18.0.0",
