@@ -1,6 +1,10 @@
 # PBI 台帳インデックス
 
-## 進行中からアーカイブ済み（2026-12-10・PBI-310 実装完了。DoD 完遂のためアーカイブ。ブランチ refactor/architecture-deepening 上で未マージ）
+## 進行中からアーカイブ済み（2026-12-11・PBI-202 を PR #98 でマージ済み。ユーザー approve で DoD 完遂のためアーカイブ）
+
+- `archived/2026-10-30-202-backlog-tab-send-seam.md`（順位 13。RICE 5。popup 2経路＋options import-draft の同骨格を `sendToActiveTab` 1関数に束ね、文言区分は呼び出し側に残置。既知の意味変化1件：options の query-throw が汎用失敗文言→「タブが見つかりません」に寄る。テスト5件新設＋既存popup 13件緑、`make check` グリーン、CI 全緑）
+
+## 進行中からアーカイブ済み（2026-12-10・PBI-310 実装完了。DoD 完遂のためアーカイブ。PR #96 で main マージ済み）
 
 - `archived/2026-12-09-310-fix-review-findings-followup.md`（コードレビュー指摘の対応。Critical 1件は先行修正済み（select同期喪失→syncSelectValues＋回帰テスト）。S1 role重複解消・S2 manager遅延束縛コメント・S3 drop-liveテスト・S5 未知IDガードを実装。最終検証で `make check` グリーン。候補1〜7の実装と同一ブランチ）
 
