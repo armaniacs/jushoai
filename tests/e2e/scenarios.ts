@@ -269,6 +269,11 @@ export function runPartialBannerPersistence(adapter: BrowserAdapter, label: stri
       const { driver, pages } = adapter;
       await driver.get(`${pages.origin}/split-form.html`);
       await clickFillButton(driver);
+      // The click only starts the run: wait for the plan to exist before
+      // detaching, or the scan plans a shorter form (clean apply, no banner).
+      await driver.wait(async () =>
+        (await resultPanelText(driver)).includes('入力内容の確認'),
+      15_000, 'click did not open the preview');
       // Detach a planned field between planning and applying: its row fills as
       // 'detached', which counts as unapplied (by-design skips never warn), so
       // the persistent partial banner fires.
