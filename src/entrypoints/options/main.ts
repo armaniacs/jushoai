@@ -12,7 +12,8 @@ import type { Address, Profile, StoredData } from '../../core/types';
 import { loadData, newId, saveData } from '../../storage';
 import { applyImportDraft, applyImportToState } from '../../core/import-apply';
 import { ADDRESS_BLANK_KEYS, PROFILE_BLANK_KEYS, isPrefectureBlank, selectImportTargets } from '../../core/import-targets';
-import { IMPORT_DRAFT_MESSAGE } from '../../import-message';
+import { IMPORT_DRAFT_MESSAGE, type ImportDraftResponse } from '../../import-message';
+import { sendToActiveTab } from '../../tab-send';
 import { el, labeled, textInput, kanaHiraganaHint, isAtLimit, MAX_ITEMS, buildSelect, cardFieldset, actionButton, renderCardFooter } from './dom';
 import { post } from './notice-center';
 import { mountAiSection } from './ai-section';
@@ -364,13 +365,18 @@ function onImportFailed(): void {
 }
 
 async function onImportDraft(): Promise<void> {
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (!tab?.id) {
+  const r = await sendToActiveTab<ImportDraftResponse>(IMPORT_DRAFT_MESSAGE);
+  if (r.outcome === 'no-tab') {
     post({ kind: 'errors', lines: ['取り込み先のタブが見つかりません。フォームを開いているタブで実行してください。'] });
     render();
     return;
   }
-  const res = await chrome.tabs.sendMessage(tab.id, IMPORT_DRAFT_MESSAGE);
+  if (r.outcome === 'send-failed') {
+    // sendMessage 拒否は呼び出し側の catch（onImportFailed）が握る区分のまま:
+    // ここで throw して外側の .catch(onImportFailed) に渡す。
+    throw new Error('tab unreachable');
+  }
+  const res = r.response;
   if (!res || !res.ok) {
     post({ kind: 'errors', lines: ['取り込めるフォームがありません。自動入力済みのフォームを開いてから実行してください。'] });
     render();

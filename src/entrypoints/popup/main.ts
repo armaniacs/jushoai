@@ -3,6 +3,7 @@ import { loadData, loadLastUsed, type LastUsed } from '../../storage';
 import type { Address, Profile, StoredData } from '../../core/types';
 import { ANALYZE_MESSAGE_TYPE, isAnalyzeReason, type AnalyzeReason, type AnalyzeResponse } from '../../analyze-contract';
 import { GUEST_MESSAGE, type GuestResponse } from '../../guest-message';
+import { sendToActiveTab } from '../../tab-send';
 import { el } from '../options/dom';
 
 export function openOptionsPage(): Promise<void> {
@@ -21,32 +22,23 @@ export function analyzeNoticeFor(reason: AnalyzeReason): string {
 
 // Asks the content script of the active tab to run the usual classify → preview
 // flow. The popup itself never touches page DOM and sends no profile values.
+// Failure mapping is the caller's wording: no listener, no tab, and send
+// errors all read as 'no-tab' here (the notice), while the response reason
+// passes through when the tab answers.
 export async function analyzeCurrentTab(): Promise<AnalyzeResponse> {
-  try {
-    const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
-    const id = tabs[0]?.id;
-    if (id == null) return { ok: false, reason: 'no-tab' };
-    const res = (await chrome.tabs.sendMessage(id, { type: ANALYZE_MESSAGE_TYPE })) as AnalyzeResponse | undefined;
-    if (res?.ok === true) return { ok: true };
-    return { ok: false, reason: isAnalyzeReason(res?.reason) ? res.reason : 'no-form' };
-  } catch {
-    return { ok: false, reason: 'no-tab' };
-  }
+  const r = await sendToActiveTab<AnalyzeResponse>({ type: ANALYZE_MESSAGE_TYPE });
+  if (r.outcome !== 'sent') return { ok: false, reason: 'no-tab' };
+  const res = r.response;
+  if (res?.ok === true) return { ok: true };
+  return { ok: false, reason: isAnalyzeReason(res?.reason) ? res.reason : 'no-form' };
 }
 
 // asks the content script to open the one-shot guest entry panel. The
 // typed values never cross this message: the popup only opens the panel, and
 // the values stay in the content script's memory.
 export async function openGuestPanel(): Promise<boolean> {
-  try {
-    const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
-    const id = tabs[0]?.id;
-    if (id == null) return false;
-    const res = (await chrome.tabs.sendMessage(id, GUEST_MESSAGE)) as GuestResponse | undefined;
-    return res?.ok === true;
-  } catch {
-    return false;
-  }
+  const r = await sendToActiveTab<GuestResponse>(GUEST_MESSAGE);
+  return r.outcome === 'sent' && r.response?.ok === true;
 }
 
 function profileName(p: Profile): string {
