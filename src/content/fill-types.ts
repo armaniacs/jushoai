@@ -11,7 +11,7 @@ import type { FillReport } from '../dom/fill-plan';
 // start-run and its deps shrank to side-effect ports: SessionEnv/SessionPanel
 // still reference DOM-adjacent shapes (FillReport, Element), so promoting them
 // would break core's DOM-freeness, and SessionInput stays the fill-flow-facing
-// slice — the startup's resolved values (buildRunEnv's input) are a separate
+// slice — the startup's resolved values (the factory snapshot) are a separate
 // assembly input, not a promotion target.
 
 // Fill-session inputs that never touch the DOM: the stored profiles/addresses,
@@ -86,8 +86,14 @@ export interface SessionEnv {
   recordCarryover?(entries: readonly { key: string; value: string }[]): void;
 }
 
-// The minimal panel surface the consent gate reads.
+// The minimal panel surface the consent gate reads, plus the apply lock the
+// FillFlow transaction owns: the lock lives on the panel because the panel is
+// what refuses closes and disables controls during the wait.
 export interface SessionPanel {
   getApplyPoint(): { x: number; y: number } | null;
   getHost(): Element;
+  // The transaction sets the wait at entry and clears it on every exit
+  // (resolve, abort, or reject), so a second apply during a cascade wait is
+  // refused by construction instead of by a caller-side flag.
+  setApplying(v: boolean): void;
 }

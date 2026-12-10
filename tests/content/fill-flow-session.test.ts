@@ -3,11 +3,11 @@ import type { Address, FieldMeta, Item, Profile } from '../../src/core/types';
 import { EMPTY_ADDRESS, EMPTY_PROFILE } from '../../src/core/types';
 import type { PlanItem } from '../../src/core/planner';
 import { createFillFlow, decideDisplay, type FillFlowEnv } from '../../src/content/fill-flow';
-import type { SessionClassifyResult, SessionEnv } from '../../src/content/fill-types';
+import type { SessionClassifyResult } from '../../src/content/fill-types';
 import type { ClassifyFailure } from '../../src/core/classifier-failures';
 import { hintForButton } from '../../src/ai/failure-text';
 import type { FillReport, FillSummary, UndoEntry } from '../../src/dom/fill-plan';
-import { makeMeta } from '../helpers';
+import { makeMeta, fakeFillUndo } from '../helpers';
 
 // The flow object's caller-facing behavior, moved from the removed
 // content-session facade to its real owner (createFillFlow): selection
@@ -56,7 +56,7 @@ const reportOf = (summary: FillSummary, undo: UndoEntry[] = []): FillReport => (
   outcomes: [], byId: new Map(), summary, undo,
 });
 
-const panel = { getApplyPoint: () => ({ x: 1, y: 2 }), getHost: () => ({}) as Element };
+const panel = { getApplyPoint: () => ({ x: 1, y: 2 }), getHost: () => ({}) as Element, setApplying: () => {} };
 
 function setup(opts: {
   excluded?: boolean; consent?: boolean; reItems?: Item[]; canReanalyze?: boolean;
@@ -67,7 +67,7 @@ function setup(opts: {
   const ms = metas();
   const classify = vi.fn(async (_m: FieldMeta[], o?: { force?: boolean }): Promise<SessionClassifyResult> =>
     ({ items: (o?.force && opts.reItems ? opts.reItems : baseItems()), failureReason: opts.failReason ?? null }));
-  const env: SessionEnv = {
+  const env: FillFlowEnv = {
     classify,
     checkConsent: () => (opts.consent === false
       ? { ok: false as const, reason: '覆われているため中止' }
@@ -77,6 +77,7 @@ function setup(opts: {
     openUrl: vi.fn(),
     feedbackContext: () => ({ pageHref: 'https://example.jp/form', provider: 'none', version: '0.0.0-test' }),
     isExcluded: () => opts.excluded === true,
+    undoHistory: fakeFillUndo(),
   };
   const flow = createFillFlow({
     input: {
@@ -233,10 +234,10 @@ describe('fill flow: apply', () => {
 });
 
 describe('fill flow: aggregated apply ordering', () => {
-  it('runs consent→inject→persist→feedback in one flow-owned order', async () => {
+  it('runs consent→inject→push→persist→stash→feedback in one flow-owned order', async () => {
     const order: string[] = [];
     const ms = metas();
-    const env: SessionEnv = {
+    const env: FillFlowEnv = {
       classify: async () => { order.push('classify'); return { items: baseItems(), failureReason: 'network' }; },
       checkConsent: () => { order.push('checkConsent'); return { ok: true as const }; },
       injectPlan: () => { order.push('inject'); return reportOf(fullSummary(1, 1)); },
@@ -244,6 +245,7 @@ describe('fill flow: aggregated apply ordering', () => {
       openUrl: () => { order.push('openUrl'); },
       feedbackContext: () => { order.push('feedbackContext'); return { pageHref: 'https://example.jp/form', provider: 'none', version: '0.0.0-test' }; },
       isExcluded: () => false,
+      undoHistory: fakeFillUndo(order),
     };
     const session = createFillFlow({
       input: {
@@ -257,13 +259,13 @@ describe('fill flow: aggregated apply ordering', () => {
     order.length = 0;
     const result = await session.apply({ sendFeedback: true, panel });
     expect(result).toMatchObject({ applied: true });
-    expect(order).toEqual(['checkConsent', 'inject', 'persist', 'feedbackContext', 'openUrl']);
+    expect(order).toEqual(['checkConsent', 'inject', 'historyPush', 'persist', 'historyStash', 'feedbackContext', 'openUrl']);
   });
 
   it('sends no feedback and persists nothing when consent fails', async () => {
     const order: string[] = [];
     const ms = metas();
-    const env: SessionEnv = {
+    const env: FillFlowEnv = {
       classify: async () => ({ items: baseItems(), failureReason: null }),
       checkConsent: () => { order.push('checkConsent'); return { ok: false as const, reason: '覆われているため中止' }; },
       injectPlan: () => { order.push('inject'); return reportOf(fullSummary(2, 0)); },
@@ -271,6 +273,7 @@ describe('fill flow: aggregated apply ordering', () => {
       openUrl: () => { order.push('openUrl'); },
       feedbackContext: () => ({ pageHref: 'https://example.jp/form', provider: 'none', version: '0.0.0-test' }),
       isExcluded: () => false,
+      undoHistory: fakeFillUndo(order),
     };
     const session = createFillFlow({
       input: {
@@ -299,7 +302,7 @@ describe('fill flow: aggregated apply ordering', () => {
   it('lets the latest run overwrite the stored reason', async () => {
     let reason: ClassifyFailure | null = 'network';
     const ms = metas();
-    const env: SessionEnv = {
+    const env: FillFlowEnv = {
       classify: async () => ({ items: baseItems(), failureReason: reason }),
       checkConsent: () => ({ ok: true as const }),
       injectPlan: () => reportOf(fullSummary(1, 1)),
@@ -307,6 +310,7 @@ describe('fill flow: aggregated apply ordering', () => {
       openUrl: () => {},
       feedbackContext: () => ({ pageHref: 'https://example.jp/form', provider: 'none', version: '0.0.0-test' }),
       isExcluded: () => false,
+      undoHistory: fakeFillUndo(),
     };
     const session = createFillFlow({
       input: {
@@ -354,6 +358,7 @@ describe('fill flow: apply approval seam', () => {
       openUrl: () => {},
       feedbackContext: () => ({ pageHref: 'https://example.jp/form', provider: 'none', version: '0.0.0-test' }),
       isExcluded: () => false,
+      undoHistory: fakeFillUndo(),
     };
     const ms = buildingMetas();
     const session = createFillFlow({

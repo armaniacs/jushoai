@@ -5,7 +5,10 @@ import type { ApprovalRecord } from '../core/site-approval';
 import type { Address, PersonRole, Profile } from '../core/types';
 import type { ClassifyFailure } from '../core/classifier-failures';
 import type { ButtonHandle } from '../ui/button';
-import { hasRoleSelect, showPreview, type PreviewHandle, type PreviewRow } from '../ui/preview';
+import { showPreview, type PreviewHandle } from '../ui/preview';
+import {
+  defaultRoleProfileIds, hasRoleSelect, type PreviewRow,
+} from '../ui/preview-model';
 import type { FillFlow } from './fill-flow';
 
 export interface PreviewBindInput {
@@ -43,29 +46,31 @@ export interface PreviewBindInput {
 // this is a move, verified by the existing E2E suite.
 export function bindPreview(input: PreviewBindInput): PreviewHandle {
   const { session, button } = input;
-  // 役割別選択の既定割当て(児童と本人=1件目、保護者=2件目)。選択欄を出す条件
-  // (hasRoleSelect)を満たす行になったときだけ採用し、それ以外のフォームは
-  // 載せた分だけ null で戻して単一選択の経路を1文字も変えない。既に選択の
-  // 載っている役割(シード)は上書きしない。
+  // 役割別選択の既定割当て。モデルの pure helper が割当てマップを返し、適用は
+  // session 経由で行う。表示条件 (hasRoleSelect) を満たす行になったときだけ
+  // 採用し、それ以外のフォームは載せた分だけ null で戻して単一選択の経路を
+  // 1文字も変えない。既に選択の載っている役割(シード)は上書きしない。
   const rowsWithRoleDefaults = (): PreviewRow[] => {
     if (input.profiles.length < 2) return input.rows;
     const seeded = session.selectedRoleProfileIds;
-    const assigned: PersonRole[] = [];
+    const assign = defaultRoleProfileIds(input.profiles, seeded);
+    if (!assign || Object.keys(assign).length === 0) return input.rows;
     let rows = input.rows;
-    const assign = (role: PersonRole, id: string): void => {
-      if (seeded[role] !== undefined) return;
-      assigned.push(role);
-      rows = session.selectRoleProfile(role, id);
-    };
-    assign('self', input.profiles[0]!.id);
-    assign('child', input.profiles[0]!.id);
-    assign('guardian', input.profiles[1]!.id);
-    if (assigned.length === 0) return input.rows;
+    for (const [role, id] of Object.entries(assign)) {
+      rows = session.selectRoleProfile(role as PersonRole, id);
+    }
     if (hasRoleSelect(rows, input.profiles)) return rows;
-    for (const role of assigned) session.selectRoleProfile(role, null);
+    for (const role of Object.keys(assign)) rows = session.selectRoleProfile(role as PersonRole, null);
     return input.rows;
   };
   const rows = rowsWithRoleDefaults();
+  // Every setRows carries the session's current selection with the rows:
+  // both come from the same replan, so the view can never show one plan's
+  // rows with another plan's select values.
+  const selectionOf = () => ({
+    profileId: session.selectedProfileId,
+    addressId: session.selectedAddressId,
+  });
   // a matching approval collapses the unchanged rows into one muted
   // line. The plan itself is untouched — the apply still injects the full
   // plan; only the view shortens.
@@ -91,16 +96,13 @@ export function bindPreview(input: PreviewBindInput): PreviewHandle {
   // dead zone until showPreview returns. Safe only because every callback
   // fires on user interaction, never synchronously during construction.
   let closed = false;
-  // One apply transaction at a time: a second 適用 click while a cascade plan
-  // is still waiting would run a second fill against the same fields.
-  let applying = false;
   const teardown = (): void => {
     // A pending apply must resolve into the open panel: its undo history is
     // only reachable through the panel it was approved in, so every dismissal
     // (cancel button, Escape, external close) stays inert during the wait.
-    // The panel view refuses closes at the same time (setApplying below);
-    // this guard keeps the bookkeeping (closed/onClosed) consistent with it.
-    if (applying) return;
+    // The lock lives in the session (isApplying); this guard only keeps the
+    // bookkeeping (closed/onClosed) consistent with it.
+    if (session.isApplying) return;
     closed = true;
     preview.close();
     input.onClosed();
@@ -119,25 +121,24 @@ export function bindPreview(input: PreviewBindInput): PreviewHandle {
           button.showError({ kind: 'transient', text: hintForButton(res.failureReason) });
         }
         input.onFailure?.(res?.failureReason ?? null);
-        if (res) preview.setRows(res.rows);
+        if (res) preview.setRows(res.rows, selectionOf());
       });
     } : undefined,
     profiles: input.profiles,
     selectedProfileId: session.selectedProfileId,
-    // 役割別の選択。表示条件は preview 側の hasRoleSelect が担うので、ここでは
+    // 役割別の選択。表示条件はモデル側の hasRoleSelect が担うので、ここでは
     // 常に渡す。切替えでその役割だけ再計画した行を再構築する。
     roleSelection: {
       onChange: (role, id) => {
-        preview.setRows(session.selectRoleProfile(role, id));
+        preview.setRows(session.selectRoleProfile(role, id), selectionOf());
       },
     },
     onProfileChange: (id) => {
       const replanned = session.selectProfile(id);
-      preview.setAddressId(session.selectedAddressId);
-      preview.setRows(replanned);
+      preview.setRows(replanned, selectionOf());
     },
     onAddressChange: (id) => {
-      preview.setRows(session.selectAddress(id));
+      preview.setRows(session.selectAddress(id), selectionOf());
     },
     onFix: input.onFix
       ? (fieldId, label) => { void input.onFix!(fieldId, label, preview); }
@@ -145,93 +146,79 @@ export function bindPreview(input: PreviewBindInput): PreviewHandle {
     onExpandAll: input.approval ? () => preview.setRows(rows) : undefined,
     onApply: (sendFeedback, approvedAbbrevs) => {
       // Dumb view: the FillFlow transaction owns the whole apply
-      // order (consent→…→banner＋承認/割当/guest後処理). This side only
-      // digests the result — abort reason, banner, then result/teardown.
+      // order (consent→…→banner＋承認/割当/guest後処理) plus its own lock —
+      // the panel wait, the re-entry refusal, and the close veto all ride the
+      // session now. This side only digests the outcome: ignored re-entry,
+      // abort reason, banner, then result/teardown.
       // The abbreviation approvals ride the same call: only rows
       // the user explicitly checked in the preview promote into the fill plan.
       // The transaction is async (a cascade plan waits for the child's
-      // options), so re-entry is blocked while one runs and the panel locks
-      // itself for the wait: dismissal is inert and the apply button shows
-      // 入力中…, so the transaction always resolves into the open panel and
-      // its undo entry stays reachable.
+      // options), so the wait always resolves into the open panel and its
+      // undo entry stays reachable.
       // The main-loop fills happen synchronously inside apply, before the
       // first await, so the consent check's timing is unchanged.
-      if (applying) return;
-      applying = true;
-      preview.setApplying(true);
-      try {
-        void session.apply({ sendFeedback, panel: preview, approvedAbbrevs })
-          .then((result) => {
-            applying = false;
-            preview.setApplying(false);
-            // Defense only: dismissal is inert while applying, so `closed`
-            // cannot be set between the click and this resolution.
-            if (closed) return;
-            if (!result.applied) {
+      if (session.isApplying) return;
+      void session.apply({ sendFeedback, panel: preview, approvedAbbrevs })
+        .then((result) => {
+          // Defense only: dismissal is inert while applying, so `closed`
+          // cannot be set between the click and this resolution.
+          if (closed) return;
+          if (!result.applied) {
+            // A re-entrant click during the wait is already refused by the
+            // session — and silently, because the wait is already showing.
+            if (!result.ignored) {
               button.showError({ kind: 'transient', text: result.reason });
-              return;
             }
-            // The banner arrives with its kind; this side only displays it.
-            if (result.display.banner) button.showError(result.display.banner);
-            // a partial apply (not everything filled) keeps the preview
-            // open in result mode with a one-click breakdown report; a
-            // clean apply with undo history also keeps it open so 元に戻す is
-            // reachable right after the injection. The banner above still fires
-            // for true runtime failures independently of this view.
+            return;
+          }
+          // The banner arrives with its kind; this side only displays it.
+          if (result.display.banner) button.showError(result.display.banner);
+          // 適用成功後、フローティングチップも undo の入口として出す
+          // (パネルの undo 行と同じ履歴。パネルが閉じられても入口が残る)。
+          if (result.showChip) input.showUndoChip?.();
+          if (result.presentResult) {
+            const ctx = input.feedbackContext();
+            const onReport = () => {
+              input.openFeedbackUrl(buildPartialIssueUrl(
+                FEEDBACK_REPO,
+                {
+                  pageHref: ctx.pageHref,
+                  provider: ctx.provider,
+                  version: ctx.version,
+                  filled: result.summary.filled,
+                  unapplied: result.summary.unapplied,
+                  total: result.summary.total,
+                  byResult: result.summary.byResult,
+                },
+              ));
+              teardown();
+            };
             const undoCount = session.undoCount;
-            // 適用成功後、フローティングチップも undo の入口として出す
-            // (パネルの undo 行と同じ履歴。パネルが閉じられても入口が残る)。
-            if (undoCount > 0) input.showUndoChip?.();
-            if (result.summary.filled < result.summary.total || undoCount > 0) {
-              const ctx = input.feedbackContext();
-              const onReport = () => {
-                input.openFeedbackUrl(buildPartialIssueUrl(
-                  FEEDBACK_REPO,
-                  {
-                    pageHref: ctx.pageHref,
-                    provider: ctx.provider,
-                    version: ctx.version,
-                    filled: result.summary.filled,
-                    unapplied: result.summary.unapplied,
-                    total: result.summary.total,
-                    byResult: result.summary.byResult,
-                  },
-                ));
-                teardown();
-              };
-              preview.showResult(
-                result.summary,
-                onReport,
-                undoCount > 0
-                  ? {
-                      count: undoCount,
-                      onUndo: () => {
-                        // One-shot: the session consumes the entries. The view
-                        // swaps to the undo confirmation from here.
-                        const r = session.undoLast();
-                        preview.showUndoResult(r?.restored.length ?? 0, r?.skipped.length ?? 0);
-                      },
-                    }
-                  : undefined,
-              );
-              return;
-            }
-            teardown();
-          })
-          .catch((e) => {
-            // Same surface as the sync path's throw reaching the click handler:
-            // the console keeps it, the panel stays open for retry.
-            applying = false;
-            preview.setApplying(false);
-            console.debug('[JushoAI] apply failed', e);
-          });
-      } catch (e) {
-        // A synchronous failure of session.apply itself must not leave the
-        // lock engaged: the view would veto every close forever.
-        applying = false;
-        preview.setApplying(false);
-        throw e;
-      }
+            preview.showResult(
+              result.summary,
+              onReport,
+              undoCount > 0
+                ? {
+                    count: undoCount,
+                    onUndo: () => {
+                      // One-shot: the session consumes the entries. The view
+                      // swaps to the undo confirmation from here.
+                      const r = session.undoLast();
+                      preview.showUndoResult(r?.restored.length ?? 0, r?.skipped.length ?? 0);
+                    },
+                  }
+                : undefined,
+            );
+            return;
+          }
+          teardown();
+        })
+        // Same surface as the sync path's throw reaching the click handler:
+        // the console keeps it, the panel stays open for retry. The session
+        // clears its own lock in a finally, so no flag resets here.
+        .catch((e) => {
+          console.debug('[JushoAI] apply failed', e);
+        });
     },
     // Re-entrant by design: preview.close() fires the panel onClose, which
     // is this onCancel, which calls preview.close() again. The chain always

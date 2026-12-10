@@ -2,7 +2,7 @@ import type { Item } from './core/types';
 import { buildPlan, hasAbbrev, type PlanItem } from './core/planner';
 import type { Address, FieldMeta, PersonRole, Profile } from './core/types';
 import type { FeedbackInput, FeedbackSnapshot } from './feedback/issue-url';
-import type { PreviewRow, PreviewRowCandidate } from './ui/preview';
+import type { PreviewRow, PreviewRowCandidate } from './ui/preview-model';
 
 // Pure slices of the content-script `run()` flow. DOM / Chrome API side
 // effects (scanContainer, showPreview, button.setStatus, window.open,

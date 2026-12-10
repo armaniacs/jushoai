@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { startRun, type StartRunDeps } from '../../src/content/start-run';
+import { createUndoHistory } from '../../src/undo-history';
 import type { ButtonHandle } from '../../src/ui/button';
 import type { Address, Profile } from '../../src/core/types';
 import { EMPTY_ADDRESS, EMPTY_PROFILE } from '../../src/core/types';
@@ -92,11 +93,12 @@ describe('startRun: gate→send 不変条件 (実連鎖)', () => {
     const deps: StartRunDeps = {
       guest: () => null,
       carryover: () => ({}),
-      mergeCarryover: () => {},
-      consumeGuest: () => {},
       setLastFailure: () => {},
-      stashUndo: () => {},
-      dropStashedUndo: () => {},
+      tab: {
+        mergeCarryover: () => {},
+        consumeGuest: () => {},
+        undoHistory: () => createUndoHistory(),
+      },
       closePanels: () => {},
       isExcluded: () => false,
       loadState: async () => state,
@@ -171,11 +173,12 @@ function baseDeps(over: Partial<StartRunDeps> = {}, state: RunStateBundle = base
   return {
     guest: () => null,
     carryover: () => ({}),
-    mergeCarryover: () => {},
-    consumeGuest: () => {},
+    tab: {
+      mergeCarryover: () => {},
+      consumeGuest: () => {},
+      undoHistory: () => createUndoHistory(),
+    },
     setLastFailure: () => {},
-    stashUndo: () => {},
-    dropStashedUndo: () => {},
     closePanels: () => {},
     isExcluded: () => false,
     loadState: async () => state,
@@ -251,7 +254,7 @@ describe('startRun: 起動段の分岐', () => {
         assignments: { 'example.jp': 'p1' },
       }),
       guest: () => guest,
-      consumeGuest,
+      tab: { mergeCarryover: () => {}, consumeGuest, undoHistory: () => createUndoHistory() },
       scan: () => scanned([makeMeta({ id: 'b', name: 'b-field' })]),
     }));
     expect(run).not.toBeNull();

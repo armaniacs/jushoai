@@ -1,6 +1,8 @@
 import { vi } from 'vitest';
 import type { FieldMeta } from '../src/core/types';
-import type { PreviewRow } from '../src/ui/preview';
+import type { PreviewRow } from '../src/ui/preview-model';
+import { createUndoHistory } from '../src/undo-history';
+import type { FillFlowUndo } from '../src/content/fill-flow';
 
 // The metadata allow-list the wire carries. Tests pin the encoded key set
 // against this literal instead of importing a key-list export from the
@@ -40,5 +42,19 @@ export function makeMeta(p: Partial<FieldMeta> = {}): FieldMeta {
     label: '', placeholder: '', nearby: '', maxLength: null, pattern: '',
     options: [], readOnly: false, disabled: false, value: '',
     ...p,
+  };
+}
+
+// The fill path's undo fake: records the history calls in order while keeping
+// real memory semantics (liveCount and consume run through the real module),
+// so order pins and undo-behavior pins share one fake. The stash host is
+// fixed — the late-bound host is run-env's pin, not the flow's.
+export function fakeFillUndo(order?: string[]): FillFlowUndo {
+  const inner = createUndoHistory();
+  return {
+    pushLive: (entries) => { order?.push('historyPush'); inner.pushLive(entries); },
+    get liveCount(): number { return inner.liveCount; },
+    consumeLive: () => { order?.push('historyConsume'); return inner.consumeLive(); },
+    stash: (entries) => { order?.push('historyStash'); inner.stash(entries, 'example.jp'); },
   };
 }

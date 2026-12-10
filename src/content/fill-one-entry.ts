@@ -3,6 +3,8 @@ import type { FillOneReason } from '../core/fill-one';
 import { resolveAddressId, resolveLastId } from '../core/selection';
 import type { Address, FieldMeta, Profile } from '../core/types';
 import type { MappingEntry } from '../core/domain-mapping';
+import type { Control } from '../dom/scan-fields';
+import type { FillPort, GatePorts } from './ports';
 
 // One-field entry extracted from the content script: every entry
 // (right-click, Alt+J) rides through here, so the exclusion gate is checked in
@@ -15,12 +17,9 @@ export interface ScannedTarget {
   meta: FieldMeta;
 }
 
-// The minimal control shape the fill needs; the scan supplies the real one.
-export type Control = HTMLInputElement | HTMLSelectElement;
+// The control shape lives in scan-fields; the scan supplies the real one.
 
-export interface FillOneEntryDeps {
-  // The exclusion gate. Checked first: an excluded page fills nothing.
-  isExcluded(): boolean;
+export interface FillOneEntryDeps extends GatePorts {
   // The scan for the target: returns the control whose element (or radio
   // input) is the target, or null when the target is not fillable.
   scan(target: Element | null): ScannedTarget | null;
@@ -37,7 +36,7 @@ export interface FillOneEntryDeps {
   showBlocked(label: string, reason: FillOneReason | string): Promise<void>;
   // The confirmation panel. Returns the mode: 'fill' injects.
   confirm(label: string, display: string): Promise<{ mode: string }>;
-  fill(el: Control, value: string): void;
+  fill: FillPort;
 }
 
 export async function fillOneEntry(target: Element | null, deps: FillOneEntryDeps): Promise<void> {

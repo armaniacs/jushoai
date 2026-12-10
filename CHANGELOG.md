@@ -4,6 +4,12 @@
 
 形式は [Keep a Changelog](https://keepachangelog.com/ja/1.1.0/) に従い、バージョンは [Semantic Versioning](https://semver.org/lang/ja/) に従う。
 
+## [Unreleased]
+
+### Changed
+
+- 内部構造の整理（外部挙動は不変）。適用処理の FillFlow 集約、プレビューのモデル分離、undo 履歴・パネル・マウント・組立てのモジュール化、ports 規約とガードテストの追加。選択欄の同期・ロック・承認記録の意味は維持した
+
 ## [0.3.2] - 2026-12-09
 
 ### Changed

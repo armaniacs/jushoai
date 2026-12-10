@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildPlan, type PlanItem } from '../../src/core/planner';
 import type { Address, FieldMeta, Item, Profile } from '../../src/core/types';
 import type { FeedbackSnapshot } from '../../src/feedback/issue-url';
-import type { PreviewRow } from '../../src/ui/preview';
+import type { PreviewRow } from '../../src/ui/preview-model';
 import {
   buildFeedbackInput, buildPreviewRows, replanItems, snapshotItems,
 } from '../../src/content-run';

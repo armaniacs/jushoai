@@ -8,13 +8,11 @@ import { bindPreview } from '../content/preview-bind';
 import { KvStoreReadError } from '../kv-store';
 import { EXCLUDED_URLS_KEY, loadExcludedUrls, saveExcludedUrls } from '../exclusions-store';
 import { collectAvoidRects } from '../dom/avoid-rects';
-import { planMounts } from '../dom/mount-plan';
 import { detectForms, scanContainer } from '../dom/detect-forms';
 import { scanFields } from '../dom/scan-fields';
 import { fillField } from '../dom/fill';
 import { draftFromMetas } from '../core/import-draft';
-import { fieldKeyFor, hostOf } from '../core/domain-mapping';
-import { upsertMapping } from '../mapping-store';
+import { hostOf } from '../core/domain-mapping';
 import { chooseMapping } from '../ui/mapping-panel';
 import { matches } from '../core/site-approval';
 import { IMPORT_DRAFT_MESSAGE_TYPE } from '../import-message';
@@ -24,28 +22,25 @@ import { confirmFillOne, showFillOneBlocked } from '../ui/fill-one-panel';
 import { FILL_ONE_MESSAGE } from '../context-menu';
 import { openOptionsRequest } from '../messages';
 import { getAiStatusViaBackground } from '../llm/background-gateway';
-import { isReady } from '../storage';
+import { isReady } from '../core/profile';
 import { detectBrowser } from '../llm/browser-support';
 import { buildGuide, showAiGuide, type GuideHandle } from '../ui/ai-guide';
 import { mountButton, type ButtonHandle } from '../ui/button';
 import { createDismissMemory } from '../content/dismiss-memory';
 import { registerExclusionChoice, undoRegisteredExclusion } from '../content/exclusion-register';
 import { showDismissDialog, type DismissDialogHandle } from '../ui/dismiss-dialog';
-import { attachRepositionTracking } from '../ui/panel';
 import { type PreviewHandle } from '../ui/preview';
 import { ANALYZE_MESSAGE_TYPE } from '../analyze-contract';
 import { createExclusionGate } from '../content/exclusion-gate';
 import { createTabDispatcher } from '../content/tab-dispatch';
-import { persistWrite } from '../content/persist-write';
 import { createTabScopeMemory } from '../content/tab-scope';
 import { createGuardedRunner } from '../content/guarded-run';
+import { createMountManager, type MountManager } from '../content/mount-manager';
+import { createScanScheduler } from '../content/scan-scheduler';
 import {
   createBackgroundUndoStash, restoreStashedUndoChip, type UndoChipActions,
 } from '../content/undo-restore';
 import { showUndoChip, type UndoChipHandle } from '../ui/undo-chip';
-import {
-  RECLASSIFY_ATTRS, shouldSyncForMutations, type PrefilterMutation,
-} from '../content/prefilter';
 
 // Backward-compatible re-export: unit tests import the prefilter from the
 // entrypoint module. The implementation lives in ../content/prefilter.
@@ -57,7 +52,6 @@ export default defineContentScript({
   matches: ['<all_urls>'],
   runAt: 'document_idle',
   async main() {
-    const mounted = new Map<Element, { handle: ButtonHandle; anchor: Element; container: Element }>();
     const dismissed = createDismissMemory();
     let openPreview: PreviewHandle | null = null;
     let openGuide: GuideHandle | null = null;
@@ -178,11 +172,12 @@ export default defineContentScript({
       const startedRun = await startRun(container, button, {
         guest: () => tabMemory.guest(),
         carryover: () => tabMemory.carryover(),
-        mergeCarryover: (entries) => { tabMemory.mergeCarryover(entries); },
-        consumeGuest: (snapshot) => { tabMemory.consumeGuest(snapshot); },
+        tab: {
+          mergeCarryover: (entries) => { tabMemory.mergeCarryover(entries); },
+          consumeGuest: (snapshot) => { tabMemory.consumeGuest(snapshot); },
+          undoHistory: () => tabMemory.undoHistory(),
+        },
         setLastFailure: (failure) => { tabMemory.setLastFailure(failure); },
-        stashUndo: (entries, host) => { tabMemory.stashUndo(entries, host); },
-        dropStashedUndo: () => { tabMemory.dropUndo(); },
         closePanels: closeOpenPanels,
         isExcluded: () => gate.isExcluded(),
       });
@@ -212,23 +207,13 @@ export default defineContentScript({
         // teardown), by which time a newer preview may own openPreview.
         onClosed: () => { if (openPreview === preview) openPreview = null; },
         onFailure: (reason) => { tabMemory.setLastFailure(reason); },
-        // the 分類を直す flow. The correction runs through the session
-        // (rule-only re-plan) and the learned pair persists only when the user
-        // approved remembering it. The stored pair is a field signature →
-        // category, never a profile or correction value.
+        // the 分類を直す flow. The chooser opens here (UI); the correction
+        // and the learned pair run through the session
+        // (recategorizeAndLearn: rule-only re-plan, remember-gated persist).
         onFix: (fieldId, label, panel) => {
           void chooseMapping(label, startedRun.session.categoryFor(fieldId)).then((decision) => {
             if (!decision) return;
-            panel.setRows(startedRun.session.recategorize(fieldId, decision.category));
-            if (!decision.remember) return;
-            // the IIFE's `void` used to let a failed write surface as
-            // an unhandled rejection; persistWrite reports it instead.
-            persistWrite('覚えた対応付け', async () => {
-              const meta = startedRun.metas.find((m) => m.id === fieldId);
-              const fieldKey = meta ? fieldKeyFor(meta) : null;
-              if (!fieldKey) return;
-              await upsertMapping({ domain: hostOf(location.href), fieldKey, category: decision.category });
-            });
+            panel.setRows(startedRun.session.recategorizeAndLearn(fieldId, decision));
           });
         },
         // the per-site approval memory shortens the preview to the
@@ -261,128 +246,112 @@ export default defineContentScript({
       openPreview = preview;
     }
 
-    let lastScan = '';
-    function sync() {
-      // A history-API route can move into an excluded path without a reload, so
-      // the URL is re-evaluated on every scan. Leaving an excluded path is
-      // handled by the settings message or by a reload: the script is stopped by
-      // design while the exclusion holds.
-      if (isExcludedUrl(window.location.href, gate.entries())) {
-        gate.recheck();
-        return;
-      }
-      // childList changes on heavy pages fire this at ~2Hz; skip the full rescan when the
-      // control set and mounted anchors are unchanged.
-      const sig = Array.from(document.querySelectorAll('input, select'), (el) => {
-        const input = el as HTMLInputElement;
-        return `${el.tagName}:${input.type}:${input.name}:${el.id}`;
-      }).join('|');
-      // the blockers are re-collected on every pass, the
-      // short-circuited ones included: a layout shift (validation text,
-      // accordion, image load) moves fields without changing the input
-      // signature, and a stale blocker set would place the banner against
-      // coordinates that no longer exist. sync() is debounced and
-      // prefiltered, so the sweep is bounded; the scroll path still never
-      // collects (reposition converts the cached rects). The rects ride the
-      // reposition call, so the avoid update and the recompute stay on one
-      // invocation (no caller can update one and forget the other).
-      const refreshAvoids = (): void => {
-        const rects = collectAvoidRects(document);
-        mounted.forEach((m) => {
-          m.handle.reposition(rects);
-        });
-      };
-      if (sig === lastScan && [...mounted.values()].every((m) => m.anchor.isConnected)) {
-        refreshAvoids();
-        return;
-      }
-      lastScan = sig;
-      const forms = detectForms(document).filter((f) => !dismissed.has(f.container));
-      const plan = planMounts(new Map([...mounted].map(([c, m]) => [c, m.anchor])), forms);
-      for (const container of plan.destroy) {
-        mounted.get(container)?.handle.destroy();
-        mounted.delete(container);
-      }
-      for (const form of plan.mount) {
-        let handle: ButtonHandle;
-        handle = mountButton(
-          form.anchor.el,
-          () => void guardedRun(form.container, handle),
-          (info) => {
-            closeOpenPanels();
-            openGuide = showAiGuide(
-              buildGuide(info, browser, tabMemory.lastFailure()),
-              () => {
-                openGuide = null;
-              },
-              () => void chrome.runtime.sendMessage(openOptionsRequest()),
-            );
-          },
-          () => {
-            dismissed.add(form.container);
-            mounted.get(form.container)?.handle.destroy();
-            mounted.delete(form.container);
-            // 直前のダイアログが残っていれば先に閉じる(単一ハンドル)。
-            openDismissDialog?.close();
-            openDismissDialog = null;
-            let dialog: DismissDialogHandle | null = null;
-            const candidates = buildExclusionCandidates(window.location.href);
-            dialog = showDismissDialog({
-              onClose: () => { if (openDismissDialog === dialog) openDismissDialog = null; },
-              onUndo: () => {
-                if (openDismissDialog === dialog) openDismissDialog = null;
-                dismissed.remove(form.container);
-                schedule();
-              },
-              // The banner was destroyed before this dialog opened, so the
-              // opener position is already body; agree on the form's first
-              // field as the close-time restore target.
-              restoreFocus: () => form.anchor.el,
-              register: candidates.ok
-                ? {
-                    exactLabel: candidates.exact,
-                    prefixLabel: candidates.prefix,
-                    onRegister: (choice) => {
-                      void registerExclusionChoice(choice, {
-                        loadExcluded: loadExcludedUrls,
-                        saveExcluded: saveExcludedUrls,
-                        candidates,
-                        showError: (reason) => { dialog?.showRegisterError(reason); },
-                        // success stays open with a removal hint and
-                        // an immediate undo that deletes exactly the
-                        // registered entry and restores the banner. The busy
-                        // bracket keeps the outcome display alive the same way
-                        // the register chain does.
-                        showSuccess: (registered) => {
-                          dialog?.showRegisterSuccess(() => {
-                            void undoRegisteredExclusion(registered, {
-                              loadExcluded: loadExcludedUrls,
-                              saveExcluded: saveExcludedUrls,
-                              onRemoved: () => {
-                                if (openDismissDialog === dialog) openDismissDialog = null;
-                                dismissed.remove(form.container);
-                                schedule();
-                                dialog?.close();
-                              },
-                              showError: (reason) => { dialog?.showRegisterError(reason); },
-                              setBusy: (busy) => { dialog?.setRegisterBusy(busy); },
-                            });
+    // Mounts and scans live in their own modules; this body only wires the
+    // tab's callbacks (the gate, the tab memory, the guide, the dismiss
+    // dialog) as one spec. The manager never sees them — it only fires them.
+    // Deferred assignment is safe here (not a leak): the scheduler only calls
+    // manager.sync() from a debounced timer or a later start(), and every
+    // callback above runs on user interaction — all strictly after this body
+    // assigns manager synchronously below. Nothing reads it during construction.
+    let manager!: MountManager;
+    const scheduler = createScanScheduler({
+      onScan: () => manager.sync(),
+      onReposition: () => manager.repositionAll(),
+      doc: document,
+      win: window,
+    });
+    manager = createMountManager({
+      mountButton,
+      detectForms,
+      collectAvoids: collectAvoidRects,
+      isDismissed: (c) => dismissed.has(c),
+      checkExclusion: () => {
+        // A history-API route can move into an excluded path without a
+        // reload, so the URL is re-evaluated on every scan. Leaving an
+        // excluded path is handled by the settings message or by a reload:
+        // the script is stopped by design while the exclusion holds.
+        if (isExcludedUrl(window.location.href, gate.entries())) {
+          gate.recheck();
+          return true;
+        }
+        return false;
+      },
+      readStatus: () => getAiStatusViaBackground(),
+      callbacks: {
+        runForm: (container, button) => {
+          void guardedRun(container, button);
+        },
+        openGuide: (info) => {
+          closeOpenPanels();
+          openGuide = showAiGuide(
+            buildGuide(info, browser, tabMemory.lastFailure()),
+            () => {
+              openGuide = null;
+            },
+            () => void chrome.runtime.sendMessage(openOptionsRequest()),
+          );
+        },
+        dismissForm: (container, anchor) => {
+          dismissed.add(container);
+          manager.remove(container);
+          // 直前のダイアログが残っていれば先に閉じる(単一ハンドル)。
+          openDismissDialog?.close();
+          openDismissDialog = null;
+          let dialog: DismissDialogHandle | null = null;
+          const candidates = buildExclusionCandidates(window.location.href);
+          dialog = showDismissDialog({
+            onClose: () => { if (openDismissDialog === dialog) openDismissDialog = null; },
+            onUndo: () => {
+              if (openDismissDialog === dialog) openDismissDialog = null;
+              dismissed.remove(container);
+              scheduler.schedule();
+            },
+            // The banner was destroyed before this dialog opened, so the
+            // opener position is already body; agree on the form's first
+            // field as the close-time restore target.
+            restoreFocus: () => anchor,
+            register: candidates.ok
+              ? {
+                  exactLabel: candidates.exact,
+                  prefixLabel: candidates.prefix,
+                  onRegister: (choice) => {
+                    void registerExclusionChoice(choice, {
+                      loadExcluded: loadExcludedUrls,
+                      saveExcluded: saveExcludedUrls,
+                      candidates,
+                      showError: (reason) => { dialog?.showRegisterError(reason); },
+                      // success stays open with a removal hint and
+                      // an immediate undo that deletes exactly the
+                      // registered entry and restores the banner. The busy
+                      // bracket keeps the outcome display alive the same way
+                      // the register chain does.
+                      showSuccess: (registered) => {
+                        dialog?.showRegisterSuccess(() => {
+                          void undoRegisteredExclusion(registered, {
+                            loadExcluded: loadExcludedUrls,
+                            saveExcluded: saveExcludedUrls,
+                            onRemoved: () => {
+                              if (openDismissDialog === dialog) openDismissDialog = null;
+                              dismissed.remove(container);
+                              scheduler.schedule();
+                              dialog?.close();
+                            },
+                            showError: (reason) => { dialog?.showRegisterError(reason); },
+                            setBusy: (busy) => { dialog?.setRegisterBusy(busy); },
                           });
-                        },
-                        setBusy: (busy) => { dialog?.setRegisterBusy(busy); },
-                      });
-                    },
-                  }
-                : undefined,
-            });
-            openDismissDialog = dialog;
-          },
-        );
-        mounted.set(form.container, { handle, anchor: form.anchor.el, container: form.container });
-        void getAiStatusViaBackground().then((s) => handle.setStatus(s));
-      }
-      refreshAvoids();
-    }
+                        });
+                      },
+                      setBusy: (busy) => { dialog?.setRegisterBusy(busy); },
+                    });
+                  },
+                }
+              : undefined,
+          });
+          openDismissDialog = dialog;
+        },
+      },
+      doc: document,
+    });
 
     // one guarded dispatcher registers every tab-bound message. The
     // type guard, the exclusion gate (after the type guard, before the body),
@@ -400,7 +369,7 @@ export default defineContentScript({
       excludedResponse: { ok: false, reason: 'no-form' },
       handler: (_msg, sendResponse) => {
         const first = detectForms(document)[0];
-        const entry = first ? mounted.get(first.container) : undefined;
+        const entry = first ? manager.find(first.container) : undefined;
         if (!first || !entry) {
           sendResponse({ ok: false, reason: 'no-form' });
           return false;
@@ -444,7 +413,7 @@ export default defineContentScript({
           tabMemory.setGuest(decision);
           closeOpenPanels();
           const first = detectForms(document)[0];
-          const entry = first ? mounted.get(first.container) : undefined;
+          const entry = first ? manager.find(first.container) : undefined;
           if (first && entry) void guardedRun(first.container, entry.handle);
         });
         return false;
@@ -463,61 +432,25 @@ export default defineContentScript({
       },
     });
 
-    let observer: MutationObserver | null = null;
-    let timer: number | undefined;
-    let detachTracking: (() => void) | null = null;
-    const schedule = (records?: readonly PrefilterMutation[]) => {
-      // irrelevant batches (ad churn, text ticks) never reach the scan
-      // or reset the debounce; the signature check in sync() stays the second
-      // layer for ambiguous-but-ineffective batches.
-      if (records && !shouldSyncForMutations(records)) return;
-      window.clearTimeout(timer);
-      timer = window.setTimeout(sync, 500);
-    };
-
     // Everything the page can observe about JushoAI is created in start() and
     // torn down in stop(), so an exclusion can turn the whole thing off (and
     // back on) without a reload: observers, pending syncs, mounted buttons,
     // any open panel and the floating undo chip (which keeps its own lifetime
-    // otherwise and would outlive the exclusion here).
+    // otherwise and would outlive the exclusion here). Observation lives in
+    // the scheduler, mounts in the manager — both stop here.
     const stop = () => {
-      window.clearTimeout(timer);
-      timer = undefined;
-      observer?.disconnect();
-      observer = null;
-      detachTracking?.();
-      detachTracking = null;
-      for (const m of mounted.values()) m.handle.destroy();
-      mounted.clear();
+      scheduler.stop();
+      manager.dispose();
       // 実行中ガード (guarded-run) は消さない: 進行中の run は旧ハンドルで
       // 完走し busy を解除する。除外切替直後の押下は pulse 応答 (二重実行なし)
       // になり、旧 run の完了でプレビューが開く。
-      lastScan = '';
       closeOpenPanels();
       openUndoChip?.close();
       openUndoChip = null;
     };
 
     const start = () => {
-      if (observer) return;
-      schedule();
-      // attributes + characterData used to bypass sync entirely (childList
-      // only): a renamed input or relabeled field never re-detected. Now the
-      // prefilter admits those while attributeFilter keeps class/style churn
-      // from ever producing a record.
-      observer = new MutationObserver((records) => schedule(records));
-      observer.observe(document.body, {
-        childList: true,
-        subtree: true,
-        attributes: true,
-        attributeFilter: [...RECLASSIFY_ATTRS],
-        characterData: true,
-      });
-      detachTracking = attachRepositionTracking({
-        doc: document,
-        win: window,
-        reposition: () => mounted.forEach((m) => m.handle.reposition()),
-      });
+      scheduler.start();
     };
 
     const gate = createExclusionGate({

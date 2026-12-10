@@ -6,6 +6,9 @@
 // excluded response and nothing else (no panel, no run). The gate is ON by
 // default — a new message that forgets the option stays gated — and only an
 // explicit gate: false skips it (for a future message that needs no gate).
+// The gate port is the shared GatePorts atom (see ports).
+
+import type { GatePorts } from './ports';
 
 export interface TabMessageOptions {
   // When false the exclusion gate is skipped; it runs by default (safe side:
@@ -24,9 +27,7 @@ export type RuntimeListener = (
   sendResponse: (res: unknown) => void,
 ) => boolean;
 
-export interface TabDispatcherDeps {
-  // The exclusion gate of the running tab. An excluded page answers nothing.
-  isExcluded(): boolean;
+export interface TabDispatcherDeps extends GatePorts {
   // The runtime listener registration; injectable so unit tests can dispatch
   // without a real chrome.runtime.
   addListener(listener: RuntimeListener): void;

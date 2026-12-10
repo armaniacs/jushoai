@@ -1,8 +1,9 @@
 import { isExcludedUrl } from '../core/exclusions';
+import type { UrlPorts } from './ports';
 
 export interface ExclusionGateDeps {
   loadExcluded(): Promise<string[]>;
-  href(): string;
+  href: UrlPorts['href'];
   start(): void;
   stop(): void;
 }

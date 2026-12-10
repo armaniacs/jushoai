@@ -1,4 +1,5 @@
-import { isReady, loadData, loadLastUsed, type LastUsed } from '../../storage';
+import { isReady } from '../../core/profile';
+import { loadData, loadLastUsed, type LastUsed } from '../../storage';
 import type { Address, Profile, StoredData } from '../../core/types';
 import { ANALYZE_MESSAGE_TYPE, isAnalyzeReason, type AnalyzeReason, type AnalyzeResponse } from '../../analyze-contract';
 import { GUEST_MESSAGE, type GuestResponse } from '../../guest-message';

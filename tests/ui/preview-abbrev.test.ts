@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { showPreview } from '../../src/ui/preview';
-import type { PreviewRow } from '../../src/ui/preview';
+import type { PreviewRow } from '../../src/ui/preview-model';
 import { attachOpenShadow, buttonIn, makeRow } from '../helpers';
 
 // the abbreviation candidate renders as an opt-in checkbox (default

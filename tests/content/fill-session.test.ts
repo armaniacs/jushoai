@@ -4,14 +4,15 @@ import type { PlanItem } from '../../src/core/planner';
 import type { Address, FieldMeta, Profile, RunContext } from '../../src/core/types';
 import { EMPTY_ADDRESS, EMPTY_PROFILE } from '../../src/core/types';
 import type { FieldClassifier } from '../../src/core/classifier';
-import { buildRunEnv, type RunEnvDeps, type RunEnvInput } from '../../src/content/run-env';
+import { assembleFillSession, type FillSessionPorts, type FillSessionSnapshot } from '../../src/content/fill-session';
 import { createFillFlow } from '../../src/content/fill-flow';
 import type { SessionPanel } from '../../src/content/fill-types';
+import type { ApprovalRecord } from '../../src/core/site-approval';
 import { makeMeta } from '../helpers';
 
-// buildRunEnv の等価テスト。注入面は「startRun が解決した値 (input)」と「副
-// 作用口 (deps)」の 2 つに分かれている: deps に現れるのは副作用口だけで、起
-// 動段が自前で解決する値 (profiles・metas・englishPage 等) は input 側に乗る。
+// assembleFillSession の等価テスト。注入面は「startRun が解決した値 (snapshot)」と
+// 「副作用口 (ports)」の 2 つに分かれている: ports に現れるのは副作用口だけで、起
+// 動段が自前で解決する値 (profiles・metas・englishPage 等) は snapshot 側に乗る。
 // fixture 要件 (tel3分割・zip2分割・fullName2欄・入力済み混在・呼び順・遅延読
 // み) を固定する。tel/zip/fullName は同一ラベル + 同一 nearby の exact-size
 // グループで refine 分割される (SPLIT_POLICIES の label 系)。
@@ -45,13 +46,13 @@ import type { GuestValues } from '../../src/core/guest';
 
 const guestValues: GuestValues = { profile: { lastName: '客' }, address: {} };
 
-const panel: SessionPanel = { getApplyPoint: () => ({ x: 1, y: 2 }), getHost: () => ({}) as Element };
+const panel: SessionPanel = { getApplyPoint: () => ({ x: 1, y: 2 }), getHost: () => ({}) as Element, setApplying: () => {} };
 
 function fakeControl(value = '') {
   return { el: { isConnected: true, value } as unknown as HTMLInputElement };
 }
 
-// buildRunEnv の inject 配線 (targetsFromControls + fillPlan) を固定するための
+// assembleFillSession の inject 配線 (targetsFromControls + fillPlan) を固定するための
 // fill。setter discipline 自体は dom/fill の責務なのでここでは値代入のみ。
 function fakeFillField(el: unknown, value: string): void {
   (el as { value: string }).value = value;
@@ -64,7 +65,7 @@ const emptyRun: RunContext = {
   ruled: [], unconfident: [], pending: [], taughtIds: new Set<string>(), nonConfidentCount: 0,
 };
 
-function makeInput(over: Partial<RunEnvInput> = {}): RunEnvInput {
+function makeSnapshot(over: Partial<FillSessionSnapshot> = {}): FillSessionSnapshot {
   const metas = over.metas ?? fixtureMetas();
   return {
     profiles: [profile],
@@ -82,19 +83,18 @@ function makeInput(over: Partial<RunEnvInput> = {}): RunEnvInput {
     host: 'example.jp',
     provider: 'none',
     version: '0.0.0-test',
-    selection: () => ({ profileId: 'p1', addressId: 'a1' }),
     ...over,
   };
 }
 
-function makeDeps(over: Partial<RunEnvDeps> = {}): RunEnvDeps {
+function makePorts(over: Partial<FillSessionPorts> = {}): FillSessionPorts {
   return { isExcluded: () => false, ...over };
 }
 
-describe('buildRunEnv: fixture 等価 (tel3・zip2・fullName2)', () => {
+describe('assembleFillSession: fixture 等価 (tel3・zip2・fullName2)', () => {
   it('classify が refine 分割と等価 (tel1/2/3・zip1/2・lastName/firstName)', async () => {
     const metas = fixtureMetas();
-    const bundle = buildRunEnv(makeInput({ metas }), makeDeps({ checkConsent: consentOk }));
+    const { bundle } = assembleFillSession(makeSnapshot({ metas }), makePorts({ checkConsent: consentOk }));
     // classifier 無し (rule-only) の起動は再分析できない: 派生値の導出 pin。
     expect(bundle.input.canReanalyze).toBe(false);
     const res = await bundle.env.classify(metas, {});
@@ -114,19 +114,19 @@ describe('buildRunEnv: fixture 等価 (tel3・zip2・fullName2)', () => {
       classify: async (fields) => new Map(fields.map((f) => [f.id, 'unknown' as const])),
       attempt: async () => ({ map: new Map(), failureReason: null }),
     };
-    const bundle = buildRunEnv(
-      makeInput({
+    const { bundle } = assembleFillSession(
+      makeSnapshot({
         profiles: [profile], addresses: [address],
         lastProfileId: 'p1', lastAddressId: 'a1',
         carryover, metas, run, effectiveClassifier: classifier,
       }),
-      makeDeps({ checkConsent: consentOk }),
+      makePorts({ checkConsent: consentOk }),
     );
     expect(bundle.input.profiles).toEqual([profile]);
     expect(bundle.input.addresses).toEqual([address]);
     expect(bundle.input.carryover).toBe(carryover);
     expect(bundle.input.metas).toBe(metas);
-    // metasById は input に載らない派生値: metas から buildRunEnv が導出する。
+    // metasById は input に載らない派生値: metas から assembleFillSession が導出する。
     expect(bundle.input.metasById.get('t1')).toBe(metas[0]);
     expect(bundle.input.metasById.get('n2')).toBe(metas[6]);
     // canReanalyze も派生: classifier がいれば再分析できる。
@@ -140,16 +140,16 @@ describe('buildRunEnv: fixture 等価 (tel3・zip2・fullName2)', () => {
   });
 });
 
-describe('buildRunEnv: 入力済み混在', () => {
+describe('assembleFillSession: 入力済み混在', () => {
   it('入力済み欄は already-filled で残し他は filled', async () => {
     const metas = fixtureMetas();
-    const bundle = buildRunEnv(
-      makeInput({
+    const { bundle } = assembleFillSession(
+      makeSnapshot({
         metas,
         // z1 だけ入力済み (値を保持): 注入せず already-filled。
         controlsById: new Map(metas.map((m) => [m.id, fakeControl(m.id === 'z1' ? '100' : '')])),
       }),
-      makeDeps({ fillField: fakeFillField, checkConsent: consentOk }),
+      makePorts({ fillField: fakeFillField, checkConsent: consentOk }),
     );
     const res = await bundle.env.classify(metas, {});
     const plan = buildPlan(res.items, { profile, address });
@@ -162,7 +162,7 @@ describe('buildRunEnv: 入力済み混在', () => {
   });
 });
 
-describe('buildRunEnv: 連動 select の待ち', () => {
+describe('assembleFillSession: 連動 select の待ち', () => {
   it('値入りのまま不一致の子 select は待ち seam を呼ばずに失敗する', async () => {
     // 実 select 要素で組む: targetsFromControls が select にだけ生やす
     // liveOptions を通じて待ちの実挙動が乗る。子は描画済みだが期待値
@@ -174,14 +174,14 @@ describe('buildRunEnv: 連動 select の待ち', () => {
     // targetsFromControls の connected は el.isConnected を読むため DOM に繋ぐ。
     document.body.append(head, child);
     const wait = vi.fn(async () => true);
-    const bundle = buildRunEnv(
-      makeInput({
+    const { bundle } = assembleFillSession(
+      makeSnapshot({
         controlsById: new Map([
           ['head', { el: head }],
           ['child', { el: child }],
         ]),
       }),
-      makeDeps({ fillField: fakeFillField, checkConsent: consentOk, cascade: { wait } }),
+      makePorts({ fillField: fakeFillField, checkConsent: consentOk, cascade: { wait } }),
     );
     const plan: PlanItem[] = [
       { fieldId: 'head', category: 'prefecture', value: '東京都', display: '東京都', source: 'rule', status: 'ok' },
@@ -200,13 +200,13 @@ describe('buildRunEnv: 連動 select の待ち', () => {
   });
 });
 
-describe('buildRunEnv: 呼び順', () => {
+describe('assembleFillSession: 呼び順', () => {
   it('apply 取引が consent→inject→persist→carryover→feedback→承認/割当/guest の順', async () => {
     const order: string[] = [];
     const metas = fixtureMetas();
-    const bundle = buildRunEnv(
-      makeInput({ metas, activeGuest: guestValues }),
-      makeDeps({
+    const { bundle } = assembleFillSession(
+      makeSnapshot({ metas, activeGuest: guestValues }),
+      makePorts({
         checkConsent: () => { order.push('checkConsent'); return { ok: true as const }; },
         fillField: fakeFillField,
         persist: (what, write) => { order.push(`persist:${what}`); void write(); },
@@ -222,7 +222,7 @@ describe('buildRunEnv: 呼び順', () => {
         openUrl: () => { order.push('openUrl'); },
       }),
     );
-    // feedbackContext は buildRunEnv の純粋組み立てなので順序観測用に巻く。
+    // feedbackContext は assembleFillSession の純粋組み立てなので順序観測用に巻く。
     const innerFeedback = bundle.env.feedbackContext;
     bundle.env.feedbackContext = () => { order.push('feedbackContext'); return innerFeedback(); };
     const innerInject = bundle.env.injectPlan;
@@ -248,27 +248,27 @@ describe('buildRunEnv: 呼び順', () => {
   it('onApplied は snapshot した guest だけを消費する', async () => {
     const consumed: unknown[] = [];
     const guest = guestValues;
-    const bundle = buildRunEnv(
-      makeInput({ activeGuest: guest }),
-      makeDeps({ tab: { consumeGuest: (snapshot) => { consumed.push(snapshot); } } }),
+    const { bundle } = assembleFillSession(
+      makeSnapshot({ activeGuest: guest }),
+      makePorts({ tab: { consumeGuest: (snapshot) => { consumed.push(snapshot); } } }),
     );
     bundle.env.onApplied?.();
     expect(consumed).toEqual([guest]);
   });
 });
 
-describe('buildRunEnv: 副作用口の既定', () => {
+describe('assembleFillSession: 副作用口の既定', () => {
   it('url 口が未指定なら input の構築時 snapshot に落ちる', async () => {
     const writes: Array<() => Promise<void>> = [];
     let assignedHost: string | undefined;
-    const bundle = buildRunEnv(
-      makeInput({
+    const { bundle } = assembleFillSession(
+      makeSnapshot({
         pageHref: 'https://example.jp/form',
         host: 'example.jp',
         provider: 'openai',
         version: '0.0.0-test',
       }),
-      makeDeps({
+      makePorts({
         persist: (_what, write) => { writes.push(write); },
         storage: { upsertAssignment: async (host) => { assignedHost = host; } },
       }),
@@ -284,7 +284,7 @@ describe('buildRunEnv: 副作用口の既定', () => {
   });
 });
 
-describe('buildRunEnv: 遅延読み (旧 feedbackCtx と等価)', () => {
+describe('assembleFillSession: 遅延読み (旧 feedbackCtx と等価)', () => {
   // 旧実装は location.href を呼出時に読む遅延クロージャだった。preview
   // 表示中の SPA 遷移でも呼出時点の href/host が使われることを固定する。
   it('feedbackContext・承認・割当・classify が呼出時点の href/host を使う', async () => {
@@ -296,17 +296,16 @@ describe('buildRunEnv: 遅延読み (旧 feedbackCtx と等価)', () => {
     const writes: Array<() => Promise<void>> = [];
     let approvedDomain: string | undefined;
     let assignedHost: string | undefined;
-    const bundle = buildRunEnv(
-      makeInput({
+    const { bundle } = assembleFillSession(
+      makeSnapshot({
         metas,
         activeMappings: [
           { domain: 'after.example', fieldKey: 'mail-field', category: 'tel1' },
         ],
         pageHref: 'https://before.example/form',
         host: 'before.example',
-        selection: () => ({ profileId: 'p1', addressId: 'a1' }),
       }),
-      makeDeps({
+      makePorts({
         url: { href: () => currentHref, host: () => hostOf(currentHref) },
         persist: (_what, write) => { writes.push(write); },
         storage: {
@@ -329,5 +328,63 @@ describe('buildRunEnv: 遅延読み (旧 feedbackCtx と等価)', () => {
     bundle.env.recordAssignment!('p1');
     await writes[1]!();
     expect(assignedHost).toBe('after.example');
+  });
+
+  it('learnMapping が呼出時点の host で署名→分類の対を書き、署名なしは書かない', async () => {
+    const { hostOf } = await import('../../src/core/domain-mapping');
+    let currentHref = 'https://before.example/form';
+    const metas = [
+      makeMeta({ id: 'm1', label: 'メール', type: 'email', name: 'mail-field' }),
+      makeMeta({ id: 'm2', label: '署名なし' }),
+    ];
+    const writes: Array<() => Promise<void>> = [];
+    const written: Array<{ domain: string; fieldKey: string; category: string }> = [];
+    const { bundle } = assembleFillSession(
+      makeSnapshot({
+        metas,
+        pageHref: 'https://before.example/form',
+        host: 'before.example',
+      }),
+      makePorts({
+        url: { href: () => currentHref, host: () => hostOf(currentHref) },
+        persist: (_what, write) => { writes.push(write); },
+        storage: { upsertMapping: async (e) => { written.push(e); } },
+      }),
+    );
+    // preview 表示中の SPA 遷移を再現: 組み立て後に href が変わる。
+    currentHref = 'https://after.example/other';
+    bundle.env.learnMapping?.('m1', 'tel1');
+    bundle.env.learnMapping?.('m2', 'firstName');
+    await writes[0]!();
+    await writes[1]!();
+    // 署名を持つ欄だけが呼出時点の host で残り、署名なしは書かない。
+    expect(written).toEqual([{ domain: 'after.example', fieldKey: 'mail-field', category: 'tel1' }]);
+  });
+});
+
+describe('assembleFillSession: session assembly', () => {
+  it('creates the session from the bundle and records the live selection', async () => {
+    const approvals: ApprovalRecord[] = [];
+    const writes: Array<() => Promise<void>> = [];
+    const { session } = assembleFillSession(
+      makeSnapshot({}),
+      makePorts({
+        checkConsent: () => ({ ok: true }),
+        persist: (_what, write) => { writes.push(write); },
+        storage: {
+          saveLastUsed: async () => {},
+          upsertApproval: async (r) => { approvals.push(r); },
+          upsertAssignment: async () => {},
+        },
+      }),
+    );
+    const started = await session.start();
+    expect(started.excluded).toBe(false);
+    await session.apply({ sendFeedback: false, panel });
+    for (const write of writes) await write();
+    // The approval ledger reads the session's live selection at apply time —
+    // the assembly closes the session over the bundle, no holder in between.
+    expect(approvals).toHaveLength(1);
+    expect(approvals[0]).toMatchObject({ domain: 'example.jp', profileId: 'p1', addressId: 'a1' });
   });
 });
