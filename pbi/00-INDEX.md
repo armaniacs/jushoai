@@ -1,5 +1,9 @@
 # PBI 台帳インデックス
 
+## 進行中からアーカイブ済み（2026-12-11・PBI-129 を調査完遂のためクローズ。実装なし）
+
+- `archived/2026-10-22-129-feat-dynamic-form-support.md`（動的フォーム対応。2026-12-11 スパイクで結論：シナリオ1（後描画追従）は既存実装で担保済み、シナリオ2（取れない埋め込みの説明）の対象は PBI-123 で対象外確定済みの領域のみ。Open Shadow DOM・same-origin iframe は技術的に可能見込みだが PBI-123 と同一の再開条件（実測1件 or 報告1件、現状ゼロ）のため着手せず。新規需要が出たら実測を材料に新規 PBI を起票する）
+
 ## 進行中からアーカイブ済み（2026-12-11・PBI-202 を PR #98 でマージ済み。ユーザー approve で DoD 完遂のためアーカイブ）
 
 - `archived/2026-10-30-202-backlog-tab-send-seam.md`（順位 13。RICE 5。popup 2経路＋options import-draft の同骨格を `sendToActiveTab` 1関数に束ね、文言区分は呼び出し側に残置。既知の意味変化1件：options の query-throw が汎用失敗文言→「タブが見つかりません」に寄る。テスト5件新設＋既存popup 13件緑、`make check` グリーン、CI 全緑）
