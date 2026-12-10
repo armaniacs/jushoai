@@ -3,7 +3,7 @@ import { GENDERS } from './genders';
 import { clean, includesLiteral } from './literals';
 import { PREFECTURES } from './prefectures';
 import { EMPTY_ADDRESS, EMPTY_PROFILE } from './types';
-import type { Address, Profile } from './types';
+import type { Address, Profile, StoredData } from './types';
 
 // Splits the keys a newer version may have written from the template's known
 // keys (WHY): normalization and export reshape only the known keys, while the
@@ -123,6 +123,12 @@ export function validateProfile(p: Profile): string[] {
   }
   return errors;
 }
+
+// Stored data is usable for a fill when at least one profile validates and
+// at least one address exists. Pure (data in, boolean out) so seams can check
+// readiness without touching chrome.storage.
+export const isReady = (data: StoredData): boolean =>
+  data.profiles.some((p) => validateProfile(p).length === 0) && data.addresses.length > 0;
 
 const ASCII = /^[\x20-\x7E]*$/;
 const OVERSEAS_LABELS: [keyof Address, string][] = [

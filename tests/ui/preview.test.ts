@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { showPreview } from '../../src/ui/preview';
-import type { PreviewOptions, PreviewRow } from '../../src/ui/preview';
+import type { PreviewOptions } from '../../src/ui/preview';
+import type { PreviewRow } from '../../src/ui/preview-model';
 import { EMPTY_PROFILE, EMPTY_ADDRESS, type Address, type Profile } from '../../src/core/types';
 import { attachOpenShadow, buttonIn, makeRow } from '../helpers';
 
@@ -602,5 +603,42 @@ describe('zip assist checkbox', () => {
     expect(box).toBeTruthy();
     expect(withAssist.root.textContent).toContain('補助候補を入れる');
     expect(withAssist.root.textContent).toContain('候補: 東京都');
+  });
+});
+
+describe('showPreview select sync', () => {
+  it('re-syncs the select values when setRows carries a new selection', () => {
+    // A profile switch can move the address with it: the view must follow
+    // the model, or the panel shows one plan's rows with another plan's
+    // select values (the old setAddressId path, folded into setRows).
+    const { handle, root } = open({ rows: [makeRow('ok')], ...twoProfiles, ...twoAddresses });
+    const values = () => [...root.querySelectorAll('select')].map((s) => (s as HTMLSelectElement).value);
+    expect(values()).toEqual(['p1', 'a1']);
+    handle.setRows([makeRow('ok')], { profileId: 'p2', addressId: 'a2' });
+    expect(values()).toEqual(['p2', 'a2']);
+  });
+
+  it('keeps user-edited selects while syncing the rest', () => {
+    const onProfileChange = vi.fn();
+    const { handle, root } = open({
+      rows: [makeRow('ok')], ...twoProfiles, ...twoAddresses, onProfileChange,
+    });
+    const [profile, address] = [...root.querySelectorAll('select')] as HTMLSelectElement[];
+    // A user edit reaches the caller unchanged; the model sync only moves
+    // the selects the caller did not touch.
+    profile!.value = 'p2';
+    profile!.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(onProfileChange).toHaveBeenCalledWith('p2');
+    handle.setRows([makeRow('ok')], { profileId: 'p2', addressId: 'a2' });
+    expect(profile!.value).toBe('p2');
+    expect(address!.value).toBe('a2');
+  });
+
+  it('leaves selects untouched when the model carries an unknown id', () => {
+    const { handle, root } = open({ rows: [makeRow('ok')], ...twoProfiles, ...twoAddresses });
+    const [profile, address] = [...root.querySelectorAll('select')] as HTMLSelectElement[];
+    handle.setRows([makeRow('ok')], { profileId: 'gone', addressId: 'gone' });
+    expect(profile!.value).toBe('p1');
+    expect(address!.value).toBe('a1');
   });
 });

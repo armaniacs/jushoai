@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createTabScopeMemory } from '../../src/content/tab-scope';
 import type { GuestValues } from '../../src/core/guest';
-import type { UndoStashPayload } from '../../src/undo-stash';
 
 // the tab-scoped memory owner. The one-shot guest, the
 // wizard carryover and the last AI failure used to live as three
@@ -135,71 +134,17 @@ describe('lastFailure: set/peek', () => {
   });
 });
 
-describe('undo履歴の退避: 値コピーと復元', () => {
+describe('undo履歴の退避: UndoHistory への委譲', () => {
   const entries = [{ fieldKey: 'last-name', value: '山田' }];
 
-  // 退避口のフェイク: 実装は背景 (service worker) への丸投げで、このテストは
-  // owner 側の規約 (host 一致・ミラー・1履歴) を pin する。
-  function fakeBacking() {
-    let stored: UndoStashPayload | null = null;
-    return {
-      put: vi.fn((payload: UndoStashPayload) => { stored = payload; }),
-      peek: vi.fn(async () => (stored ? { ...stored, entries: [...stored.entries] } : null)),
-      clear: vi.fn(() => { stored = null; }),
-    };
-  }
-
-  it('stashUndoは退避口へ値コピーを載せる（closureや参照は渡らない）', () => {
-    const backing = fakeBacking();
-    const mem = createTabScopeMemory(backing);
-    mem.stashUndo(entries, 'example.jp');
-    expect(backing.put).toHaveBeenCalledWith({ host: 'example.jp', entries });
-  });
-
-  it('restoreUndoは退避口から読み、hostが一致しなければnull', async () => {
-    const backing = fakeBacking();
-    const mem = createTabScopeMemory(backing);
-    mem.stashUndo(entries, 'example.jp');
-    expect(await mem.restoreUndo('other.example.jp')).toBeNull();
-    expect(await mem.restoreUndo('example.jp')).toEqual(entries);
-  });
-
-  it('上限: 2回目のstashUndoで1履歴が置き換わる（現行メモリ版と同じ）', async () => {
-    const mem = createTabScopeMemory(fakeBacking());
-    mem.stashUndo(entries, 'example.jp');
-    mem.stashUndo([{ fieldKey: 'last-name', value: '鈴木' }], 'example.jp');
-    expect(await mem.restoreUndo('example.jp')).toEqual([{ fieldKey: 'last-name', value: '鈴木' }]);
-  });
-
-  it('退避口が読めなくても同一起動内ではミラーに落ちる', async () => {
-    // 背景が読めない (SW が wake できない・送信が失敗した) 際も、同じ起動内の
-    // undo はミラーで届く。退避口が「空」と答えた場合はそれが真実 (タブ閉じ・
-    // 消費済み) なのでミラーには落とさない。再起動後はミラーが空なので null。
-    const backing = fakeBacking();
-    const mem = createTabScopeMemory(backing);
-    mem.stashUndo(entries, 'example.jp');
-    backing.peek.mockRejectedValue(new Error('sw asleep'));
-    expect(await mem.restoreUndo('example.jp')).toEqual(entries);
-    expect(await mem.restoreUndo('other.example.jp')).toBeNull();
-  });
-
-  it('dropUndoは退避口とミラーの両方を消す', async () => {
-    const backing = fakeBacking();
-    const mem = createTabScopeMemory(backing);
-    mem.stashUndo(entries, 'example.jp');
-    mem.dropUndo();
-    expect(backing.clear).toHaveBeenCalledOnce();
-    backing.peek.mockResolvedValue({ host: 'example.jp', entries });
-    // 退避口から読めてもミラーが空なら出さない (消費済み)。
-    expect(await mem.restoreUndo('example.jp')).toBeNull();
-  });
-
-  it('退避口なしでも1履歴だけミラーに載る（既定はタブ内メモリ）', async () => {
+  it('stash/restore/drop を履歴に委譲し、同一インスタンスを fill 側に渡す', async () => {
+    // 寿命規約 (host 一致・ミラー・1履歴・one-shot) は undo-history.test.ts が
+    // pin する。ここでは所有関係だけ: タブは同一インスタンスを持ち、fill 側
+    // (env) と再起動復元 (restoreUndo) が同じ履歴を見る。
     const mem = createTabScopeMemory();
     mem.stashUndo(entries, 'example.jp');
-    mem.stashUndo([{ fieldKey: 'tel', value: '0312345678' }], 'example.jp');
-    expect(await mem.restoreUndo('example.jp'))
-      .toEqual([{ fieldKey: 'tel', value: '0312345678' }]);
+    expect(await mem.restoreUndo('example.jp')).toEqual(entries);
+    expect(mem.undoHistory()).toBe(mem.undoHistory());
     mem.dropUndo();
     expect(await mem.restoreUndo('example.jp')).toBeNull();
   });
@@ -241,7 +186,7 @@ describe('nothing leaves the tab', () => {
     const mem = createTabScopeMemory();
     expect(Object.keys(mem).sort()).toEqual([
       'carryover', 'consumeGuest', 'dropUndo', 'guest', 'lastFailure', 'mergeCarryover',
-      'restoreUndo', 'setGuest', 'setLastFailure', 'stashUndo',
+      'restoreUndo', 'setGuest', 'setLastFailure', 'stashUndo', 'undoHistory',
     ]);
   });
 });

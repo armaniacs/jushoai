@@ -2,7 +2,8 @@ import { mergeCarryover } from '../core/carryover';
 import type { CarryEntry, Carryover } from '../core/carryover';
 import type { GuestValues } from '../core/guest';
 import type { ClassifyFailure } from '../core/classifier-failures';
-import type { StashedUndoEntry, UndoStashBacking, UndoStashPayload } from '../undo-stash';
+import type { StashedUndoEntry, UndoStashBacking } from '../undo-stash';
+import { createUndoHistory, type UndoHistory } from '../undo-history';
 
 // the content script's tab-scoped memory behind one owner. The
 // one-shot guest, the wizard carryover and the last AI
@@ -28,13 +29,9 @@ import type { StashedUndoEntry, UndoStashBacking, UndoStashPayload } from '../un
 // - The last AI failure backs the badge guide (cleared on success): a
 //   failed-while-available run still points at the AI判定画面の接続テスト
 //   instead of saying "available" alone.
-// - The undo stash carries the latest apply's history as a VALUE COPY (the
-//   field signature and the injected value, never a closure or an element),
-//   so 元に戻す survives a content-script restart (page reload). The backing
-//   store is injected (the same tab lifetime, kept by the extension's own
-//   background per tab), and a same-launch mirror covers the window where the
-//   backing is unreachable. The latest apply replaces the stash — the same
-//   "one history" limit the in-memory version always had.
+// - The undo history (live entries plus the restart-surviving stash) rides
+//   the UndoHistory module; this owner only holds the instance. Its lifetime
+//   rules live there, not here.
 
 export interface TabScopeMemory {
   // The current one-shot guest, or null while none is set (peek).
@@ -65,17 +62,17 @@ export interface TabScopeMemory {
   restoreUndo(host: string): Promise<StashedUndoEntry[] | null>;
   // 履歴の消費 (undo 実行)。退避口とミラーの両方を消す。
   dropUndo(): void;
+  // undo 履歴の所有者。fill 側はこの履歴を env 経由で使う。
+  undoHistory(): UndoHistory;
 }
 
 export function createTabScopeMemory(backing?: UndoStashBacking): TabScopeMemory {
   let guest: GuestValues | null = null;
   let carryover: Carryover = {};
   let lastFailure: ClassifyFailure | null = null;
-  // undo stash の同一起動内ミラー。退避口が揮発している (SW が wake できない・
-  // 送信が失敗した) 間も同じ起動内の undo が届くようにする。再起動後は
-  // 別インスタンスなので空 — その場合の欠落は正直な欠落。
-  let stashMirror: { host: string; entries: StashedUndoEntry[] } | null = null;
-  let stashDropped = false;
+  // undo 履歴の所有者は UndoHistory。退避口の注入 (背景のタブ記憶) もそちら
+  // の引数に渡すだけ — ミラーと消費済みフラグの真実表はあちらが持つ。
+  const undo = createUndoHistory(backing);
 
   return {
     guest: () => guest,
@@ -87,37 +84,13 @@ export function createTabScopeMemory(backing?: UndoStashBacking): TabScopeMemory
     },
     lastFailure: () => lastFailure,
     setLastFailure: (failure) => { lastFailure = failure; },
+    undoHistory: () => undo,
     stashUndo: (entries, host) => {
-      stashDropped = false;
-      stashMirror = { host, entries: [...entries] };
-      backing?.put({ host, entries: [...entries] });
+      undo.stash(entries, host);
     },
-    restoreUndo: async (host) => {
-      let payload: UndoStashPayload | null = null;
-      let reachable = false;
-      if (backing) {
-        try {
-          payload = await backing.peek(host);
-          reachable = true;
-        } catch {
-          reachable = false;
-        }
-      }
-      if (reachable) {
-        // 背景が答えた: その答えが真実。ミラーは当てにならない (別起動の
-        // 残骸の可能性があるため読まない)。消費済みフラグが立っていれば
-        // 背景に残っていたとしても出さない。
-        if (!payload || stashDropped) return null;
-        return payload.host === host ? [...payload.entries] : null;
-      }
-      // 背景が読めない: 同一起動内のミラーに落ちる。
-      if (stashDropped || !stashMirror || stashMirror.host !== host) return null;
-      return [...stashMirror.entries];
-    },
+    restoreUndo: (host) => undo.restoreStashed(host),
     dropUndo: () => {
-      stashDropped = true;
-      stashMirror = null;
-      backing?.clear();
+      undo.drop();
     },
   };
 }
