@@ -43,3 +43,20 @@ Scenario: 取れない埋め込みは説明する
 - 同一オリジン外のDOMには触らない: content script はメインフレームのみ（WXT 既定）で、クロスオリジン iframe には注入しない
 - クロスオリジン埋め込みは README「対応しないもの」に対象外として記録済み（PBI-123 の調査結果）
 - 残る差分（取れない埋め込みを押したときの説明表示の強化）は、自身の優先度欄の通り Effort 4人週・Confidence 50% で、着手条件（PBI-123 の調査記録を材料にした設計判断）が未到来のため backlog として残置する（92 storage-pick-hardening の先行例に倣う。新規実装はしない）
+
+## 調査記録（2026-12-11 スパイク: PBI-123 前提の確定＋現行コード照合）
+
+PBI-123（archived/2026-10-21-123-backlog-iframe-investigation.md）は結論済み: クロスオリジン iframe は対象外維持。再開条件は「iframe 内フォームの実測1件以上またはユーザー報告1件以上」で、現時点で両方ゼロのため本スパイクでも覆さない。
+
+現行 src（候補1〜7反映後）との照合結果:
+- 後描画フォーム（light DOM）: 担保済み。`scan-scheduler`（debounce＋prefilter）→ `mount-manager`（署名dedupe＋planMounts）の2段構成。E2E の partial-banner テストが除去ミューテーション経由で再走査を踏む
+- Open Shadow DOM: 未対応。走査は `querySelectorAll` の light DOM のみ（`src/dom/scan-fields.ts` に shadow 言及なし）。技術的には可能見込み: open root への再帰走査＋既存 MutationObserver（document＋subtree は open shadow ツリーの変異も拾う仕様。fixture での実証は未了）
+- Same-origin iframe: 未対応（top frame 注入のみ）。技術的には all_frames 化で可能（PBI-123 記録: バンドル約71KB×フレーム数の固定費、host permissions 宣言変更不要、監査 URL 帰属は sender.tab?.url で解決済み）
+- Closed Shadow DOM・クロスオリジン iframe: 不可（ブラウザの隔離が原理的上限）。説明表示の対象はここに限られる
+- SPA: history-API 遷移は sync 毎の URL 再評価＋遅延 URL 読みで対応済み（除外ゲート含む）
+- E2E fixture: 後描画・Shadow DOM・同一オリジン iframe のいずれも `tests/e2e/pages/` への fixture 追加で検証可能（`make addurl` 手順の適用先になりうる）
+
+残差分の再評価:
+- シナリオ1（後描画追従）は実装済み。シナリオ2（取れない埋め込みの説明）の対象は closed shadow／クロスオリジンに限定されるが、これは PBI-123 で対象外と決めた領域であり、説明 UI だけを後付けする価値は薄い
+- 残る現実的な拡張は open Shadow DOM と same-origin iframe の2件。いずれも PBI-123 と同一の再開条件（実測1件 or 報告1件）を満たさないため、本スパイク時点では着手しない
+- 推奨: 本PBIは「シナリオ1=実装済み・シナリオ2=対象外確定」として close 候補とし、open-shadow／same-origin の需要が出たらその実測を材料に新規PBIを起票する（この判断自体が PBI-123 の再開条件に該当する）
