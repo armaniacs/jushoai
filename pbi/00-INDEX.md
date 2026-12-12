@@ -1,5 +1,9 @@
 # PBI 台帳インデックス
 
+## 進行中からアーカイブ済み（2026-12-12・pbi-cleanup。記録専用PBIのため実装コミットなし・`make check` 緑を確認のうえアーカイブ）
+
+- `archived/2026-10-16-92-backlog-storage-pick-hardening.md`（順位 11、記録内容8箱を検証済み・チェック済み。着手条件（Profile / Address への非 string 型追加）未到来のため残置していた記録専用PBI。将来対応の2方針（pick への変更 / `coerceStrings` 見直しコメント1行）はファイル内に記載済み。非 string 型が追加されたら本ファイルを材料に新規PBIを起票すること）
+
 ## 進行中からアーカイブ済み（2026-12-11・PBI-129 を調査完遂のためクローズ。実装なし）
 
 - `archived/2026-10-22-129-feat-dynamic-form-support.md`（動的フォーム対応。2026-12-11 スパイクで結論：シナリオ1（後描画追従）は既存実装で担保済み、シナリオ2（取れない埋め込みの説明）の対象は PBI-123 で対象外確定済みの領域のみ。Open Shadow DOM・same-origin iframe は技術的に可能見込みだが PBI-123 と同一の再開条件（実測1件 or 報告1件、現状ゼロ）のため着手せず。新規需要が出たら実測を材料に新規 PBI を起票する）
@@ -483,7 +487,6 @@
 - `2026-10-16-02-backlog-architecture-round.md`（アーキテクチャレビュー8候補のPBI化・RICE順位確定・8件とも実装済み、`make check` green）
 
 - `2026-10-16-00-backlog-review6-round.md`（レビューレポート第6ラウンド残件12件のPBI化・RICE順位確定）
-- `2026-10-16-92-backlog-storage-pick-hardening.md`（順位 11、記録内容8箱を2026-10-19に検証済み・チェック済み。着手条件（非string型追加）未到来のためbacklogとして残置）
 
 ## 進行中からアーカイブ済み（2026-10-16・autonomous-task-closerで実装・検証済み・`make check` green）
 
