@@ -1,5 +1,10 @@
 # PBI 台帳インデックス
 
+## 進行中からアーカイブ済み（2026-12-19・/code-review 検出事項 2 件。bench --compare 整形の堅牢化と scripts ヘルパー宣言スタイルの統一）
+
+- `archived/2026-12-19-317-fix-bench-compare-formatter-robustness.md`（RICE 18。bench --compare の比較行を台帳外入力（両中央値あり + deltaMs null）でも壊さず n/a 表示にし、前回中央値 0 の回帰ピン（removed 誤表示の旧実装だと落ちる）を追加。単体テスト 25 件。PR #107・merge 3e51edc。コードレビュー承認はユーザー確認待ち）
+- `archived/2026-12-19-318-chore-scripts-helper-declaration-style.md`（RICE 10。verify-change.mjs の非 export ヘルパー gitLines を function 宣言に統一（挙動不変・既存 pin 24 件無変更緑）。PR #108・merge 6eda014。コードレビュー承認はユーザー確認待ち）
+
 ## 進行中からアーカイブ済み（2026-12-19・自己採点フォローアップ 3 件。Chrome 起動経路の単体テスト・最終検証ゲート・反復ベンチマークを追加）
 
 - `archived/2026-12-19-314-fix-chrome-browser-path-regression-test.md`（RICE 160。`resolveChromeBrowserPath` を切り出し `CHROME_BIN` → 既知パス → Selenium Manager `browserPath` の優先順位を単体テスト5件で固定。PR #102・merge 0d9b1ce。コードレビュー承認はユーザー確認待ち）
