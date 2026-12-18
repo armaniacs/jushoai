@@ -19,6 +19,7 @@
 
 ### Fixed
 
+- `make bench --compare` の比較行で前回中央値が 0ms のワークロードが removed と誤表示される問題を修正（実差分と n/a のパーセントを表示する）。あわせて bench・verify-change・Chrome E2E ハーネスのヘルパーを簡素化（外部挙動は不変）
 - Chrome E2E で `CHROME_BIN` やシステムの Chrome が無い環境でも、Selenium Manager がキャッシュに解決した Chrome for Testing を起動に使うように修正（`cannot find Chrome binary` を解消）。起動バイナリ選択を `resolveChromeBrowserPath` に切り出して単体テストで固定
 
 ## [0.3.4] - 2026-12-18

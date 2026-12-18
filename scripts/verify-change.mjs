@@ -11,41 +11,34 @@ const isFullGatePath = (file) =>
   /^(?:src\/|tests\/e2e\/)/.test(file) || file === 'Makefile' || /^package(?:-lock)?\.json$/.test(file);
 const isSiteGatePath = (file) => /^(?:site\/|docs\/)/.test(file);
 
+function selectionWithReason(targets, reason) {
+  return {
+    targets,
+    reasons: Object.fromEntries(targets.map((target) => [target, reason])),
+  };
+}
+
 export function selectGates(changedPaths) {
   const files = [...new Set(changedPaths.map(normalizePath).filter(Boolean))].sort();
   if (files.length === 0) return { targets: [], reasons: {} };
 
   const fullFiles = files.filter(isFullGatePath);
-  const siteFiles = files.filter(isSiteGatePath);
-
   if (fullFiles.length > 0) {
     const sample = fullFiles.slice(0, 3).join(', ');
     const more = fullFiles.length > 3 ? ` (+${fullFiles.length - 3} more)` : '';
-    const reason = `core/E2E/build inputs changed: ${sample}${more}`;
-    return {
-      targets: [...ALL_TARGETS],
-      reasons: Object.fromEntries(ALL_TARGETS.map((t) => [t, reason])),
-    };
+    return selectionWithReason([...ALL_TARGETS], `core/E2E/build inputs changed: ${sample}${more}`);
   }
 
+  const siteFiles = files.filter(isSiteGatePath);
   if (siteFiles.length > 0) {
-    const reason = `site/docs inputs changed: ${siteFiles.slice(0, 3).join(', ')}`;
-    const targets = ['check', 'site'];
-    return { targets, reasons: Object.fromEntries(targets.map((t) => [t, reason])) };
+    return selectionWithReason(['check', 'site'], `site/docs inputs changed: ${siteFiles.slice(0, 3).join(', ')}`);
   }
 
-  const targets = ['check'];
-  return {
-    targets,
-    reasons: { check: `changed files require at least make check: ${files.slice(0, 3).join(', ')}` },
-  };
+  return selectionWithReason(['check'], `changed files require at least make check: ${files.slice(0, 3).join(', ')}`);
 }
 
 export function allGateSelection() {
-  return {
-    targets: [...ALL_TARGETS],
-    reasons: Object.fromEntries(ALL_TARGETS.map((t) => [t, '--all specified'])),
-  };
+  return selectionWithReason([...ALL_TARGETS], '--all specified');
 }
 
 export function parseArgs(argv) {
@@ -72,33 +65,36 @@ export function parseArgs(argv) {
 const gitLines = (runGit, args) =>
   runGit(args).split('\n').map((line) => line.trim()).filter(Boolean);
 
-export function collectChangedPaths({ baseRef = null, runGit } = {}) {
-  const git = runGit ?? ((args) => {
-    const res = spawnSync('git', args, { encoding: 'utf8' });
-    if (res.error) throw res.error;
-    if (res.status !== 0) {
-      throw new Error(`git ${args.join(' ')} failed: ${(res.stderr ?? '').trim()}`);
-    }
-    return res.stdout ?? '';
-  });
+function defaultRunGit(args) {
+  const res = spawnSync('git', args, { encoding: 'utf8' });
+  if (res.error) throw res.error;
+  if (res.status !== 0) {
+    throw new Error(`git ${args.join(' ')} failed: ${(res.stderr ?? '').trim()}`);
+  }
+  return res.stdout ?? '';
+}
+
+export function collectChangedPaths({ baseRef = null, runGit = defaultRunGit } = {}) {
   const trackedArgs = baseRef
     ? ['diff', '--name-only', String(baseRef)]
     : ['diff', '--name-only', 'HEAD'];
-  // Also include untracked files not already in git diff; otherwise new source
+  // Include untracked files not already in git diff; otherwise new source
   // files created just before the gate would silently select no E2E gates.
   const changed = new Set([
-    ...gitLines(git, trackedArgs),
-    ...gitLines(git, ['ls-files', '--others', '--exclude-standard']),
+    ...gitLines(runGit, trackedArgs),
+    ...gitLines(runGit, ['ls-files', '--others', '--exclude-standard']),
   ]);
   return [...changed].map(normalizePath).filter(Boolean).sort();
 }
 
+function runMakeTarget(target) {
+  const res = spawnSync('make', [target], { stdio: 'inherit', env: process.env });
+  return res.status ?? 1;
+}
+
 export function runSelection(selection, {
   dryRun = false,
-  runTarget = (target) => {
-    const res = spawnSync('make', [target], { stdio: 'inherit', env: process.env });
-    return res.status ?? 1;
-  },
+  runTarget = runMakeTarget,
   log = (line) => console.log(line),
   error = (line) => console.error(line),
 } = {}) {

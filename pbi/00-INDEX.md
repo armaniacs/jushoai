@@ -628,6 +628,10 @@
 | 2026-10-04-04-refactor-overlay-panel.md | 2c201d6 refactor: オーバーレイパネルの共通部分を ui/overlay に抽出する |
 | 2026-10-04-05-refactor-meta-wire-shape.md | 3fffb4b refactor: 欄メタデータの wire 形状を messages.ts に一元化する |
 | 2026-10-04-06-refactor-classifier-seam.md | d689854 refactor: FieldClassifier seam を core に移動する |
+| 2026-10-05-01-feat-gender-select.md | 1c6f848 feat: 性別select欄にプロファイルの性別を自動入力する |
+| 2026-10-05-03-feat-age-decade-select.md | 765f768 feat: 生年月日から導出した年代をselect欄に自動入力する |
+| 2026-10-05-05-feat-roman-name.md | 7a9d771 feat: 半角英数Name欄にローマ字氏名を自動入力する |
+| 2026-10-05-06-backlog-overseas-address.md | 0b34c26 feat: 海外住所の登録と半角英数欄への自動入力に対応する |
 | 2026-10-05-01-feat-split-groups-distinct-labels.md | 4acc05d feat: ラベル別文言の電話・郵便番号分割欄に対応する |
 | 2026-10-05-03-feat-url-fixture-workflow.md | 5bc3851 feat: URL付きPBIのfixture雛形生成スクリプトと運用ルールを追加する |
 | 2026-10-05-02-backlog-gender-radio.md | 29823f6 feat: 性別・年代のradio群の走査・分類・注入に対応する |

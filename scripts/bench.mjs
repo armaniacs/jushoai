@@ -175,6 +175,14 @@ export function diffBenchmarks(previous, current) {
   });
 }
 
+function formatComparisonRow(c) {
+  if (c.previousMedian === null) return `- ${c.name}: added (current ${c.currentMedian.toFixed(1)}ms)`;
+  if (c.currentMedian === null) return `- ${c.name}: removed (previous ${c.previousMedian.toFixed(1)}ms)`;
+  const sign = c.deltaMs >= 0 ? '+' : '';
+  const pct = c.deltaPct === null ? 'n/a' : `${sign}${c.deltaPct.toFixed(1)}%`;
+  return `- ${c.name}: ${c.previousMedian.toFixed(1)}ms -> ${c.currentMedian.toFixed(1)}ms (${sign}${c.deltaMs.toFixed(1)}ms, ${pct})`;
+}
+
 export function formatSummary(result, comparison = null) {
   const lines = [
     `Benchmark ${result.createdAt}`,
@@ -188,18 +196,7 @@ export function formatSummary(result, comparison = null) {
   }
   if (comparison) {
     lines.push('Comparison (median vs previous):');
-    for (const c of comparison) {
-      if (c.deltaMs === null || c.deltaPct === null) {
-        lines.push(c.previousMedian === null
-          ? `- ${c.name}: added (current ${c.currentMedian.toFixed(1)}ms)`
-          : `- ${c.name}: removed (previous ${c.previousMedian.toFixed(1)}ms)`);
-      } else {
-        const sign = c.deltaMs >= 0 ? '+' : '';
-        lines.push(
-          `- ${c.name}: ${c.previousMedian.toFixed(1)}ms -> ${c.currentMedian.toFixed(1)}ms (${sign}${c.deltaMs.toFixed(1)}ms, ${sign}${c.deltaPct.toFixed(1)}%)`,
-        );
-      }
-    }
+    lines.push(...comparison.map(formatComparisonRow));
   }
   return lines.join('\n');
 }
