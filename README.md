@@ -127,6 +127,8 @@ AI を呼び出すたびに、モデルに送った内容と応答がこの端�
     make test          # Vitest
     make typecheck     # tsc --noEmit
     make check         # typecheck + test + 両ブラウザのビルド + manifest 検査 + web-ext lint
+    make verify        # 変更ファイル種別から最終検証ゲートを自動選択（ARGS="--dry-run" で確認）
+    make bench         # テスト・両ブラウザビルドを反復計測（中央値/最小/最大と JSON を保存）
     make zip           # dist に配布用 zip を作る
     make site          # ドキュメントサイトを site-dist に生成して検査する
     make site-serve    # site-dist を http://127.0.0.1:4173 で確認する
