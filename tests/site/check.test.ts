@@ -1,26 +1,38 @@
 // @vitest-environment node
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach } from 'vitest';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildSite } from '../../site/lib/build-site.ts';
 import { checkSite } from '../../site/lib/check-site.ts';
-import { SITE_DIR, writeFixtureContent } from './helpers.ts';
+import { writeFixtureContent, writeFixtureSite } from './helpers.ts';
 
+let base: string;
+let siteDir: string;
+let contentDir: string;
 let tmp: string;
 let out: string;
 
+beforeAll(async () => {
+  base = await mkdtemp(join(tmpdir(), 'site-check-base-'));
+  siteDir = join(base, 'site');
+  contentDir = join(base, 'content');
+  await writeFixtureSite(siteDir);
+  await writeFixtureContent(contentDir, 'ja');
+  await writeFixtureContent(contentDir, 'en');
+});
+afterAll(async () => {
+  await rm(base, { recursive: true, force: true });
+});
 beforeEach(async () => {
   tmp = await mkdtemp(join(tmpdir(), 'site-check-'));
   out = join(tmp, 'out');
-  await writeFixtureContent(join(tmp, 'content'), 'ja');
-  await writeFixtureContent(join(tmp, 'content'), 'en');
 });
 afterEach(async () => {
   await rm(tmp, { recursive: true, force: true });
 });
 
-const build = (base = '/') => buildSite({ siteDir: SITE_DIR, contentDir: join(tmp, 'content'), outDir: out, base });
+const build = (base = '/') => buildSite({ siteDir, contentDir, outDir: out, base });
 
 describe('checkSite', () => {
   it('finds no problems in a clean build (root and sub-path bases)', async () => {

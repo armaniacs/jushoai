@@ -49,7 +49,7 @@ const { withTrialSample, applyTrialSampleToProfile, applyTrialSampleToAddress } 
 );
 
 // Lets the module-level `void loadData().then(...)` settle so `state` is set.
-await new Promise((r) => setTimeout(r, 0));
+await new Promise<void>((r) => setImmediate(r));
 
 // The pre-refactor trio, frozen as the oracle (verbatim from main.ts before
 // the consolidation): selectImportTargets -> blank check -> apply -> head replacement.

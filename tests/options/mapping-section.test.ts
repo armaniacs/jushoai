@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { fastWaitFor } from '../helpers';
 import { mountMappingSection, type MappingSectionDeps } from '../../src/entrypoints/options/mapping-section';
 import type { MappingEntry } from '../../src/core/domain-mapping';
 
@@ -23,7 +24,7 @@ const setup = async (
   };
   mountMappingSection(root, deps);
   // The section renders once the load resolves.
-  await vi.waitFor(() => { if (!root.querySelector('h2')) throw new Error('not rendered'); });
+  await fastWaitFor(() => { if (!root.querySelector('h2')) throw new Error('not rendered'); });
   return { save: saveMock };
 };
 
@@ -45,7 +46,7 @@ describe('mountMappingSection', () => {
     const { save } = await setup([ENTRY]);
     click(removeButton());
     expect(items()).toEqual(['まだ覚えていません']);
-    await vi.waitFor(() => { expect(save).toHaveBeenCalledWith([]); });
+    await fastWaitFor(() => { expect(save).toHaveBeenCalledWith([]); });
   });
 
   it('renders the empty skeleton with a notice when the load fails', async () => {
@@ -56,7 +57,7 @@ describe('mountMappingSection', () => {
       load: async () => { throw new Error('storage unavailable'); },
       save,
     });
-    await vi.waitFor(() => { if (!root.querySelector('h2')) throw new Error('not rendered'); });
+    await fastWaitFor(() => { if (!root.querySelector('h2')) throw new Error('not rendered'); });
     expect(root.querySelector('.errors')?.textContent).toContain('読み込めませんでした');
     expect(items()).toEqual(['まだ覚えていません']);
     expect(save).not.toHaveBeenCalled();
@@ -66,7 +67,7 @@ describe('mountMappingSection', () => {
   it('keeps the removal and reports it when persisting fails', async () => {
     await setup([ENTRY], async () => { throw new Error('quota'); });
     click(removeButton());
-    await vi.waitFor(() => { if (!root.querySelector('.errors')) throw new Error('no error'); });
+    await fastWaitFor(() => { if (!root.querySelector('.errors')) throw new Error('no error'); });
     expect(root.querySelector('.errors')?.textContent).toContain('保存に失敗');
     // The removal stays applied in memory even though persisting failed.
     expect(items()).toEqual(['まだ覚えていません']);

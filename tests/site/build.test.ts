@@ -1,26 +1,39 @@
 // @vitest-environment node
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach } from 'vitest';
 import { cp, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildSite } from '../../site/lib/build-site.ts';
 import { GUIDE_SLUGS } from '../../site/lib/site.ts';
-import { SITE_DIR, writeFixtureContent } from './helpers.ts';
+import { writeFixtureContent, writeFixtureSite } from './helpers.ts';
 
+let base: string;
+let siteDir: string;
+let contentDir: string;
 let tmp: string;
 
+beforeAll(async () => {
+  base = await mkdtemp(join(tmpdir(), 'site-build-base-'));
+  siteDir = join(base, 'site');
+  contentDir = join(base, 'content');
+  await writeFixtureSite(siteDir);
+  await writeFixtureContent(contentDir, 'ja');
+  await writeFixtureContent(contentDir, 'en');
+});
+afterAll(async () => {
+  await rm(base, { recursive: true, force: true });
+});
 beforeEach(async () => {
   tmp = await mkdtemp(join(tmpdir(), 'site-build-'));
-  await writeFixtureContent(join(tmp, 'content'), 'ja');
-  await writeFixtureContent(join(tmp, 'content'), 'en');
 });
 afterEach(async () => {
   await rm(tmp, { recursive: true, force: true });
 });
 
+const outDir = () => join(tmp, 'out');
 const run = (base = '/') =>
-  buildSite({ siteDir: SITE_DIR, contentDir: join(tmp, 'content'), outDir: join(tmp, 'out'), base });
-const exists = (p: string) => stat(join(tmp, 'out', p)).then(() => true, () => false);
+  buildSite({ siteDir, contentDir, outDir: outDir(), base });
+const exists = (p: string) => stat(join(outDir(), p)).then(() => true, () => false);
 
 describe('buildSite', () => {
   it('writes the landing, guide index and every guide for both languages', async () => {
@@ -45,7 +58,7 @@ describe('buildSite', () => {
 
   it('applies the base path to links and assets', async () => {
     await run('/JushoAI/');
-    const html = await readFile(join(tmp, 'out', 'guides', 'privacy', 'index.html'), 'utf8');
+    const html = await readFile(join(outDir(), 'guides', 'privacy', 'index.html'), 'utf8');
     expect(html).toContain('href="/JushoAI/assets/site.css"');
     expect(html).toContain('href="/JushoAI/en/guides/privacy/"');
     expect(html).toContain('<h1 id="privacy-ja">privacy ja</h1>');
@@ -53,7 +66,7 @@ describe('buildSite', () => {
 
   it('uses the guide title and description for the page head', async () => {
     await run();
-    const html = await readFile(join(tmp, 'out', 'en', 'guides', 'privacy', 'index.html'), 'utf8');
+    const html = await readFile(join(outDir(), 'en', 'guides', 'privacy', 'index.html'), 'utf8');
     expect(html).toContain('<title>privacy en — JushoAI</title>');
     expect(html).toContain('<meta name="description" content="description privacy">');
     expect(html).toContain('<script src="/assets/copy.js" defer></script>');
@@ -61,7 +74,7 @@ describe('buildSite', () => {
 
   it('loads the facade script and the demo video on the landing page', async () => {
     await run();
-    const html = await readFile(join(tmp, 'out', 'index.html'), 'utf8');
+    const html = await readFile(join(outDir(), 'index.html'), 'utf8');
     expect(html).toContain('<script src="/assets/facade.js" defer></script>');
     expect(html).toContain('src="/assets/demo.mp4"');
     expect(await exists('assets/facade.js')).toBe(true);
@@ -70,14 +83,17 @@ describe('buildSite', () => {
 
   it('replaces a previous build', async () => {
     await run();
-    await writeFile(join(tmp, 'out', 'stale.txt'), 'x');
+    await writeFile(join(outDir(), 'stale.txt'), 'x');
     await run();
     expect(await exists('stale.txt')).toBe(false);
   });
 
   it('fails when guide content is incomplete', async () => {
-    await rm(join(tmp, 'content', 'en', 'privacy.md'));
-    await expect(run()).rejects.toThrow(/en\/privacy\.md.*missing/);
+    const partialContent = join(tmp, 'content');
+    await cp(contentDir, partialContent, { recursive: true });
+    await rm(join(partialContent, 'en', 'privacy.md'));
+    await expect(buildSite({ siteDir, contentDir: partialContent, outDir: outDir(), base: '/' }))
+      .rejects.toThrow(/en\/privacy\.md.*missing/);
   });
 
   describe('unsafe output directories', () => {
@@ -85,7 +101,8 @@ describe('buildSite', () => {
     let siteCopy: string;
     beforeEach(async () => {
       siteCopy = join(tmp, 'site');
-      await cp(SITE_DIR, siteCopy, { recursive: true });
+      await writeFixtureSite(siteCopy);
+      await cp(contentDir, join(tmp, 'content'), { recursive: true });
     });
     const attempt = (outDir: string, siteDir = siteCopy) =>
       buildSite({ siteDir, contentDir: join(tmp, 'content'), outDir, base: '/' });

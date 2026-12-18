@@ -290,6 +290,7 @@ async function checkChromeDriver(): Promise<DriverVersionCheck> {
     chromeMajor: parseMajorVersion(chromeVersion ?? ''),
     driverMajor: parseMajorVersion(driverVersion ?? ''),
     driverPath,
+    browserPath: chromeBin ?? null,
     cachePath: process.env.SE_CACHE_PATH ?? SE_CACHE_DIR,
     // The raw platform rides the check so a fail-safe unknown platform is named
     // in the repair message instead of staying opaque.
@@ -337,7 +338,10 @@ export async function startChromeDriver(scheme: PrefersColorScheme = 'light'): P
   // Flag assembly lives in chrome-flags.ts: --no-sandbox is added only in a
   // container or CI, where the browser sandbox and /dev/shm are unavailable;
   // local runs keep the browser sandbox enabled.
-  const bin = chromeBinary();
+  // Prefer the explicit/installed Chrome, otherwise use the exact browser
+  // Selenium Manager resolved for the version check (the cache-only Chrome for
+  // Testing installation has no /Applications binary to discover).
+  const bin = chromeBinary() ?? check.browserPath ?? undefined;
   if (bin) options.setBinaryPath(bin);
   options.addArguments(...chromeLaunchArgs(process.env, { scheme }));
   options.enableBidi();

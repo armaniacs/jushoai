@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { fastWaitFor } from '../helpers';
 import { mountExclusionSection, type ExclusionSectionDeps } from '../../src/entrypoints/options/exclusion-section';
 import { EXCLUDED_URLS_MAX } from '../../src/core/exclusions';
 
@@ -20,7 +21,7 @@ const setup = async (initial: string[] = []) => {
   };
   mountExclusionSection(root, deps);
   // The section renders once the load resolves.
-  await vi.waitFor(() => { if (!root.querySelector('h2')) throw new Error('not rendered'); });
+  await fastWaitFor(() => { if (!root.querySelector('h2')) throw new Error('not rendered'); });
   return { save, stored: () => stored };
 };
 
@@ -76,7 +77,7 @@ describe('mountExclusionSection', () => {
     type(ENTRY);
     click(buttonByText('追加'));
     click(buttonByText('保存'));
-    await vi.waitFor(() => { if (!root.querySelector('.saved')) throw new Error('not saved'); });
+    await fastWaitFor(() => { if (!root.querySelector('.saved')) throw new Error('not saved'); });
     expect(save).toHaveBeenCalledWith([ENTRY]);
     expect(stored()).toEqual([ENTRY]);
   });
@@ -85,7 +86,7 @@ describe('mountExclusionSection', () => {
     const { stored } = await setup([ENTRY, 'https://example.com/']);
     click(buttonByText('削除'));
     click(buttonByText('保存'));
-    await vi.waitFor(() => { if (!root.querySelector('.saved')) throw new Error('not saved'); });
+    await fastWaitFor(() => { if (!root.querySelector('.saved')) throw new Error('not saved'); });
     expect(stored()).toEqual(['https://example.com/']);
     expect(items()).toHaveLength(1);
   });
@@ -97,9 +98,9 @@ describe('mountExclusionSection', () => {
       load: async () => [...stored],
       save,
     });
-    await vi.waitFor(() => { if (!root.querySelector('h2')) throw new Error('not rendered'); });
+    await fastWaitFor(() => { if (!root.querySelector('h2')) throw new Error('not rendered'); });
     click(buttonByText('保存'));
-    await vi.waitFor(() => { if (!root.querySelector('.errors')) throw new Error('no error'); });
+    await fastWaitFor(() => { if (!root.querySelector('.errors')) throw new Error('no error'); });
     expect(root.querySelector('.errors')?.textContent).toContain('保存に失敗');
     expect(stored).toEqual([ENTRY]);
   });
@@ -112,7 +113,7 @@ describe('mountExclusionSection', () => {
       load: async () => { throw new Error('storage unavailable'); },
       save,
     });
-    await vi.waitFor(() => { if (!root.querySelector('h2')) throw new Error('not rendered'); });
+    await fastWaitFor(() => { if (!root.querySelector('h2')) throw new Error('not rendered'); });
     expect(root.querySelector('.errors')?.textContent).toContain('読み込めませんでした');
     expect(items()).toEqual(['まだ登録されていません']);
     // Saving stays editable after the failed load, but the save-time re-read
@@ -122,7 +123,7 @@ describe('mountExclusionSection', () => {
     click(buttonByText('追加'));
     expect(items().join('')).toContain(ENTRY);
     click(buttonByText('保存'));
-    await vi.waitFor(() => { if (!root.querySelector('.errors')) throw new Error('no error'); });
+    await fastWaitFor(() => { if (!root.querySelector('.errors')) throw new Error('no error'); });
     expect(root.querySelector('.errors')?.textContent).toContain('保存に失敗');
     expect(root.querySelector('.saved')).toBeNull();
     expect(save).not.toHaveBeenCalled();
@@ -134,13 +135,13 @@ describe('mountExclusionSection', () => {
       load: async () => [...stored],
       save: async (entries) => { stored = [...entries]; },
     });
-    await vi.waitFor(() => { if (!root.querySelector('h2')) throw new Error('not rendered'); });
+    await fastWaitFor(() => { if (!root.querySelector('h2')) throw new Error('not rendered'); });
     // Another writer registers while the page is open.
     stored = [ENTRY, 'https://example.com/quick/'];
     type('https://example.com/added/');
     click(buttonByText('追加'));
     click(buttonByText('保存'));
-    await vi.waitFor(() => { if (!root.querySelector('.saved')) throw new Error('not saved'); });
+    await fastWaitFor(() => { if (!root.querySelector('.saved')) throw new Error('not saved'); });
     expect(stored).toEqual([ENTRY, 'https://example.com/quick/', 'https://example.com/added/']);
     // The saved view shows the merged list.
     expect(items().join('')).toContain('https://example.com/quick/');

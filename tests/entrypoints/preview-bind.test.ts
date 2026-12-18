@@ -10,7 +10,7 @@ import { EMPTY_ADDRESS, EMPTY_PROFILE } from '../../src/core/types';
 import type { PersonRole } from '../../src/core/types';
 import { hintForButton } from '../../src/ai/failure-text';
 import { FEEDBACK_REPO } from '../../src/feedback/issue-url';
-import { attachOpenShadow, buttonIn, makeRow, makeMeta, fakeFillUndo } from '../helpers';
+import { attachOpenShadow, buttonIn, fastWaitFor, makeRow, makeMeta, fakeFillUndo } from '../helpers';
 import type { PreviewHandle } from '../../src/ui/preview';
 import type { PreviewRow } from '../../src/ui/preview-model';
 
@@ -86,7 +86,7 @@ describe('bindPreview wiring', () => {
     });
     const { root, buttonHandle } = bind(session, true);
     buttonIn(root, 'AI で分析')!.click();
-    await vi.waitFor(() => expect(buttonHandle.showError).toHaveBeenCalledWith(
+    await fastWaitFor(() => expect(buttonHandle.showError).toHaveBeenCalledWith(
       { kind: 'transient', text: hintForButton('network') },
     ));
     expect(root.textContent).toContain('山田');
@@ -114,7 +114,7 @@ describe('bindPreview wiring', () => {
     });
     expect(sh.root).toBeTruthy();
     buttonIn(sh.root, 'AI で分析')!.click();
-    await vi.waitFor(() => expect(onFailure).toHaveBeenCalledWith('auth'));
+    await fastWaitFor(() => expect(onFailure).toHaveBeenCalledWith('auth'));
   });
 
   it('surfaces the abort reason on the button and keeps the panel for retry', async () => {
@@ -123,7 +123,7 @@ describe('bindPreview wiring', () => {
     });
     const { root, buttonHandle, input } = bind(session, false);
     buttonIn(root, '入力する')!.click();
-    await vi.waitFor(() => expect(buttonHandle.showError).toHaveBeenCalledWith({ kind: 'transient', text: 'パネルが隠れています' }));
+    await fastWaitFor(() => expect(buttonHandle.showError).toHaveBeenCalledWith({ kind: 'transient', text: 'パネルが隠れています' }));
     expect(session.apply).toHaveBeenCalledOnce();
     expect(input.onClosed).not.toHaveBeenCalled();
     expect(root.host.isConnected).toBe(true);
@@ -140,7 +140,7 @@ describe('bindPreview wiring', () => {
     const { root, input } = bind(session, false);
     buttonIn(root, '入力する')!.click();
     // The consent gate reads the same handle the preview returned (last trust point).
-    await vi.waitFor(() => expect(receivedPanel).not.toBeNull());
+    await fastWaitFor(() => expect(receivedPanel).not.toBeNull());
     expect(receivedPanel!.getHost()).toBe(root.host);
     expect(input.onClosed).toHaveBeenCalled();
     expect(root.host.isConnected).toBe(false);
@@ -153,7 +153,7 @@ describe('bindPreview wiring', () => {
     const { root, input } = bind(session, false);
     buttonIn(root, '入力する')!.click();
     // Partial apply: result mode instead of close.
-    await vi.waitFor(() => expect(buttonIn(root, '内訳をissueで報告')).toBeTruthy());
+    await fastWaitFor(() => expect(buttonIn(root, '内訳をissueで報告')).toBeTruthy());
     expect(input.onClosed).not.toHaveBeenCalled();
     const report = buttonIn(root, '内訳をissueで報告');
     expect(report).toBeTruthy();
@@ -201,7 +201,7 @@ describe('bindPreview applying lock', () => {
     buttonIn(root, '入力する')!.click();
     // The transaction is pending: the apply button shows the wait and the
     // live region announces it.
-    await vi.waitFor(() => expect(buttonIn(root, '入力中…')).toBeTruthy());
+    await fastWaitFor(() => expect(buttonIn(root, '入力中…')).toBeTruthy());
     expect(buttonIn(root, '入力中…')!.disabled).toBe(true);
     expect(root.querySelector('[role="status"]')!.textContent).toBe('入力中…');
     // Every dismissal path is inert during the wait — cancel button, Escape,
@@ -222,7 +222,7 @@ describe('bindPreview applying lock', () => {
     expect(session.apply).toHaveBeenCalledOnce();
     // The wait resolves into the normal clean-apply close.
     resolveApply({ applied: true, summary: summary(2, 2), display: { banner: null }, presentResult: false, showChip: false });
-    await vi.waitFor(() => expect(root.host.isConnected).toBe(false));
+    await fastWaitFor(() => expect(root.host.isConnected).toBe(false));
     expect(input.onClosed).toHaveBeenCalled();
   });
 
@@ -243,16 +243,16 @@ describe('bindPreview applying lock', () => {
     Object.defineProperty(session, 'isApplying', { get: () => applying });
     const { root, input } = bind(session, false);
     buttonIn(root, '入力する')!.click();
-    await vi.waitFor(() => expect(buttonIn(root, '入力中…')).toBeTruthy());
+    await fastWaitFor(() => expect(buttonIn(root, '入力中…')).toBeTruthy());
     // A mid-wait cancel must not close the panel out from under the pending
     // transaction.
     buttonIn(root, 'キャンセル')!.click();
     expect(input.onClosed).not.toHaveBeenCalled();
     // Partial apply with undo history: result mode with 元に戻す renders.
     resolveApply({ applied: true, summary: summary(1, 2), display: { banner: null }, presentResult: true, showChip: true });
-    await vi.waitFor(() => expect(buttonIn(root, '元に戻す')).toBeTruthy());
+    await fastWaitFor(() => expect(buttonIn(root, '元に戻す')).toBeTruthy());
     buttonIn(root, '元に戻す')!.click();
-    await vi.waitFor(() => expect(buttonIn(root, '閉じる')).toBeTruthy());
+    await fastWaitFor(() => expect(buttonIn(root, '閉じる')).toBeTruthy());
     // Dismissal works again immediately after the resolution.
     buttonIn(root, '閉じる')!.click();
     expect(root.host.isConnected).toBe(false);
@@ -275,11 +275,11 @@ describe('bindPreview applying lock', () => {
     });
     const { root } = bind(session, false);
     buttonIn(root, '入力する')!.click();
-    await vi.waitFor(() => expect(buttonIn(root, '入力中…')).toBeTruthy());
+    await fastWaitFor(() => expect(buttonIn(root, '入力中…')).toBeTruthy());
     resolveApply({ applied: true, summary: summary(1, 2), display: { banner: null }, presentResult: true, showChip: true });
-    await vi.waitFor(() => expect(buttonIn(root, '元に戻す')).toBeTruthy());
+    await fastWaitFor(() => expect(buttonIn(root, '元に戻す')).toBeTruthy());
     buttonIn(root, '元に戻す')!.click();
-    await vi.waitFor(() => expect(buttonIn(root, '閉じる')).toBeTruthy());
+    await fastWaitFor(() => expect(buttonIn(root, '閉じる')).toBeTruthy());
     expect(root.querySelector('.empty')?.textContent).toBe(
       '元に戻しました（1件）。すでに戻ったか値が変わった1件は触れていません',
     );
@@ -310,7 +310,7 @@ describe('bindPreview applying lock', () => {
     buttonIn(sh.root, '入力する')!.click();
     // The entry only SHOWS the chip; consuming the one-shot history is the
     // chip click's job (through session.undoLast), not the show's.
-    await vi.waitFor(() => expect(showUndoChip).toHaveBeenCalledOnce());
+    await fastWaitFor(() => expect(showUndoChip).toHaveBeenCalledOnce());
     expect(session.undoLast).not.toHaveBeenCalled();
   });
 
@@ -336,7 +336,7 @@ describe('bindPreview applying lock', () => {
       showUndoChip,
     });
     buttonIn(sh.root, '入力する')!.click();
-    await vi.waitFor(() => expect(onClosed).toHaveBeenCalled());
+    await fastWaitFor(() => expect(onClosed).toHaveBeenCalled());
     expect(showUndoChip).not.toHaveBeenCalled();
   });
 
@@ -348,7 +348,7 @@ describe('bindPreview applying lock', () => {
     buttonIn(root, '入力する')!.click();
     // The failed transaction restores the button label; the panel stays open
     // for retry and dismissal works (the error only reaches the console).
-    await vi.waitFor(() => expect(buttonIn(root, '入力する')).toBeTruthy());
+    await fastWaitFor(() => expect(buttonIn(root, '入力する')).toBeTruthy());
     expect(buttonIn(root, '入力する')!.disabled).toBe(false);
     buttonIn(root, 'キャンセル')!.click();
     expect(root.host.isConnected).toBe(false);
@@ -369,7 +369,7 @@ describe('bindPreview reanalysis busy lock', () => {
     buttonIn(root, 'AI で分析')!.click();
     // 呼び出しから 1 マクロタスク超えても閉じたままを主張する。完了 promise
     // を握り潰す配線だと押下直後のマイクロタスクで解放され、ここで赤になる。
-    await new Promise((r) => setTimeout(r, 0));
+    await new Promise<void>((r) => setImmediate(r));
     expect(session.reanalyze).toHaveBeenCalledOnce();
     expect(buttonIn(root, '分析中…')!.disabled).toBe(true);
     expect(buttonIn(root, '入力する')!.disabled).toBe(true);
@@ -378,7 +378,7 @@ describe('bindPreview reanalysis busy lock', () => {
     expect(root.querySelector('[role="status"]')!.textContent).toBe('分析中…');
     // 分析の完了で開く。
     resolveReanalyze({ rows: [makeRow('ok', '山田')], failureReason: null });
-    await vi.waitFor(() => expect(buttonIn(root, 'AI で分析')!.disabled).toBe(false));
+    await fastWaitFor(() => expect(buttonIn(root, 'AI で分析')!.disabled).toBe(false));
     expect(buttonIn(root, '入力する')!.disabled).toBe(false);
     expect(buttonIn(root, 'キャンセル')!.disabled).toBe(false);
     expect(root.querySelector('select')!.disabled).toBe(false);
@@ -391,7 +391,7 @@ describe('bindPreview reanalysis busy lock', () => {
     });
     const { root, buttonHandle } = bind(session, true);
     buttonIn(root, 'AI で分析')!.click();
-    await vi.waitFor(() => expect(buttonHandle.showError).toHaveBeenCalledWith(
+    await fastWaitFor(() => expect(buttonHandle.showError).toHaveBeenCalledWith(
       { kind: 'transient', text: hintForButton('network') },
     ));
     expect(buttonIn(root, 'AI で分析')!.disabled).toBe(false);
@@ -405,7 +405,7 @@ describe('bindPreview reanalysis busy lock', () => {
     });
     const { root, input } = bind(session, true);
     buttonIn(root, 'AI で分析')!.click();
-    await vi.waitFor(() => expect(buttonIn(root, 'AI で分析')!.disabled).toBe(false));
+    await fastWaitFor(() => expect(buttonIn(root, 'AI で分析')!.disabled).toBe(false));
     expect(buttonIn(root, '入力する')!.disabled).toBe(false);
     expect(buttonIn(root, 'キャンセル')!.disabled).toBe(false);
     // パネルは開いたまま再試行でき、解除後の通常 close も効く。
@@ -575,7 +575,7 @@ describe('bindPreview apply window with the real flow', () => {
     const { injected, recorded, carried, root } = await realBind({ injectPlan });
     buttonIn(root, '入力する')!.click();
     // 連動待ちの代わりに手動解決 promise で待ちを固定する。
-    await vi.waitFor(() => expect(buttonIn(root, '入力中…')).toBeTruthy());
+    await fastWaitFor(() => expect(buttonIn(root, '入力中…')).toBeTruthy());
     // 待ちの間、選択欄は他の操作要素と同じ規律で閉じる。変更できなければ
     // 再計画は走らず、記録は適用開始時の行に保たれる。
     const selects = [...root.querySelectorAll('select')];
@@ -583,7 +583,7 @@ describe('bindPreview apply window with the real flow', () => {
     expect(selects[0]!.disabled).toBe(true);
     // 注入を解放する: 承認記録も引き継ぎも、注入した plan と同じ時点の行。
     resolveInject(reportOf(summary(2, 2)));
-    await vi.waitFor(() => expect(root.host.isConnected).toBe(false));
+    await fastWaitFor(() => expect(root.host.isConnected).toBe(false));
     expect(recorded).toHaveLength(1);
     expect(recorded[0]!.map((r) => r.display)).toEqual(['山田', '太郎']);
     expect(carried.map((c) => c.value)).toEqual(['山田', '太郎']);
@@ -597,13 +597,13 @@ describe('bindPreview apply window with the real flow', () => {
     const { injected, recorded, carried, root, session } = await realBind({ injectPlan });
     buttonIn(root, '入力する')!.click();
     // 連動待ちの代わりに手動解決 promise で待ちを固定する。
-    await vi.waitFor(() => expect(buttonIn(root, '入力中…')).toBeTruthy());
+    await fastWaitFor(() => expect(buttonIn(root, '入力中…')).toBeTruthy());
     // 開いたままの chooser で「決める」を押したつもり: 待ちの最中の
     // recategorize は注入 plan を作り直すが、帳簿は適用開始時の plan に
     // 留まらなければならない（注入値は開始時の plan の参照で凍っている）。
     session.recategorize('f-last', 'firstName');
     resolveInject(reportOf(summary(2, 2)));
-    await vi.waitFor(() => expect(root.host.isConnected).toBe(false));
+    await fastWaitFor(() => expect(root.host.isConnected).toBe(false));
     const injectedById = new Map(injected[0]!.map((p) => [p.fieldId, p.value]));
     // 帳簿も引き継ぎも、注入したのと同じ開始時 plan の値を指す。
     expect(recorded).toHaveLength(1);
@@ -618,7 +618,7 @@ describe('bindPreview apply window with the real flow', () => {
     // スナップショットは flow 開始時ではなくトランザクション開始時に取る。
     session.recategorize('f-last', 'firstName');
     buttonIn(root, '入力する')!.click();
-    await vi.waitFor(() => expect(recorded).toHaveLength(1));
+    await fastWaitFor(() => expect(recorded).toHaveLength(1));
     expect(recorded[0]!.map((r) => [r.label, r.display])).toContainEqual(['氏名（姓）', '太郎']);
   });
 
@@ -635,7 +635,7 @@ describe('bindPreview apply window with the real flow', () => {
     // は select も閉じたままになり、吸収させる経路は存在しない。仕様変更に
     // よる置き換えで、テストは弱めていない。1 マクロタスク超過で閉じている
     // ことを主張し、押下直後の解放を再び許さない。
-    await new Promise((r) => setTimeout(r, 0));
+    await new Promise<void>((r) => setImmediate(r));
     const selects = [...root.querySelectorAll('select')];
     expect(selects).toHaveLength(1);
     expect(selects[0]!.disabled).toBe(true);
@@ -647,13 +647,13 @@ describe('bindPreview apply window with the real flow', () => {
       }],
       failureReason: null,
     });
-    await vi.waitFor(() => expect(root.querySelectorAll('ul li')).toHaveLength(3));
+    await fastWaitFor(() => expect(root.querySelectorAll('ul li')).toHaveLength(3));
     expect(selects[0]!.disabled).toBe(false);
     selects[0]!.value = 'p2';
     selects[0]!.dispatchEvent(new Event('change', { bubbles: true }));
     expect(root.textContent).toContain('鈴木');
     buttonIn(root, '入力する')!.click();
-    await vi.waitFor(() => expect(root.host.isConnected).toBe(false));
+    await fastWaitFor(() => expect(root.host.isConnected).toBe(false));
     const byId = new Map(injected[0]!.map((p) => [p.fieldId, p]));
     expect(byId.get('f-last')!.value).toBe('鈴木');
     expect(recorded[0]).toHaveLength(3);
@@ -673,7 +673,7 @@ describe('bindPreview apply window with the real flow', () => {
     session = flow;
     buttonIn(root, '入力する')!.click();
     // 連動待ちの代わりに手動解決 promise で待ちを固定する。
-    await vi.waitFor(() => expect(buttonIn(root, '入力中…')).toBeTruthy());
+    await fastWaitFor(() => expect(buttonIn(root, '入力中…')).toBeTruthy());
     // 待ちの間、行内の「直す」と候補 checkbox は他の操作要素と同じ規律で閉じる。
     const fix = root.querySelector<HTMLButtonElement>('button.fix')!;
     const box = root.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
@@ -687,7 +687,7 @@ describe('bindPreview apply window with the real flow', () => {
     expect(box.checked).toBe(false);
     // 注入を解放する: 承認記録は適用開始時の行のまま。
     resolveInject(reportOf(summary(3, 3)));
-    await vi.waitFor(() => expect(root.host.isConnected).toBe(false));
+    await fastWaitFor(() => expect(root.host.isConnected).toBe(false));
     expect(recorded).toHaveLength(1);
     expect(recorded[0]!.map((r) => r.display)).toEqual([
       '山田', '太郎', '千代田1-1 サンプルマンション → 千代田1-1 サンプル邸',
@@ -714,7 +714,7 @@ describe('bindPreview apply window with the real flow', () => {
     expect(values).toEqual(['山田', '太郎', 'サンプルマンション']);
     // 適用は修正後の plan を注入し、帳簿 (承認・繰越) も同じ行に乗る。
     buttonIn(root, '入力する')!.click();
-    await vi.waitFor(() => expect(root.host.isConnected).toBe(false));
+    await fastWaitFor(() => expect(root.host.isConnected).toBe(false));
     const byId = new Map(injected[0]!.map((p) => [p.fieldId, p]));
     expect(byId.get('f-street')!.value).toBe('サンプルマンション');
     expect(recorded).toHaveLength(1);

@@ -64,7 +64,7 @@ document.body.innerHTML = '<div id="side"></div><main id="app"></main><main id="
 await import('../../src/entrypoints/options/main');
 
 // Lets the module-level `void loadData().then(...)` settle so `state` is set.
-await new Promise((r) => setTimeout(r, 0));
+await new Promise<void>((r) => setImmediate(r));
 
 const PROFILE_LABELS = [
   '名前（個人用・家族用など）',

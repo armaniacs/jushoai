@@ -43,7 +43,7 @@ document.body.innerHTML = '<div id="side"></div><main id="app"></main><main id="
 await import('../../src/entrypoints/options/main');
 
 // Lets the module-level `void loadData().then(...)` settle so `state` is set.
-await new Promise((r) => setTimeout(r, 0));
+await new Promise<void>((r) => setImmediate(r));
 
 const guide = () => document.querySelector('#float-root .float-guide');
 

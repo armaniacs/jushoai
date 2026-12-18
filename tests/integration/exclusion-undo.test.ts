@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { fastWaitFor } from '../helpers';
 import {
   showDismissDialog,
   type DismissDialogActions,
@@ -118,7 +119,7 @@ describe('quick-register undo', () => {
     await saveExcludedUrls([EXISTING]);
     const { dialog, root } = openWiredDialog(vi.fn());
     dialog.submitRegister();
-    await vi.waitFor(() => {
+    await fastWaitFor(() => {
       if (!root.textContent?.includes('起動しないURLに登録しました')) throw new Error('no success view');
     });
     expect(root.textContent).toContain('解除は設定ページの『起動しないURL』から');
@@ -131,12 +132,12 @@ describe('quick-register undo', () => {
     const onRestore = vi.fn();
     const { dialog, root } = openWiredDialog(onRestore);
     dialog.submitRegister();
-    await vi.waitFor(() => {
+    await fastWaitFor(() => {
       if (!root.textContent?.includes('起動しないURLに登録しました')) throw new Error('no success view');
     });
 
     buttonByText(root, '登録を取り消す').click();
-    await vi.waitFor(() => { if (onRestore.mock.calls.length === 0) throw new Error('not restored'); });
+    await fastWaitFor(() => { if (onRestore.mock.calls.length === 0) throw new Error('not restored'); });
 
     expect(await loadExcludedUrls()).toEqual([EXISTING]);
     expect(document.body.contains(dialog.host)).toBe(false);
@@ -150,12 +151,12 @@ describe('quick-register undo', () => {
       'https://docs.google.com/spreadsheets/d/abc#gid=0',
     );
     dialog.submitRegister();
-    await vi.waitFor(() => {
+    await fastWaitFor(() => {
       if (!root.textContent?.includes('起動しないURLに登録しました')) throw new Error('no success view');
     });
 
     buttonByText(root, '登録を取り消す').click();
-    await vi.waitFor(() => { if (onRestore.mock.calls.length === 0) throw new Error('not restored'); });
+    await fastWaitFor(() => { if (onRestore.mock.calls.length === 0) throw new Error('not restored'); });
 
     expect(await loadExcludedUrls()).toEqual([EXISTING]);
     expect(document.body.contains(dialog.host)).toBe(false);
@@ -166,13 +167,13 @@ describe('quick-register undo', () => {
     const onRestore = vi.fn();
     const { dialog, root } = openWiredDialog(onRestore);
     dialog.submitRegister();
-    await vi.waitFor(() => {
+    await fastWaitFor(() => {
       if (!root.textContent?.includes('起動しないURLに登録しました')) throw new Error('no success view');
     });
 
     setError = new Error('quota exceeded');
     buttonByText(root, '登録を取り消す').click();
-    await vi.waitFor(() => {
+    await fastWaitFor(() => {
       if (!root.querySelector('[role="alert"]')?.textContent) throw new Error('no alert');
     });
 

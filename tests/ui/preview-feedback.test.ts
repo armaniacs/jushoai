@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { showPreview } from '../../src/ui/preview';
 import type { PreviewOptions } from '../../src/ui/preview';
-import { attachOpenShadow, makeRow } from '../helpers';
+import { attachOpenShadow, fastWaitFor, makeRow } from '../helpers';
 
 function open(opts: Partial<PreviewOptions> = {}) {
   const sh = attachOpenShadow();
@@ -30,7 +30,7 @@ describe('preview feedback checkbox', () => {
     const { root } = open({ rows: [makeRow('ok')], onReanalyze });
     expect(isFeedbackVisible(root)).toBe(false);
     [...root.querySelectorAll('button')].find((b) => b.textContent === 'AI で分析')!.click();
-    await vi.waitFor(() => expect(isFeedbackVisible(root)).toBe(true));
+    await fastWaitFor(() => expect(isFeedbackVisible(root)).toBe(true));
     const actions = [...root.querySelectorAll('.actions')[0]!.children].map((el) => el.textContent);
     expect(actions.indexOf('開発に報告する')).toBeGreaterThan(actions.indexOf('入力する'));
     expect(applyButton(root)!.disabled).toBe(false);
@@ -40,8 +40,8 @@ describe('preview feedback checkbox', () => {
     const onReanalyze = vi.fn(async () => { throw new Error('x'); });
     const { root } = open({ rows: [makeRow('ok')], onReanalyze });
     [...root.querySelectorAll('button')].find((b) => b.textContent === 'AI で分析')!.click();
-    await vi.waitFor(() => expect(onReanalyze).toHaveBeenCalledOnce());
-    await new Promise((r) => setTimeout(r, 20));
+    await fastWaitFor(() => expect(onReanalyze).toHaveBeenCalledOnce());
+    await new Promise<void>((r) => setImmediate(r));
     expect(isFeedbackVisible(root)).toBe(false);
   });
 
@@ -49,7 +49,7 @@ describe('preview feedback checkbox', () => {
     const onReanalyze = vi.fn(async () => {});
     const { root } = open({ rows: [makeRow('ok')], onReanalyze });
     [...root.querySelectorAll('button')].find((b) => b.textContent === 'AI で分析')!.click();
-    await vi.waitFor(() => expect(isFeedbackVisible(root)).toBe(true));
+    await fastWaitFor(() => expect(isFeedbackVisible(root)).toBe(true));
     const label = feedbackLabel(root)! as HTMLElement;
     expect(label.title).toContain('プロファイルの値は送りません');
   });
@@ -59,7 +59,7 @@ describe('preview feedback checkbox', () => {
     const onReanalyze = vi.fn(async () => {});
     const { root } = open({ rows: [makeRow('ok')], onReanalyze, onApply });
     [...root.querySelectorAll('button')].find((b) => b.textContent === 'AI で分析')!.click();
-    await vi.waitFor(() => expect(isFeedbackVisible(root)).toBe(true));
+    await fastWaitFor(() => expect(isFeedbackVisible(root)).toBe(true));
     feedbackLabel(root)!.querySelector('input')!.click();
     applyButton(root)!.click();
     // the second argument is the abbreviation approval set, empty

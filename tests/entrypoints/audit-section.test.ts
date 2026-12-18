@@ -11,7 +11,7 @@ const draft = (over: Partial<AuditDraft> = {}): AuditDraft => ({
 const entry = (over: Partial<AuditDraft> = {}): AuditEntry =>
   appendEntry(EMPTY_AUDIT_STATE, draft(over), Date.UTC(2026, 9, 6)).entries[0]!;
 
-const flush = () => new Promise((r) => setTimeout(r, 0));
+const flush = () => new Promise<void>((r) => setImmediate(r));
 
 function mount(initial: AuditEntry[], confirmAnswer = true) {
   let list = initial;

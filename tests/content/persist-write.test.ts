@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { fastWaitFor } from '../helpers';
 import { persistWrite } from '../../src/content/persist-write';
 
 // the content script's fire-and-forget store writes used to be
@@ -10,7 +11,7 @@ describe('persistWrite', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const failure = new Error('quota exceeded');
     persistWrite('最終使用状態', () => Promise.reject(failure));
-    await vi.waitFor(() => {
+    await fastWaitFor(() => {
       expect(warn).toHaveBeenCalledWith('[JushoAI] 最終使用状態の保存に失敗しました', failure);
     });
     warn.mockRestore();
@@ -20,7 +21,7 @@ describe('persistWrite', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     let wrote = false;
     persistWrite('サイトごとの割当て', async () => { wrote = true; });
-    await vi.waitFor(() => expect(wrote).toBe(true));
+    await fastWaitFor(() => expect(wrote).toBe(true));
     expect(warn).not.toHaveBeenCalled();
     warn.mockRestore();
   });
