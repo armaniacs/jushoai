@@ -9,7 +9,7 @@
 # *e2e/video drive a real browser against localhost plus dist/*-mv3 (e2e harness on 127.0.0.1; video record*.mjs on :4180, record-drag.mjs self-serves on :4181). e2e is hermetic except 1 github-origin assert (tests/e2e/scenarios.ts:154).
 .DEFAULT_GOAL := help
 
-.PHONY: help install dev build build-all test typecheck lint check check-all zip clean site site-serve eval eval-pin addurl addurl-check build-firefox lint-firefox test-build e2e-firefox e2e-chrome zip-firefox
+.PHONY: help install dev build build-all test typecheck lint check check-all verify zip clean site site-serve eval eval-pin addurl addurl-check build-firefox lint-firefox test-build e2e-firefox e2e-chrome zip-firefox
 
 help: ## Show available targets
 	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
@@ -59,6 +59,9 @@ zip-firefox: ## Package the Firefox build into dist/*.zip
 check: typecheck lint test test-build lint-firefox ## Typecheck, lint, test, build both browsers, verify manifests and lint
 
 check-all: check site e2e-firefox e2e-chrome ## Full verification including docs site and both browsers' E2E (needs real Chrome/Firefox; HEADLESS=1 for headless)
+
+verify: ## Select and run final verification gates from changed files (ARGS="--dry-run" / "--all" / "--base origin/main")
+	node scripts/verify-change.mjs $(ARGS)
 
 zip: ## Package the extension into dist/*.zip
 	npx wxt zip

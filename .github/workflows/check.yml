@@ -40,6 +40,9 @@ jobs:
       - name: Typecheck, lint, test and build
         run: make check
 
+      - name: Check documentation site
+        run: make site
+
       - name: Audit production dependencies
         # The committed .npmrc points at an unofficial mirror whose audit
         # endpoint support is unknown, so advisories are queried against the
