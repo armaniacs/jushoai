@@ -2,7 +2,7 @@
 
 Japanese address-form filler, Chrome extension (MV3).
 
-Verify with `make check` (or targeted: `npx vitest run <file>`).
+Verify with `make check` (or targeted: `npx vitest run <file>`). Before completing a change, run `make verify` to select and execute the required final gates from changed files (`make verify ARGS="--dry-run"` to inspect; add `--base origin/main` for branch diffs).
 Invariants live in `tests/build/agent-context-guard.build.ts` + `.oxlintrc.json`, not in prose.
 
 ## Non-negotiables (untested by any automation — keep)

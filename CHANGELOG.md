@@ -12,9 +12,13 @@
 - テストの待ち時間を短縮。`vi.waitFor` の 50ms ポーリングを 1ms 間隔の共有ヘルパーに置き換え、site テストの fixture 再利用・`setImmediate` ベースの settle・vocab import guard の並列実行を導入（本番コードの挙動は不変）
 - Chrome と Firefox のビルドを WXT 1 プロセスで連続実行する `build-all` を追加し、`make typecheck` の不要な `wxt prepare` をスキップ
 
+### Added
+
+- 変更ファイル種別から最終検証ゲート（`check` / `site` / `e2e-chrome` / `e2e-firefox`）を選択する `make verify` / `scripts/verify-change.mjs` を追加。`--dry-run` / `--all` / `--base <ref>` に対応し、CI に `make site` を追加
+
 ### Fixed
 
-- Chrome E2E で `CHROME_BIN` やシステムの Chrome が無い環境でも、Selenium Manager がキャッシュに解決した Chrome for Testing を起動に使うように修正（`cannot find Chrome binary` を解消）
+- Chrome E2E で `CHROME_BIN` やシステムの Chrome が無い環境でも、Selenium Manager がキャッシュに解決した Chrome for Testing を起動に使うように修正（`cannot find Chrome binary` を解消）。起動バイナリ選択を `resolveChromeBrowserPath` に切り出して単体テストで固定
 
 ## [0.3.4] - 2026-12-18
 
