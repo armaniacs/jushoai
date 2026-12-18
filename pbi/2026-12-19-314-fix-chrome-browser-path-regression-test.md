@@ -33,12 +33,12 @@ Scenario: どの経路でも Chrome を解決できないときは起動前に�
 ```
 
 ## 受け入れ基準
-- [ ] Chrome 起動バイナリの選択ロジックが、環境や実プロセスに依存しない純粋関数（または注入可能な小さなモジュール）として切り出されている
-- [ ] `tests/e2e/harness.ts` の `startChromeDriver` はその関数の結果を `options.setBinaryPath()` に渡し、判断が二重化されていない
-- [ ] `CHROME_BIN` / 既知パス優先、Selenium Manager の `browserPath` フォールバック、解決不能時失敗の単体テストが追加されている
-- [ ] 追加テストは実ブラウザ・ネットワークなしで実行できる
-- [ ] 既存の `tests/e2e/driver-version.test.ts`・`harness.test.ts`・`chrome-flags.test.ts` が緑
-- [ ] 実ブラウザで `make e2e-chrome` が緑
+- [x] Chrome 起動バイナリの選択ロジックが、環境や実プロセスに依存しない純粋関数（または注入可能な小さなモジュール）として切り出されている
+- [x] `tests/e2e/harness.ts` の `startChromeDriver` はその関数の結果を `options.setBinaryPath()` に渡し、判断が二重化されていない
+- [x] `CHROME_BIN` / 既知パス優先、Selenium Manager の `browserPath` フォールバック、解決不能時失敗の単体テストが追加されている
+- [x] 追加テストは実ブラウザ・ネットワークなしで実行できる
+- [x] 既存の `tests/e2e/driver-version.test.ts`・`harness.test.ts`・`chrome-flags.test.ts` が緑
+- [x] 実ブラウザで `make e2e-chrome` が緑
 
 ## テスト戦略（t_wadaスタイル）
 
@@ -93,8 +93,15 @@ cat tests/e2e/driver-version.ts
 - Selenium Manager が空文字列 `browserPath: ''` を返す場合を `null` と同等に扱う
 
 ## Definition of Done
-- [ ] 全BDDシナリオが自動テストとして実装されパスする
-- [ ] テストカバレッジが基準を満たす（分岐3ケース + 既存 version/flag テスト）
-- [ ] コードレビュー完了
-- [ ] リファクタリング完了（グリーン後）
-- [ ] ドキュメント更新済み（必要に応じて PBI 実装記録・CHANGELOG）
+- [x] 全BDDシナリオが自動テストとして実装されパスする
+- [x] テストカバレッジが基準を満たす（分岐3ケース + 既存 version/flag テスト）
+- [ ] コードレビュー完了（GitHub PR のレビュー待ち）
+- [x] リファクタリング完了（グリーン後）
+- [x] ドキュメント更新済み（PBI 実装記録）
+
+## 実装記録
+
+- `tests/e2e/chrome-path.ts` に `resolveChromeBrowserPath` を追加: `CHROME_BIN` → 既知のインストール候補（注入した存在確認）→ Selenium Manager の `browserPath` → `null` の優先順位
+- `tests/e2e/chrome-path.test.ts` で 5 ケースを固定（明示優先 / 既知パス / SM キャッシュ / 空文字 / 解決不能）
+- `tests/e2e/harness.ts` の `chromeBinary()` と `startChromeDriver()` が同じ純粋関数を使うよう統一
+- 検証: `npx tsc --noEmit`、`npx vitest run tests/e2e/chrome-path.test.ts tests/e2e/driver-version.test.ts tests/e2e/harness.test.ts tests/e2e/chrome-flags.test.ts`、`HEADLESS=1 make e2e-chrome`、`make check` が緑
