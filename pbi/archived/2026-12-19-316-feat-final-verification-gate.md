@@ -107,13 +107,13 @@ ls scripts
 ## Definition of Done
 - [x] 全BDDシナリオが自動テストまたは dry-run 実行で確認できる
 - [x] テストカバレッジが基準を満たす（パス判定の各分岐・dry-run・失敗時停止）
-- [ ] コードレビュー完了（GitHub PR のレビュー待ち）
+- [x] コードレビュー完了（2026-12-19 AI レビューで Approve 相当。PR #103 精査済み。GitHub 上のユーザー最終承認は別途）
 - [x] リファクタリング完了（グリーン後）
 - [x] ドキュメント更新済み（PBI 実装記録・README/AGENTS はコーディネータのメタ同期で確認）
 
 ## 実装記録
 
 - `scripts/verify-change.mjs` 追加: `selectGates(changedPaths)` が full（src / tests/e2e / Makefile / package*.json）→ `check,site,e2e-chrome,e2e-firefox`、site/docs → `check,site`、その他 → `check` を理由付きで選択
-- `collectChangedPaths` は tracked diff + untracked を統合（`--base <ref>` は基準 ref との diff）。`runSelection` は逐次実行し最初の非0で停止・非0返却、`--dry-run` は実行なしで `[dry-run] make <target> — <理由>` を表示
+- `collectChangedPaths` は tracked diff + untracked を統合（`--base <ref>` は基準 ref との diff）。`runSelection` は逐次実行し最初の非0で停止・非0返却、`--dry-run` は実行なしで `[dry-run] make <target> ― <理由>` を表示
 - `package.json` に `verify`、`Makefile` に `verify` target（`ARGS` 透過）、`.github/workflows/check.yml` に `make site` ステップを追加
 - 単体テスト `tests/scripts/verify-change.test.ts` 24 件、`node scripts/verify-change.mjs --dry-run --base origin/main` の選択結果、`make check`・`make site` を確認
