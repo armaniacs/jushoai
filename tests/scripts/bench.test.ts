@@ -130,6 +130,22 @@ describe('diffBenchmarks and summary', () => {
     expect(() => diffBenchmarks(prev, {} as never)).toThrow('current benchmark');
   });
 
+  it('returns a null percent when the previous median is 0', () => {
+    const prevZero = {
+      workloads: [
+        { name: 'tests', description: 't', command: ['x'], samples: [0], median: 0, min: 0, max: 0 },
+      ],
+    };
+    const currFast = {
+      workloads: [
+        { name: 'tests', description: 't', command: ['x'], samples: [40], median: 40, min: 40, max: 40 },
+      ],
+    };
+    expect(diffBenchmarks(prevZero, currFast)).toEqual([
+      { name: 'tests', previousMedian: 0, currentMedian: 40, deltaMs: 40, deltaPct: null },
+    ]);
+  });
+
   it('formats a summary with environment, samples and comparison', () => {
     const result = {
       createdAt: '2026-12-19T00:00:00.000Z',
@@ -144,6 +160,53 @@ describe('diffBenchmarks and summary', () => {
     expect(text).toContain('- tests: 100.0ms -> 80.0ms (-20.0ms, -20.0%)');
     expect(text).toContain('- build: added (current 40.0ms)');
     expect(text).toContain('- old: removed (previous 50.0ms)');
+  });
+
+  it('shows the real delta with an n/a percent for a previous median of 0', () => {
+    const envelope = (
+      workloads: Array<{
+        name: string;
+        description: string;
+        command: string[];
+        samples: number[];
+        median: number;
+        min: number;
+        max: number;
+      }>,
+    ) => ({
+      createdAt: '2026-12-19T00:00:00.000Z',
+      environment: { nodeVersion: 'v26.15.1', platform: 'darwin', arch: 'arm64', cpuCount: 8, gitSha: 'abc' },
+      runs: 1,
+      warmup: 1,
+      workloads,
+    });
+    const result = envelope([
+      { name: 'tests', description: 't', command: ['x'], samples: [40], median: 40, min: 40, max: 40 },
+    ]);
+    const prevZero = {
+      workloads: [
+        { name: 'tests', description: 't', command: ['x'], samples: [0], median: 0, min: 0, max: 0 },
+      ],
+    };
+    const text = formatSummary(result, diffBenchmarks(prevZero, result));
+    expect(text).toContain('- tests: 0.0ms -> 40.0ms (+40.0ms, n/a)');
+    expect(text).not.toContain('removed');
+  });
+
+  it('does not crash on an out-of-ledger row with two medians and a null delta', () => {
+    const result = {
+      createdAt: '2026-12-19T00:00:00.000Z',
+      environment: { nodeVersion: 'v26.15.1', platform: 'darwin', arch: 'arm64', cpuCount: 8, gitSha: 'abc' },
+      runs: 1,
+      warmup: 1,
+      workloads: [
+        { name: 'tests', description: 't', command: ['x'], samples: [80], median: 80, min: 80, max: 80 },
+      ],
+    };
+    const text = formatSummary(result, [
+      { name: 'tests', previousMedian: 100, currentMedian: 80, deltaMs: null, deltaPct: null },
+    ]);
+    expect(text).toContain('- tests: 100.0ms -> 80.0ms (n/a)');
   });
 });
 

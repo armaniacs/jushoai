@@ -178,6 +178,7 @@ export function diffBenchmarks(previous, current) {
 function formatComparisonRow(c) {
   if (c.previousMedian === null) return `- ${c.name}: added (current ${c.currentMedian.toFixed(1)}ms)`;
   if (c.currentMedian === null) return `- ${c.name}: removed (previous ${c.previousMedian.toFixed(1)}ms)`;
+  if (c.deltaMs === null) return `- ${c.name}: ${c.previousMedian.toFixed(1)}ms -> ${c.currentMedian.toFixed(1)}ms (n/a)`;
   const sign = c.deltaMs >= 0 ? '+' : '';
   const pct = c.deltaPct === null ? 'n/a' : `${sign}${c.deltaPct.toFixed(1)}%`;
   return `- ${c.name}: ${c.previousMedian.toFixed(1)}ms -> ${c.currentMedian.toFixed(1)}ms (${sign}${c.deltaMs.toFixed(1)}ms, ${pct})`;
