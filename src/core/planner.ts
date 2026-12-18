@@ -460,8 +460,9 @@ export function buildPlan(items: Item[], ctx: PlanContext): PlanItem[] {
         && (cls.category === 'school' || cls.category === 'schoolGrade' || cls.category === 'juku');
       const isCitySelect = meta.tag === 'select' && cls.category === 'city';
       if (
-        cls.category === 'prefecture' || cls.category === 'birthMonth' ||
-        cls.category === 'birthDay' || cls.category === 'birthEra' ||
+        cls.category === 'prefecture' || cls.category === 'birthYear' ||
+        cls.category === 'birthMonth' || cls.category === 'birthDay' ||
+        cls.category === 'birthEra' ||
         isSchoolSelect || isCitySelect ||
         isAllowedRadioCategory(cls.category)
       ) {

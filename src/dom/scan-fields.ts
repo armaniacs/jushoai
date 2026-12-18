@@ -124,6 +124,37 @@ function staticMarkersBefore(el: Control): string[] {
   return out;
 }
 
+// 行見出しの label（for を持たないもの）を、欄の祖先を最大4段まで遡って
+// 直前の兄弟から探す。Bootstrap form-horizontal の
+// div.form-group > div.inputTitle > label ＋ div.inputBody > input 構造で、
+// 生年月日 3連 select や 3分割 tel は個別 label（年/月/日、市外局番…）しか
+// 持たず、まとまりの見出し（生年月日・電話番号）は inputBody の前兄弟にいる。
+// 入力欄を含む前兄弟は前の行なので越えない。for 付き label は欄自身/別欄の
+// ラベルなので行見出しとして採用しない。
+const GROUP_HEADING_CLIMB = 4;
+const GROUP_HEADING_SIBLINGS = 2;
+const headingLabelText = (sib: Element): string => {
+  const label = sib.matches('label') ? sib : sib.querySelector('label');
+  if (!label) return '';
+  if (label.getAttribute('for')) return '';
+  const text = textWithoutControls(label);
+  return text.slice(0, 60);
+};
+function groupHeadingOf(el: Control): string {
+  let node: Element | null = el;
+  for (let depth = 0; node && depth < GROUP_HEADING_CLIMB; depth++) {
+    let sib = node.previousElementSibling;
+    for (let n = 0; sib && n < GROUP_HEADING_SIBLINGS; n++, sib = sib.previousElementSibling) {
+      if (sib.matches('input, select, textarea') || sib.querySelector('input, select, textarea')) break;
+      const text = headingLabelText(sib);
+      if (text) return text;
+    }
+    if (node.tagName === 'FORM' || node.tagName === 'BODY') break;
+    node = node.parentElement;
+  }
+  return '';
+}
+
 function nearbyOf(el: Control): string {
   const th = el.closest('tr')?.querySelector('th');
   if (th) return textWithoutControls(th).slice(0, 60);
@@ -140,7 +171,7 @@ function nearbyOf(el: Control): string {
   for (let n = 0; head && n < SIBLING_LABEL_CLIMB; n++, head = head.previousElementSibling) {
     if (HEADING.test(head.tagName)) return textWithoutControls(head).slice(0, 60);
   }
-  return '';
+  return groupHeadingOf(el);
 }
 
 export const containerOf = (el: Control, doc: Document): Element =>

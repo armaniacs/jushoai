@@ -634,6 +634,15 @@ describe('refineClassifications', () => {
     expect(cats(refineClassifications(items))).toEqual(['tel1', 'tel2', 'tel3']);
   });
 
+  it('splits tel fields whose third part label is 局内番号', () => {
+    const labels = ['市外局番', '市内局番', '局内番号'];
+    const items = ['a', 'b', 'c'].map((id, i) => ({
+      ...item('tel', id),
+      meta: makeMeta({ id, label: labels[i]!, nearby: '電話番号必須' }),
+    }));
+    expect(cats(refineClassifications(items))).toEqual(['tel1', 'tel2', 'tel3']);
+  });
+
   it('splits zip fields with distinct part labels sharing a heading', () => {
     const items = ['a', 'b'].map((id, i) => ({
       ...item('zip', id),
@@ -1180,6 +1189,29 @@ describe('classifyField: kana source', () => {
   });
 });
 
+describe('classifyField: explicit split name labels', () => {
+  it('lets 姓/名 labels split generic c_name* fields', () => {
+    expect(cat({ name: 'c_name1', label: '姓', placeholder: '例）保険' })).toBe('lastName');
+    expect(cat({ name: 'c_name2', label: '名', placeholder: '例）太郎' })).toBe('firstName');
+    expect(cat({ name: 'c_name_kana1', label: 'セイ', placeholder: '例）ホケン' })).toBe('lastName');
+    expect(cat({ name: 'c_name_kana2', label: 'メイ', placeholder: '例）タロウ' })).toBe('firstName');
+  });
+
+  it('strips a leading required mark before matching the split label', () => {
+    expect(cat({ label: '*姓' })).toBe('lastName');
+    expect(cat({ label: '*名' })).toBe('firstName');
+  });
+});
+
+describe('classifyField: combined street and building label', () => {
+  it('reads 番地・建物名 as street so the planner appends the building', () => {
+    expect(cat({ label: '番地・建物名等' })).toBe('street');
+    expect(cat({ label: '番地・マンション名他' })).toBe('street');
+    expect(cat({ label: '市区町村・番地・建物名' })).toBe('addressNoPref');
+    expect(cat({ label: '建物名・部屋番号' })).toBe('building');
+  });
+});
+
 describe('classifyField: kana label with generic name', () => {
   const cases: [Parameters<typeof makeMeta>[0], string][] = [
     [{ name: 'name', label: 'フリガナ' }, 'fullName'],
@@ -1188,7 +1220,8 @@ describe('classifyField: kana label with generic name', () => {
     [{ name: 'last_name', label: 'セイ' }, 'lastName'],
     [{ name: 'last_name', label: '姓（フリガナ）' }, 'lastName'],
     [{ name: 'lastname', label: '姓（カナ）' }, 'lastName'],
-    [{ name: 'name', nearby: 'お名前（フリガナ）', label: 'セイ' }, 'fullName'],
+    // 汎用 name 名に含まれる name でも、明示的な分割ラベル（セイ/メイ）が勝つ。
+    [{ name: 'name', nearby: 'お名前（フリガナ）', label: 'セイ' }, 'lastName'],
   ];
   it.each(cases)('classifies %j as %s', (p, expected) => {
     expect(cat(p)).toBe(expected);

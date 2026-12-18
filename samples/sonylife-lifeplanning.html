@@ -1,0 +1,116 @@
+<!-- Minimal reproduction of https://www.sonylife.co.jp/form/lifeplanning?c2=001KSK. Values stripped;
+     Bootstrap form-group rows keep the for-less inputTitle heading (お名前/フリガナ/生年月日/電話番号)
+     next to the inputBody so the grouped headings reach nearby; the tel split labels are aria-label
+     (市外局番/市内局番/局内番号), names use generic c_name* names with 姓/名 and セイ/メイ labels,
+     and the address row is the hidden-until-zip-focus #addressArea with 市区町村・町域 / 番地・建物名等. -->
+<form method="post" id="form1" name="form1" action="lifeplanning">
+  <div class="form-group">
+    <div class="col-sm-3 inputTitle"><label>お名前<br class="d-none d-sm-block"><span class="badge labelRequired">必須</span></label></div>
+    <div class="col-sm-9 inputBody">
+      <div class="form-inline">
+        <label for="c_name1" class="col-form-label c_name">姓</label>
+        <input class="form-control marR4 sizeName" type="text" name="c_name1" id="c_name1" data-pattern="kanji" placeholder="例）保険" value="">
+        <label for="c_name2" class="col-form-label c_name">名</label>
+        <input class="form-control sizeName" type="text" name="c_name2" id="c_name2" data-pattern="kanji" placeholder="例）太郎" value="">
+      </div>
+    </div>
+  </div>
+  <div class="form-group">
+    <div class="col-sm-3 inputTitle"><label>フリガナ<br class="d-none d-sm-block"><span class="badge labelRequired">必須</span></label></div>
+    <div class="col-sm-9 inputBody">
+      <div class="form-inline">
+        <label for="c_name_kana1" class="col-form-label c_name">セイ</label>
+        <input class="form-control marR4 sizeName" type="text" name="c_name_kana1" id="c_name_kana1" data-pattern="kana" placeholder="例）ホケン" value="">
+        <label for="c_name_kana2" class="col-form-label c_name">メイ</label>
+        <input class="form-control sizeName" type="text" name="c_name_kana2" id="c_name_kana2" data-pattern="kana" placeholder="例）タロウ" value="">
+      </div>
+    </div>
+  </div>
+  <div class="form-group">
+    <div class="col-sm-3 inputTitle"><label>生年月日<br class="d-none d-sm-block"><span class="badge labelRequired">必須</span></label></div>
+    <div class="col-sm-9 inputBody">
+      <div class="form-group form-inline w100per">
+        <select class="form-control sizeYear" name="c_year" id="c_year">
+          <option value="0">選択</option>
+          <option value="1989">1989</option>
+          <option value="1990">1990</option>
+          <option value="1991">1991</option>
+        </select><label for="c_year" class="marR5">年</label>
+        <select class="form-control sizeS" name="c_month" id="c_month">
+          <option value="0">選択</option>
+          <option value="1">1</option>
+          <option value="5">5</option>
+          <option value="12">12</option>
+        </select><label for="c_month" class="marR5">月</label>
+        <select class="form-control sizeS" name="c_day" id="c_day">
+          <option value="0">選択</option>
+          <option value="1">1</option>
+          <option value="7">7</option>
+          <option value="31">31</option>
+        </select><label for="c_day" class="marR5">日</label>
+      </div>
+    </div>
+  </div>
+  <div class="form-group">
+    <div class="col-sm-3 inputTitle"><label>性別<br class="d-none d-sm-block"><span class="badge labelRequired">必須</span></label></div>
+    <div class="col-sm-9 inputBody">
+      <div class="btn-group btn-group-toggle" data-toggle="buttons">
+        <label class="btn btn-secondary c_gender1"><input type="radio" name="c_gender" id="c_gender1" value="1">男性</label>
+        <label class="btn btn-secondary c_gender2"><input type="radio" name="c_gender" id="c_gender2" value="2">女性</label>
+      </div>
+    </div>
+  </div>
+  <div class="form-group">
+    <div class="col-sm-3 inputTitle"><label>電話番号<br class="d-none d-sm-block"><span class="badge labelRequired">必須</span></label></div>
+    <div class="col-sm-9 inputBody">
+      <div class="form-inline">
+        <input type="tel" name="c_tel1" id="c_tel1" data-pattern="number" class="form-control iText sizeTel" maxlength="5" placeholder="例）03" aria-label="市外局番" value="">
+        <span class="hyphen">-</span>
+        <input type="tel" name="c_tel2" id="c_tel2" data-pattern="number" class="form-control iText sizeTel" maxlength="4" placeholder="1234" aria-label="市内局番" value="">
+        <span class="hyphen">-</span>
+        <input type="tel" name="c_tel3" id="c_tel3" data-pattern="number" class="form-control iText sizeTel" maxlength="4" placeholder="5678" aria-label="局内番号" value="">
+      </div>
+    </div>
+  </div>
+  <div class="form-group">
+    <div class="col-sm-3 inputTitle"><label for="c_zip">郵便番号<br class="d-none d-sm-block"><span class="badge labelRequired">必須</span></label></div>
+    <div class="col-sm-9 inputBody">
+      <div class="form-inline">
+        <input type="tel" name="c_zip" id="c_zip" data-pattern="number" class="form-control iText sizeZip" maxlength="8" placeholder="例）1234567" value="">
+      </div>
+    </div>
+  </div>
+  <div id="addressArea" class="close">
+    <div class="form-group">
+      <div class="col-sm-3 inputTitle"><label for="c_pref">都道府県<br class="d-none d-sm-block"><span class="badge labelRequired">必須</span></label></div>
+      <div class="col-sm-9 inputBody">
+        <div class="selectBox form-inline w100per">
+          <select name="c_pref" id="c_pref" class="form-control sizePref">
+            <option value="0">選択</option>
+            <option value="1">北海道</option>
+            <option value="13">東京都</option>
+            <option value="47">沖縄県</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="form-group">
+      <div class="col-sm-3 inputTitle"><label for="c_add1">市区町村・町域<br class="d-none d-sm-block"><span class="badge labelRequired">必須</span></label></div>
+      <div class="col-sm-9 inputBody">
+        <input type="text" name="c_add1" id="c_add1" data-pattern="kanji" class="form-control iText sizeL" placeholder="例）千代田区大手町" value="">
+      </div>
+    </div>
+    <div class="form-group">
+      <div class="col-sm-3 inputTitle"><label for="c_add2">番地・建物名等<br class="d-none d-sm-block"><span class="badge labelRequired">必須</span></label></div>
+      <div class="col-sm-9 inputBody">
+        <input type="text" name="c_add2" id="c_add2" data-pattern="kanji" class="form-control iText sizeL" placeholder="例）１－９－２　大手町フィナンシャルシティグランキューブ" value="">
+      </div>
+    </div>
+  </div>
+  <div class="form-group">
+    <div class="col-sm-3 inputTitle"><label for="c_email">メールアドレス<br class="d-none d-sm-block"><span class="badge labelRequired">必須</span></label></div>
+    <div class="col-sm-9 inputBody">
+      <input type="email" name="c_email" id="c_email" data-pattern="email" class="form-control sizeL" placeholder="例）abc@sonylife.co.jp" value="">
+    </div>
+  </div>
+</form>

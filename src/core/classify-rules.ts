@@ -82,6 +82,20 @@ const DISPATCH: readonly MatcherEntry[] = [
 // normalized is the caller's NFKC view (built once per field before the sources
 // loop): classifyText never normalizes itself, so the same raw string is normed
 // exactly once per field and kanaTest keeps its normalized-input contract.
+const splitNameLabel = (label: string): Category | null => {
+  // 直前の必須マーク等（*姓 / ※名）は欄名の一部ではない。
+  const t = norm(label).trim().replace(/^[*＊※●○◎■□◆◇・\-\s]+/, '');
+  if (!t || EXCLUDE.test(t) || NAME_EXCLUDE.test(t)) return null;
+  const last = LAST.test(t);
+  const first = FIRST.test(t);
+  if (last && !first) return 'lastName';
+  if (first && !last) return 'firstName';
+  return null;
+};
+// norm を呼ぶ前に、明示的な分割名ラベルになり得る生ラベルだけを選別する
+// （通常ラベルで NFKC 正規化回数を増やさない）。
+const SPLIT_NAME_LABEL_HINT = /姓|名|セイ|メイ|せい|めい|last|first|surname|given/i;
+
 function classifyText(
   normalized: string,
   bareKana: boolean,
@@ -105,10 +119,15 @@ function classifyText(
   if (/(^|[^a-z])tel|phone|mobile|電話|携帯/.test(t)) return 'tel';
   if (/zip|postal|post.?code|郵便|〒/.test(t)) return 'zip';
   if (/prefecture|(^|[^a-z])pref([^a-z]|$)|都道府県/.test(t)) return 'prefecture';
+  if (/(市区町村|市町村).*(番地|丁目)/.test(t)) return 'addressNoPref';
+  // 番地と建物名の結合欄は street と読む。専用の building 欄が同じフォームに
+  // 無ければ planner が建物名を後ろに足すため、building を先に返すと番地が落ちる。
+  if (/(番地|丁目).*(建物|ビル|マンション|アパート|部屋|号室)|(建物|ビル|マンション|アパート|部屋|号室).*(番地|丁目)/.test(t)) {
+    return 'street';
+  }
   if (/building|bldg|建物|マンション|アパート|ビル名|部屋|号室|address.?(line)?.?2|addr.?2|住所.?2/.test(t)) {
     return 'building';
   }
-  if (/(市区町村|市町村).*(番地|丁目)/.test(t)) return 'addressNoPref';
   if (/(^|[^a-z])city|municipal|市区町村|市町村|市区郡/.test(t)) return 'city';
   if (/street|番地|丁目|町名/.test(t)) return 'street';
   if (NAME_EXCLUDE.test(t)) return null;
@@ -259,6 +278,13 @@ export function classifyField(m: FieldMeta): Classification | null {
     }
   }
 
+  // ラベルの「姓」「名」（カナの「セイ」「メイ」も同様）は分割の明示的な
+  // 意思表示。name/id に generic な name（c_name1 など）が含まれていても
+  // fullName として一括りの値で上書きしないよう、source の 0.8 より先に読む。
+  // ラベル自身がかな/漢字の判別材料なので、カナ帰属は resolveKana に任せる。
+  const labelSplit = SPLIT_NAME_LABEL_HINT.test(m.label) ? splitNameLabel(m.label) : null;
+  if (labelSplit) return make(labelSplit, 0.7);
+
   // Only the label/placeholder source may infer a name from the placeholder alone;
   // name/id and heading text need their own name signal. Kana attribution is not
   // decided here (see kana.ts resolveKana): the bare flag only widens the base.
@@ -303,7 +329,7 @@ interface SplitPolicy {
   parts?: RegExp[];
 }
 
-const TEL_PARTS = [/市外/, /市内/, /加入者/];
+const TEL_PARTS = [/市外/, /市内/, /加入者|局内/];
 const ZIP_PARTS = [/上.{0,2}3桁/, /下.{0,2}4桁/];
 
 const SPLIT_POLICIES: SplitPolicy[] = [

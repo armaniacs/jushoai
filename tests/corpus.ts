@@ -28,16 +28,15 @@ const TEN_ADDRESS_EXPECTED = {
   tel: '090-1234-5678', email: 'yamada@example.com',
 };
 
-// ff-csr / ff-webmaster / ff-procurement fill the same twelve Drupal-form
-// fields: 姓/名 labels each read as a full name (no first/last split
-// applied); 勤務先・学校名 compound reads as the school vocabulary, so the
-// school profile value fills; FAX has no profile value, so the rule fills
-// the tel value (honest pin, fax-vocabulary candidate).
+// ff-csr / ff-webmaster / ff-procurement / fujifilmhd の Drupal系フォーム:
+// 姓/名/セイ/メイ の明示ラベルが欄名より優先され、姓→lastName・名→firstName・
+// セイ→lastNameKana・メイ→firstNameKana に分かれる。勤務先・学校名 compound は
+// 学校語彙として school 値が入り、FAX はプロファイル値が無いので tel 値で埋める。
 const FF_EXPECTED = {
-  'name[first]': '山田 太郎',
-  'name[last]': '山田 太郎',
-  'name_kana[first]': 'ヤマダ タロウ',
-  'name_kana[last]': 'ヤマダ タロウ',
+  'name[first]': '山田',
+  'name[last]': '太郎',
+  'name_kana[first]': 'ヤマダ',
+  'name_kana[last]': 'タロウ',
   'e_mailatoresu[mail_1]': 'yamada@example.com',
   'e_mailatoresu[mail_2]': 'yamada@example.com',
   qinwuxianxuexiaoming: '都立日比谷高校',
@@ -350,10 +349,9 @@ const LEDGER = {
       'work_email': 'yamada@example.com',
       'nameSei': '山田',
       'nameMei': '太郎',
-      // yomiSei/yomiMei は従来どおり fullNameKana の結合値（セイ/メイ別ラベルのため
-      // same-label 分割が適用されない既存動作（会社名カナの分類差分でも不変）。
-      'yomiSei': 'ヤマダタロウ',
-      'yomiMei': 'ヤマダタロウ',
+      // セイ/メイ の明示ラベルにより lastNameKana/firstNameKana に分かれる。
+      'yomiSei': 'ヤマダ',
+      'yomiMei': 'タロウ',
       'phone:a': '090-1234-5678',
       'email': 'yamada@example.com',
       'email:cf': 'yamada@example.com',
@@ -832,12 +830,11 @@ const LEDGER = {
   },
   'ff-compliance-hotline-form.html': {
     expected: {
-      // Same Drupal form family as ff-csr but without address/company/tel
-      // fields: 姓/名 labels each read as a full name; pinned honest.
-      'name[first]': '山田 太郎',
-      'name[last]': '山田 太郎',
-      'name_kana[first]': 'ヤマダ タロウ',
-      'name_kana[last]': 'ヤマダ タロウ',
+      // Same Drupal form family as ff-csr: 姓/名/セイ/メイ labels split the names.
+      'name[first]': '山田',
+      'name[last]': '太郎',
+      'name_kana[first]': 'ヤマダ',
+      'name_kana[last]': 'タロウ',
       'e_mailatoresu[mail_1]': 'yamada@example.com',
       'e_mailatoresu[mail_2]': 'yamada@example.com',
     },
@@ -1497,7 +1494,8 @@ const LEDGER = {
       'query[7]': '100-0001',
       'query[8]': '東京都',
       'query[9]': '千代田区',
-      'query[10]': '千代田ビル101',
+      // 番地・マンション名の結合欄は street として番地と建物名の両方が入る。
+      'query[10]': '千代田1-1 千代田ビル101',
       // maxlength=24 fits the dashed form (dash-condition candidate,
       // same as R4-2b N4 aeon vs kojin).
       'query[11]': '090-1234-5678',
@@ -1544,12 +1542,13 @@ const LEDGER = {
   },
   '6932.html': {
     expected: {
-      // 姓/名 labels resolve against the crossed en names.
-      'first-name': '太郎',
-      'last-name': '山田',
-      // セイ/メイ labels both read fullKana (same shape as kyutech kana).
-      'kana_1': 'ヤマダ タロウ',
-      'kana_2': 'ヤマダ タロウ',
+      // 姓/名 ラベルが en の first-name/last-name 属性に優先し、表示どおり
+      // 姓フィールドに last 値・名フィールドに first 値が入る。
+      'first-name': '山田',
+      'last-name': '太郎',
+      // セイ/メイ も lastNameKana/firstNameKana に分かれる。
+      'kana_1': 'ヤマダ',
+      'kana_2': 'タロウ',
       'zipcode': '1000001',
       // 東京都 resolves to the +10-scheme value (same as R4-2b N3 brother).
       'pref': '23',
@@ -2958,13 +2957,12 @@ const LEDGER = {
   },
   'fujita-contact.html': {
     expected: {
-      // 姓/名 labels each read as a full name (no first/last split applied);
-      // pinned honest, same shape as the ff-csr name[first]/name[last] pin.
+      // 姓/名/セイ/メイ の明示ラベルが分割を決め、姓→last・名→first に分かれる。
       'company': '株式会社サンプル',
-      'your_name_last': '山田 太郎',
-      'your_name_first': '山田 太郎',
-      'your_kana_last': 'ヤマダ タロウ',
-      'your_kana_first': 'ヤマダ タロウ',
+      'your_name_last': '山田',
+      'your_name_first': '太郎',
+      'your_kana_last': 'ヤマダ',
+      'your_kana_first': 'タロウ',
       'email': 'yamada@example.com',
       'email_check': 'yamada@example.com',
     },
@@ -3796,8 +3794,8 @@ const LEDGER = {
   },
   'yamaha-7951-inquiry.html': {
     expected: {
-      'name1': '山田 太郎',
-      'name2': '山田 太郎',
+      'name1': '山田',
+      'name2': '太郎',
       'zipnum': '1000001',
       'province': '東京都',
       'city': '千代田区',
@@ -6235,10 +6233,10 @@ const LEDGER = {
   },
   'fujifilmhd-4901-general.html': {
     expected: {
-      'name[first]': '山田 太郎',
-      'name[last]': '山田 太郎',
-      'name_kana[first]': 'ヤマダ タロウ',
-      'name_kana[last]': 'ヤマダ タロウ',
+      'name[first]': '山田',
+      'name[last]': '太郎',
+      'name_kana[first]': 'ヤマダ',
+      'name_kana[last]': 'タロウ',
       'e_mailatoresu[mail_1]': 'yamada@example.com',
       'e_mailatoresu[mail_2]': 'yamada@example.com',
       'qinwuxianxuexiaoming': '都立日比谷高校',
@@ -6428,7 +6426,7 @@ const LEDGER = {
   'astellas-4503-ir.html': {
     expected: {
       'FirestName': '山田',
-      'LastName': '山田',
+      'LastName': '太郎',
       'Organization': '株式会社サンプル',
       'Department': '普通科',
       'Emailaddress': 'yamada@example.com',
@@ -6841,7 +6839,7 @@ const LEDGER = {
       'mailform6[1]': '1234',
       'mailform6[2]': '5678',
       'mailform7[3]': '千代田区',
-      'mailform7[4]': '千代田ビル101',
+      'mailform7[4]': '千代田1-1 千代田ビル101',
     },
     excluded: [
       '(no name/id) (button): unaddressable (exclude)',
@@ -7225,8 +7223,8 @@ const LEDGER = {
   'fujikura-5803-investor.html': {
     expected: {
       'mail_author': '山田 太郎',
-      'mail_kana1': 'ヤマダ タロウ',
-      'mail_kana2': 'ヤマダ タロウ',
+      'mail_kana1': 'ヤマダ',
+      'mail_kana2': 'タロウ',
       'mail_company': '株式会社サンプル',
       'mail_department': '開発部',
       'mail_tel': '09012345678',
@@ -9342,6 +9340,35 @@ const LEDGER = {
       '出生地の経度 (number): not scanned (scan covers text/email/tel/search/date + select; exclude)',
       '備考 (textarea): not scanned (scan covers text/email/tel/search/date + select; exclude)',
       '診断する (button): unaddressable (exclude)',
+    ],
+  },
+  'sonylife-lifeplanning.html': {
+    expected: {
+      // 姓/名/セイ/メイ の明示ラベルが汎用 c_name* 名より優先して分割される。
+      'c_name1': '山田',
+      'c_name2': '太郎',
+      'c_name_kana1': 'ヤマダ',
+      'c_name_kana2': 'タロウ',
+      // 生年月日の行見出しが nearby に入り、年/月/日の select が埋まる。
+      'c_year': '1990',
+      'c_month': '5',
+      'c_day': '7',
+      // 市外局番/市内局番/局内番号の順序ラベルで tel 3分割。
+      'c_tel1': '090',
+      'c_tel2': '1234',
+      'c_tel3': '5678',
+      'c_zip': '100-0001',
+      'c_pref': '13',
+      'c_add1': '千代田区',
+      // 番地・建物名等の結合欄は street として番地と建物名の両方。
+      'c_add2': '千代田1-1 千代田ビル101',
+      'c_email': 'yamada@example.com',
+      'c_gender': '2',
+    },
+    excluded: [
+      'o_comment (textarea): not scanned (scan covers text/email/tel/search/date + select; exclude)',
+      'c_personalInfo (checkbox): out of scope (skip fixed)',
+      'ref/c1/c2 (hidden): empty-submit shim or server state, never a fill target (exclude)',
     ],
   },
   // <corpus-ledger: make addurl appends its template entry above this line>

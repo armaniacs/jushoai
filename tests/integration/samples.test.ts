@@ -513,6 +513,7 @@ describe('sample forms end to end', () => {
     'palacehotel-contact.html',
     'ritz-tokyo-rfp-contact.html',
     'adachi-gakuen-apply.html',
+    'sonylife-lifeplanning.html',
   ];
   it.each(inScopeFixtures)('%s fills the in-scope fields', async (file) => {
     expect(await planFor(file)).toEqual(expectedFor(file));

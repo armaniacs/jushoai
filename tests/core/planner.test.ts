@@ -785,6 +785,12 @@ describe('birth selects', () => {
     expect(plan.map((p) => [p.value, p.display, p.status])).toEqual([[ '05', '5', 'ok' ]]);
   });
 
+  it('resolves a birthYear select by numeric option', () => {
+    const yearOpts = [{ value: '0', text: '選択' }, { value: '1990', text: '1990' }, { value: '1991', text: '1991' }];
+    const plan = buildPlan([item('birthYear', { tag: 'select', options: yearOpts })], { profile: dated, address });
+    expect(plan.map((p) => [p.value, p.display, p.status])).toEqual([['1990', '1990', 'ok']]);
+  });
+
   it('warns when no option matches and keeps filled selects', () => {
     const noMatch = buildPlan(
       [item('birthMonth', { tag: 'select', options: [{ value: '', text: '--' }] })],

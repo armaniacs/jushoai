@@ -311,6 +311,53 @@ describe('scanFields: for-less control-label sibling rows', () => {
   });
 });
 
+describe('scanFields: inputTitle/inputBody group headings', () => {
+  it('reads the for-less group heading of a form-group row as nearby', () => {
+    document.body.innerHTML = `
+      <div class="form-group">
+        <div class="col-sm-3 inputTitle"><label>生年月日<br><span class="badge labelRequired">必須</span></label></div>
+        <div class="col-sm-9 inputBody">
+          <div class="form-group form-inline">
+            <select name="c_year" id="c_year"><option value="0">選択</option></select><label for="c_year">年</label>
+            <select name="c_month" id="c_month"><option value="0">選択</option></select><label for="c_month">月</label>
+            <select name="c_day" id="c_day"><option value="0">選択</option></select><label for="c_day">日</label>
+          </div>
+        </div>
+      </div>`;
+    const metas = scanFields(document.body).map((f) => f.meta);
+    expect(metas.map((m) => m.label)).toEqual(['年', '月', '日']);
+    expect(metas.map((m) => m.nearby)).toEqual(['生年月日必須', '生年月日必須', '生年月日必須']);
+  });
+
+  it('keeps a label whose for matches the field out of nearby and finds the group heading above', () => {
+    document.body.innerHTML = `
+      <div class="form-group">
+        <div class="inputTitle"><label for="c_name1">姓</label></div>
+        <div class="inputBody"><input name="c_name1" id="c_name1"></div>
+      </div>`;
+    const meta = scanFields(document.body)[0]!.meta;
+    expect(meta.label).toBe('姓');
+    expect(meta.nearby).toBe('');
+  });
+
+  it('uses the closer group title for tel parts and does not cross into the previous row', () => {
+    document.body.innerHTML = `
+      <div class="form-group">
+        <div class="inputTitle"><label>お名前</label></div>
+        <div class="inputBody"><input name="n1"></div>
+      </div>
+      <div class="form-group">
+        <div class="inputTitle"><label>電話番号</label></div>
+        <div class="inputBody">
+          <input type="tel" name="t1" aria-label="市外局番">
+          <input type="tel" name="t2" aria-label="市内局番">
+          <input type="tel" name="t3" aria-label="局内番号">
+        </div>
+      </div>`;
+    expect(metas().map((m) => m.nearby)).toEqual(['お名前', '電話番号', '電話番号', '電話番号']);
+  });
+});
+
 describe('scanFields: h3 section headings before a legend-less fieldset', () => {
   it('reads the h3 before a legend-less fieldset as nearby', () => {
     document.body.innerHTML = `

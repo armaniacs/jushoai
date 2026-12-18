@@ -26,6 +26,7 @@ export function matchOption(category: Category, options: SelectOption[], raw: st
     case 'birthEra': return matchEraOption(options, raw);
     case 'gender': return matchGenderOption(options, raw);
     case 'ageDecade': return matchDecadeOption(options, raw);
+    case 'birthYear':
     case 'birthMonth':
     case 'birthDay': return matchNumberOption(options, Number(raw));
     case 'school':
