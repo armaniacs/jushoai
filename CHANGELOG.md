@@ -15,6 +15,7 @@
 ### Added
 
 - 変更ファイル種別から最終検証ゲート（`check` / `site` / `e2e-chrome` / `e2e-firefox`）を選択する `make verify` / `scripts/verify-change.mjs` を追加。`--dry-run` / `--all` / `--base <ref>` に対応し、CI に `make site` を追加
+- テスト・両ブラウザビルドを反復計測して中央値/最小/最大と環境情報を JSON 保存し、`--compare` で前回差分を表示する `make bench` / `scripts/bench.mjs` を追加（デフォルト runs=3 / warmup=1）
 
 ### Fixed
 

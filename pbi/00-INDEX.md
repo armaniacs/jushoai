@@ -1,9 +1,10 @@
 # PBI 台帳インデックス
 
-## 進行中からアーカイブ済み（2026-12-19・自己採点フォローアップ 2 件。Chrome 起動経路の単体テストと最終検証ゲートを追加）
+## 進行中からアーカイブ済み（2026-12-19・自己採点フォローアップ 3 件。Chrome 起動経路の単体テスト・最終検証ゲート・反復ベンチマークを追加）
 
 - `archived/2026-12-19-314-fix-chrome-browser-path-regression-test.md`（RICE 160。`resolveChromeBrowserPath` を切り出し `CHROME_BIN` → 既知パス → Selenium Manager `browserPath` の優先順位を単体テスト5件で固定。PR #102・merge 0d9b1ce。コードレビュー承認はユーザー確認待ち）
 - `archived/2026-12-19-316-feat-final-verification-gate.md`（RICE 60。`scripts/verify-change.mjs` + `make verify` で変更種別から最終ゲートを選択、`--dry-run`/`--all`/`--base` と失敗時停止を単体テスト24件で固定。CI に `make site` 追加。PR #103・merge e3045b5。コードレビュー承認はユーザー確認待ち）
+- `archived/2026-12-19-315-feat-perf-benchmark.md`（RICE 40。`scripts/bench.mjs` + `make bench` で tests/build を warmup 1 + runs 3 で反復計測し、median/min/max・環境情報・`--compare` を JSON で記録。単体テスト22件。初回実測 tests median 4079.9ms / build median 727.5ms。コードレビュー承認はユーザー確認待ち）
 
 ## 進行中からアーカイブ済み（2026-12-19・性能調査ラウンド 2 件。テスト待ち時間とビルド固定費を削減）
 

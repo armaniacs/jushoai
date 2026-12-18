@@ -91,4 +91,4 @@ Every AI call is recorded on this device, with what was sent to the model and it
 
 ## Development
 
-`make help` lists the commands. `make check` runs typecheck, tests, builds for both browsers, manifest checks and web-ext lint. `make build-firefox` writes `dist/firefox-mv3`, and `make e2e-firefox` runs the end-to-end test in a real Firefox (`FIREFOX_BIN` selects the binary, `HEADLESS=1` runs headless). `make site` builds and checks the documentation site into `site-dist/`.
+`make help` lists the commands. `make check` runs typecheck, tests, builds for both browsers, manifest checks and web-ext lint. `make verify` selects the required final gates from changed files (`ARGS="--dry-run"` prints the selection). `make bench` repeats the test and build workloads and saves median/min/max with environment info. `make build-firefox` writes `dist/firefox-mv3`, and `make e2e-firefox` runs the end-to-end test in a real Firefox (`FIREFOX_BIN` selects the binary, `HEADLESS=1` runs headless). `make site` builds and checks the documentation site into `site-dist/`.
