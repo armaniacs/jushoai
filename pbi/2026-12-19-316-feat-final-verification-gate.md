@@ -38,15 +38,15 @@ Scenario: 必要なツールが無い環境では黙って省略しない
 ```
 
 ## 受け入れ基準
-- [ ] `scripts/verify-change.mjs`（仮称）または Makefile の `verify` target が、変更ファイル一覧から実行すべき `make` target を決定する
-- [ ] 判定ルールがテスト可能な純粋関数として切り出されている（変更パス配列 → target 配列 + 理由）
-- [ ] 少なくとも `src/**`・`tests/e2e/**`・`Makefile`・`package*.json` → `check` + `site` + `e2e-chrome` + `e2e-firefox`、`site/**`・`docs/**` → `check` + `site` を含む
-- [ ] `--dry-run` で実行予定コマンドと理由を確認できる
-- [ ] 選択されたゲートは逐次実行し、最初の失敗で非0終了する（失敗を握りつぶさない）
-- [ ] E2E に必要なブラウザが解決できない場合、スキップせず不足を明示して失敗する
-- [ ] `make verify`（または npm script）で実行でき、既存の `make check` / `make check-all` は壊さない
-- [ ] `.github/workflows/check.yml` で `make site` が実行される（または `make verify` と同等の site 検査が CI に入る）
-- [ ] 判定ルールと dry-run の単体テストが追加され、`make check` が緑
+- [x] `scripts/verify-change.mjs`（仮称）または Makefile の `verify` target が、変更ファイル一覧から実行すべき `make` target を決定する
+- [x] 判定ルールがテスト可能な純粋関数として切り出されている（変更パス配列 → target 配列 + 理由）
+- [x] 少なくとも `src/**`・`tests/e2e/**`・`Makefile`・`package*.json` → `check` + `site` + `e2e-chrome` + `e2e-firefox`、`site/**`・`docs/**` → `check` + `site` を含む
+- [x] `--dry-run` で実行予定コマンドと理由を確認できる
+- [x] 選択されたゲートは逐次実行し、最初の失敗で非0終了する（失敗を握りつぶさない）
+- [x] E2E に必要なブラウザが解決できない場合、スキップせず不足を明示して失敗する（実 target の事前検査/起動エラーを非0で透過）
+- [x] `make verify`（または npm script）で実行でき、既存の `make check` / `make check-all` は壊さない
+- [x] `.github/workflows/check.yml` で `make site` が実行される（または `make verify` と同等の site 検査が CI に入る）
+- [x] 判定ルールと dry-run の単体テストが追加され、`make check` が緑
 
 ## テスト戦略（t_wadaスタイル）
 
@@ -105,8 +105,15 @@ ls scripts
 - ブラウザ未導入環境でテストを「スキップ」扱いにするとゲートの意味がなくなるため、必ず失敗側に倒す
 
 ## Definition of Done
-- [ ] 全BDDシナリオが自動テストまたは dry-run 実行で確認できる
-- [ ] テストカバレッジが基準を満たす（パス判定の各分岐・dry-run・失敗時停止）
-- [ ] コードレビュー完了
-- [ ] リファクタリング完了（グリーン後）
-- [ ] ドキュメント更新済み（README 開発者向け / AGENTS の Verify 手順を必要に応じて更新）
+- [x] 全BDDシナリオが自動テストまたは dry-run 実行で確認できる
+- [x] テストカバレッジが基準を満たす（パス判定の各分岐・dry-run・失敗時停止）
+- [ ] コードレビュー完了（GitHub PR のレビュー待ち）
+- [x] リファクタリング完了（グリーン後）
+- [x] ドキュメント更新済み（PBI 実装記録・README/AGENTS はコーディネータのメタ同期で確認）
+
+## 実装記録
+
+- `scripts/verify-change.mjs` 追加: `selectGates(changedPaths)` が full（src / tests/e2e / Makefile / package*.json）→ `check,site,e2e-chrome,e2e-firefox`、site/docs → `check,site`、その他 → `check` を理由付きで選択
+- `collectChangedPaths` は tracked diff + untracked を統合（`--base <ref>` は基準 ref との diff）。`runSelection` は逐次実行し最初の非0で停止・非0返却、`--dry-run` は実行なしで `[dry-run] make <target> — <理由>` を表示
+- `package.json` に `verify`、`Makefile` に `verify` target（`ARGS` 透過）、`.github/workflows/check.yml` に `make site` ステップを追加
+- 単体テスト `tests/scripts/verify-change.test.ts` 24 件、`node scripts/verify-change.mjs --dry-run --base origin/main` の選択結果、`make check`・`make site` を確認
