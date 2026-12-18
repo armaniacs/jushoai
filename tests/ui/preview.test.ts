@@ -3,7 +3,7 @@ import { showPreview } from '../../src/ui/preview';
 import type { PreviewOptions } from '../../src/ui/preview';
 import type { PreviewRow } from '../../src/ui/preview-model';
 import { EMPTY_PROFILE, EMPTY_ADDRESS, type Address, type Profile } from '../../src/core/types';
-import { attachOpenShadow, buttonIn, makeRow } from '../helpers';
+import { attachOpenShadow, buttonIn, fastWaitFor, makeRow } from '../helpers';
 
 function open(opts: Partial<PreviewOptions> = {}) {
   const sh = attachOpenShadow();
@@ -39,12 +39,12 @@ describe('showPreview', () => {
     buttonIn(root, 'AI で分析')!.click();
     // The handler runs on a microtask, so the click itself does not finish the analysis;
     // the test must wait for the restore.
-    await vi.waitFor(() => expect(onReanalyze).toHaveBeenCalledOnce());
+    await fastWaitFor(() => expect(onReanalyze).toHaveBeenCalledOnce());
     expect(buttonIn(root, '分析中…')!.disabled).toBe(true);
     expect(buttonIn(root, '入力する')!.disabled).toBe(true);
     expect(buttonIn(root, 'キャンセル')!.disabled).toBe(true);
     resolve();
-    await vi.waitFor(() => expect(buttonIn(root, 'AI で分析')!.disabled).toBe(false));
+    await fastWaitFor(() => expect(buttonIn(root, 'AI で分析')!.disabled).toBe(false));
     expect(buttonIn(root, '入力する')!.disabled).toBe(false);
     expect(buttonIn(root, 'キャンセル')!.disabled).toBe(false);
   });
@@ -53,7 +53,7 @@ describe('showPreview', () => {
     const onReanalyze = vi.fn(async () => { throw new Error('x'); });
     const { root } = open({ rows: [makeRow('ok')], onReanalyze });
     buttonIn(root, 'AI で分析')!.click();
-    await vi.waitFor(() => expect(buttonIn(root, 'AI で分析')!.disabled).toBe(false));
+    await fastWaitFor(() => expect(buttonIn(root, 'AI で分析')!.disabled).toBe(false));
     expect(buttonIn(root, '入力する')!.disabled).toBe(false);
   });
 
@@ -61,7 +61,7 @@ describe('showPreview', () => {
     const onReanalyze = vi.fn(() => { throw new Error('sync'); });
     const { root } = open({ rows: [makeRow('ok')], onReanalyze });
     buttonIn(root, 'AI で分析')!.click();
-    await vi.waitFor(() => expect(buttonIn(root, 'AI で分析')!.disabled).toBe(false));
+    await fastWaitFor(() => expect(buttonIn(root, 'AI で分析')!.disabled).toBe(false));
     expect(buttonIn(root, '入力する')!.disabled).toBe(false);
     expect(buttonIn(root, 'キャンセル')!.disabled).toBe(false);
   });
@@ -92,13 +92,13 @@ describe('showPreview', () => {
     expect(list.getAttribute('aria-busy')).toBe('false');
     expect(status.textContent).toBe('');
     buttonIn(root, 'AI で分析')!.click();
-    await vi.waitFor(() => expect(onReanalyze).toHaveBeenCalledOnce());
+    await fastWaitFor(() => expect(onReanalyze).toHaveBeenCalledOnce());
     expect(list.getAttribute('aria-busy')).toBe('true');
     expect(status.textContent).toBe('分析中…');
     // Visible copy is unchanged apart from the pre-existing button label swap.
     expect(buttonIn(root, '分析中…')!.textContent).toBe('分析中…');
     resolve();
-    await vi.waitFor(() => expect(buttonIn(root, 'AI で分析')!.disabled).toBe(false));
+    await fastWaitFor(() => expect(buttonIn(root, 'AI で分析')!.disabled).toBe(false));
     expect(list.getAttribute('aria-busy')).toBe('false');
     expect(status.textContent).toBe('');
   });
@@ -114,7 +114,7 @@ describe('showPreview', () => {
     // the public handle). The click locks the panel synchronously; the handler
     // runs on a microtask.
     buttonIn(root, 'AI で分析')!.click();
-    await vi.waitFor(() => expect(onReanalyze).toHaveBeenCalledOnce());
+    await fastWaitFor(() => expect(onReanalyze).toHaveBeenCalledOnce());
     expect(list.getAttribute('aria-busy')).toBe('true');
     expect(status.textContent).toBe('分析中…');
     // Mid-analysis row updates must not touch the live region again.
@@ -122,7 +122,7 @@ describe('showPreview', () => {
     expect(list.getAttribute('aria-busy')).toBe('true');
     expect(status.textContent).toBe('分析中…');
     resolve();
-    await vi.waitFor(() => expect(list.getAttribute('aria-busy')).toBe('false'));
+    await fastWaitFor(() => expect(list.getAttribute('aria-busy')).toBe('false'));
     expect(status.textContent).toBe('');
   });
 });
@@ -200,10 +200,10 @@ describe('showPreview select lock', () => {
     const { root } = open({ rows: [makeRow('ok')], ...twoProfiles, ...twoAddresses, onReanalyze });
     const selects = [...root.querySelectorAll('select')];
     buttonIn(root, 'AI で分析')!.click();
-    await vi.waitFor(() => expect(onReanalyze).toHaveBeenCalledOnce());
+    await fastWaitFor(() => expect(onReanalyze).toHaveBeenCalledOnce());
     expect(selects.map((s) => s.disabled)).toEqual([true, true]);
     resolve();
-    await vi.waitFor(() => expect(buttonIn(root, 'AI で分析')!.disabled).toBe(false));
+    await fastWaitFor(() => expect(buttonIn(root, 'AI で分析')!.disabled).toBe(false));
     expect(selects.map((s) => s.disabled)).toEqual([false, false]);
   });
 
@@ -250,11 +250,11 @@ describe('showPreview row controls lock', () => {
     const onReanalyze = vi.fn(() => new Promise<void>((r) => { resolve = r; }));
     const { root } = open({ rows: [candidateRow()], onFix: () => {}, onReanalyze });
     buttonIn(root, 'AI で分析')!.click();
-    await vi.waitFor(() => expect(onReanalyze).toHaveBeenCalledOnce());
+    await fastWaitFor(() => expect(onReanalyze).toHaveBeenCalledOnce());
     expect(fixIn(root).disabled).toBe(true);
     expect(boxIn(root).disabled).toBe(true);
     resolve();
-    await vi.waitFor(() => expect(buttonIn(root, 'AI で分析')!.disabled).toBe(false));
+    await fastWaitFor(() => expect(buttonIn(root, 'AI で分析')!.disabled).toBe(false));
     expect(fixIn(root).disabled).toBe(false);
     expect(boxIn(root).disabled).toBe(false);
   });
@@ -286,11 +286,11 @@ describe('showPreview row controls lock', () => {
     const onReanalyze = vi.fn(() => new Promise<void>((r) => { resolve = r; }));
     const { root } = open({ rows: [makeRow('ok')], onReanalyze });
     buttonIn(root, 'AI で分析')!.click();
-    await vi.waitFor(() => expect(onReanalyze).toHaveBeenCalledOnce());
+    await fastWaitFor(() => expect(onReanalyze).toHaveBeenCalledOnce());
     buttonIn(root, '分析中…')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     expect(onReanalyze).toHaveBeenCalledOnce();
     resolve();
-    await vi.waitFor(() => expect(buttonIn(root, 'AI で分析')!.disabled).toBe(false));
+    await fastWaitFor(() => expect(buttonIn(root, 'AI で分析')!.disabled).toBe(false));
   });
 
   it('drops a programmatic fix click while applying and runs it after the wait', () => {

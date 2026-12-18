@@ -1,5 +1,10 @@
 # PBI 台帳インデックス
 
+## 進行中からアーカイブ済み（2026-12-19・性能調査ラウンド 2 件。テスト待ち時間とビルド固定費を削減）
+
+- `archived/2026-12-19-312-perf-test-suite-latency.md`（RICE 80。`vi.waitFor` を 1ms 間隔の `fastWaitFor` に統一、site テストの fixture 共有・軽量化、`setTimeout(0)` settle を `setImmediate` に、vocab import guard を並列化。本番コード変更なし。`make check` 緑）
+- `archived/2026-12-19-313-perf-build-check-pipeline.md`（RICE 60。Chrome/Firefox を1プロセスの WXT `build()` で連続ビルドする `scripts/build-both.mjs` と `build-all` を追加、`make typecheck` の不要な `wxt prepare` をスキップ。`make check` 緑）
+
 ## 進行中からアーカイブ済み（2026-12-12・バックログ優先度付けラウンド。順位 1 のリリース 0.3.3 は起票同日に外部セッションで完遂（PR #99・merge 988c07e・タグ v0.3.3）。2026-12-13 に実績確認のうえ PBI-311 を完了アーカイブ）
 
 - `2026-12-12-00-backlog.md`（ラウンド台帳。10 候補を RICE で採点し依存・ゲートを適用した実行順の正本。以降の候補は全て実機（285・291）・発火条件（253＋262）・戦略判断（279）・将来着手条件（287→288・289→290）のゲート待ちで、着手可能なエンジニアリング項目なし）

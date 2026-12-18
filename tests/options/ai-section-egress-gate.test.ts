@@ -36,7 +36,7 @@ vi.stubGlobal('chrome', { runtime: { id: 'test-ext-id', getURL: (p: string) => `
 import { mountAiSection } from '../../src/entrypoints/options/ai-section';
 import type { PublicAiSettings } from '../../src/ai/types';
 
-const flush = () => new Promise((r) => setTimeout(r, 0));
+const flush = () => new Promise<void>((r) => setImmediate(r));
 const settle = async (n = 8) => {
   for (let i = 0; i < n; i++) await flush();
 };

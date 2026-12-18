@@ -35,6 +35,12 @@ export interface DriverVersionCheck {
   driverMajor: string | null;
   // The chromedriver binary the resolution landed on (null when unresolved).
   driverPath: string | null;
+  // The Chrome binary whose --version produced chromeMajor (explicit CHROME_BIN
+  // / known install path, or the browser Selenium Manager resolved into the
+  // cache). The driver launch must target this same binary; leaving it unset
+  // made chromedriver look for a system Chrome and fail with "cannot find
+  // Chrome binary" when only the Selenium Manager cache had Chrome.
+  browserPath?: string | null;
   // The Selenium Manager cache the harness points at (the stale-cache fallback
   // of ~/.cache/selenium is kept out through this default).
   cachePath: string;

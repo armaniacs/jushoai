@@ -34,10 +34,7 @@ jobs:
         run: npm ci --ignore-scripts
 
       - name: Generate WXT types
-        # make check's typecheck runs wxt prepare too; this explicit step is
-        # defensive so the generated types exist before typecheck even if the
-        # Makefile changes. It must stay after the dependency install, or npx
-        # would fetch wxt from the registry.
+        # make check's typecheck runs wxt prepare only when generated files are missing.
         run: npx wxt prepare
 
       - name: Typecheck, lint, test and build

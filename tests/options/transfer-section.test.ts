@@ -41,7 +41,7 @@ const buttonByText = (text: string): HTMLButtonElement => {
   return found as HTMLButtonElement;
 };
 const click = (button: HTMLButtonElement) => button.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-const flush = () => new Promise((r) => setTimeout(r, 0));
+const flush = () => new Promise<void>((r) => setImmediate(r));
 const confirmText = (deps: TransferSectionDeps, call: number): string =>
   String((deps.confirm as ReturnType<typeof vi.fn>).mock.calls[call]?.[0] ?? '');
 

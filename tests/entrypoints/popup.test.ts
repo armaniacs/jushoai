@@ -1,4 +1,5 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
+import { fastWaitFor } from '../helpers';
 import { analyzeNoticeFor, renderPopup } from '../../src/entrypoints/popup/main';
 import { EMPTY_ADDRESS, EMPTY_PROFILE, type StoredData } from '../../src/core/types';
 
@@ -110,7 +111,7 @@ describe('renderPopup', () => {
     const root = document.createElement('div');
     renderPopup(root, data(), {});
     clickAnalyze(root);
-    await vi.waitFor(() => expect(close).toHaveBeenCalledTimes(1));
+    await fastWaitFor(() => expect(close).toHaveBeenCalledTimes(1));
   });
 
   it('shows a reason when the tab has no fillable form', async () => {
@@ -118,7 +119,7 @@ describe('renderPopup', () => {
     const root = document.createElement('div');
     renderPopup(root, data(), {});
     clickAnalyze(root);
-    await vi.waitFor(() => {
+    await fastWaitFor(() => {
       const notice = root.querySelector('.notice') as HTMLElement | null;
       expect(notice?.hidden).toBe(false);
     });
@@ -130,7 +131,7 @@ describe('renderPopup', () => {
     const root = document.createElement('div');
     renderPopup(root, data(), {});
     clickAnalyze(root);
-    await vi.waitFor(() => {
+    await fastWaitFor(() => {
       expect((root.querySelector('.notice') as HTMLElement | null)?.hidden).toBe(false);
     });
   });

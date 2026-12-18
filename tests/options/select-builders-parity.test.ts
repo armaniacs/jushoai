@@ -67,7 +67,7 @@ const { prefectureSelect, genderSelect, ownerSelect } = await import(
 );
 
 // Lets the module-level `void loadData().then(...)` settle so `state` is set.
-await new Promise((r) => setTimeout(r, 0));
+await new Promise<void>((r) => setImmediate(r));
 
 function snapshot(select: HTMLSelectElement) {
   return [...select.options].map((o) => ({

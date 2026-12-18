@@ -9,6 +9,18 @@ import type { FillFlowUndo } from '../src/content/fill-flow';
 // implementation, so the expectation lives on the test side.
 export const WIRE_META_KEYS = ['id', 'type', 'name', 'htmlId', 'label', 'placeholder', 'nearby', 'maxLength'] as const;
 
+// Tests synchronize on DOM/state changes with vi.waitFor, whose default polling
+// interval is 50ms: a first check that misses costs a full 50ms even when the
+// async work settles in microtasks. 1ms keeps the same retry semantics without
+// adding artificial latency to async click/apply flows.
+export function fastWaitFor<T>(
+  callback: () => T | Promise<T>,
+  options?: number | { timeout?: number; interval?: number },
+): Promise<T> {
+  const normalized = typeof options === 'number' ? { timeout: options, interval: 1 } : { interval: 1, ...options };
+  return vi.waitFor(callback, normalized);
+}
+
 // Captured once at import time: vi.spyOn reuses the same spy object, so a
 // re-captured property (a second call reading the spied method) would point at
 // the spy itself and recurse forever.

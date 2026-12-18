@@ -9,7 +9,7 @@
 # *e2e/video drive a real browser against localhost plus dist/*-mv3 (e2e harness on 127.0.0.1; video record*.mjs on :4180, record-drag.mjs self-serves on :4181). e2e is hermetic except 1 github-origin assert (tests/e2e/scenarios.ts:154).
 .DEFAULT_GOAL := help
 
-.PHONY: help install dev build test typecheck lint check check-all zip clean site site-serve eval eval-pin addurl addurl-check build-firefox lint-firefox test-build e2e-firefox e2e-chrome zip-firefox
+.PHONY: help install dev build build-all test typecheck lint check check-all zip clean site site-serve eval eval-pin addurl addurl-check build-firefox lint-firefox test-build e2e-firefox e2e-chrome zip-firefox
 
 help: ## Show available targets
 	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
@@ -23,11 +23,14 @@ dev: ## Start the dev build with hot reload (launches Chrome)
 build: ## Build the extension into dist/chrome-mv3
 	npm run build
 
+build-all: ## Build Chrome and Firefox together in one WXT process
+	npm run build:all
+
 test: ## Run the Vitest suite
 	npm test
 
 typecheck: ## Run tsc --noEmit (extension and site)
-	npx wxt prepare
+	@test -f .wxt/tsconfig.json && test -f .wxt/wxt.d.ts || npx wxt prepare
 	npm run typecheck
 	npx tsc -p site/tsconfig.json
 
@@ -41,7 +44,7 @@ lint-firefox: ## Run web-ext lint on the Firefox build (reuses dist/firefox-mv3 
 	@test -d dist/firefox-mv3 || $(MAKE) build-firefox
 	npm run lint:firefox
 
-test-build: build build-firefox ## Verify the built manifests for Chrome and Firefox
+test-build: build-all ## Verify the built manifests for Chrome and Firefox
 	npm run test:build
 
 e2e-firefox: build-firefox ## Run the E2E suite in a real Firefox (FIREFOX_BIN, HEADLESS=1 optional)

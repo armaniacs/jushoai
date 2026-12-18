@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { fastWaitFor } from '../helpers';
 import { mountExclusionSection } from '../../src/entrypoints/options/exclusion-section';
 import { registerExclusionChoice } from '../../src/content/exclusion-register';
 import { EXCLUDED_URLS_KEY, loadExcludedUrls, saveExcludedUrls } from '../../src/exclusions-store';
@@ -40,7 +41,7 @@ beforeEach(() => {
 
 const mount = async (): Promise<void> => {
   mountExclusionSection(root());
-  await vi.waitFor(() => { if (!document.querySelector('#exclusion-app h2')) throw new Error('not rendered'); });
+  await fastWaitFor(() => { if (!document.querySelector('#exclusion-app h2')) throw new Error('not rendered'); });
 };
 
 const root = (): HTMLElement => document.getElementById('exclusion-app')!;
@@ -77,11 +78,11 @@ const type = (value: string): void => {
 const items = (): string[] => [...root().querySelectorAll('.exclusion-list li')].map((li) => li.textContent ?? '');
 
 const saved = async (): Promise<void> => {
-  await vi.waitFor(() => { if (!root().querySelector('.saved')) throw new Error('not saved'); });
+  await fastWaitFor(() => { if (!root().querySelector('.saved')) throw new Error('not saved'); });
 };
 
 const failed = async (): Promise<void> => {
-  await vi.waitFor(() => { if (!root().querySelector('.errors')) throw new Error('no error'); });
+  await fastWaitFor(() => { if (!root().querySelector('.errors')) throw new Error('no error'); });
 };
 
 describe('exclusion list with two writers', () => {

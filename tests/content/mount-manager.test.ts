@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { fastWaitFor } from '../helpers';
 import { createMountManager, type FormMountCallbacks } from '../../src/content/mount-manager';
 import type { AiStatusInfo } from '../../src/ai/types';
 import type { ButtonHandle } from '../../src/ui/button';
@@ -63,7 +64,7 @@ describe('createMountManager', () => {
     });
     manager.sync();
     expect(handles).toHaveLength(1);
-    await vi.waitFor(() => expect(handles[0]!.setStatus).toHaveBeenCalled());
+    await fastWaitFor(() => expect(handles[0]!.setStatus).toHaveBeenCalled());
     const stored = manager.find(c);
     expect(stored?.anchor).toBeDefined();
     // the press closure runs the flow for the container through the spec.
