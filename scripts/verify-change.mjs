@@ -62,8 +62,9 @@ export function parseArgs(argv) {
   return out;
 }
 
-const gitLines = (runGit, args) =>
-  runGit(args).split('\n').map((line) => line.trim()).filter(Boolean);
+function gitLines(runGit, args) {
+  return runGit(args).split('\n').map((line) => line.trim()).filter(Boolean);
+}
 
 function defaultRunGit(args) {
   const res = spawnSync('git', args, { encoding: 'utf8' });
