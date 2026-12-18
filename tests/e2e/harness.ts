@@ -41,14 +41,6 @@ const CHROME_CANDIDATES = [
   '/opt/google/chrome/chrome',
 ];
 
-function chromeBinary(): string | undefined {
-  return resolveChromeBrowserPath({
-    chromeBin: process.env.CHROME_BIN,
-    candidates: CHROME_CANDIDATES,
-    pathExists: existsSync,
-  }) ?? undefined;
-}
-
 // Repo-local Selenium Manager cache: pointing SE_CACHE_PATH here
 // before any resolution runs keeps the stale ~/.cache/selenium fallback out of
 // the picture — Selenium Manager can no longer silently serve an old cached
@@ -270,9 +262,13 @@ async function downloadMatchingDriver(major: string): Promise<string | null> {
 // JUSHOAI_DRIVER_DOWNLOAD=1).
 async function checkChromeDriver(): Promise<DriverVersionCheck> {
   if (!process.env.SE_CACHE_PATH) process.env.SE_CACHE_PATH = SE_CACHE_DIR;
-  const bin = chromeBinary();
-  const sm = seleniumManagerPaths(bin);
-  const chromeBin = bin ?? (sm?.browserPath || undefined);
+  const installed = resolveChromeBrowserPath({
+    chromeBin: process.env.CHROME_BIN,
+    candidates: CHROME_CANDIDATES,
+    pathExists: existsSync,
+  });
+  const sm = seleniumManagerPaths(installed ?? undefined);
+  const chromeBin = installed ?? (sm?.browserPath || null);
   const chromeVersion = chromeBin ? binaryVersionOutput(chromeBin) : null;
   const smDriverPath = sm?.driverPath ?? null;
   const driverBin = process.env.CHROMEDRIVER_BIN ?? smDriverPath;
@@ -343,16 +339,9 @@ export async function startChromeDriver(scheme: PrefersColorScheme = 'light'): P
   // Flag assembly lives in chrome-flags.ts: --no-sandbox is added only in a
   // container or CI, where the browser sandbox and /dev/shm are unavailable;
   // local runs keep the browser sandbox enabled.
-  // Prefer the explicit/installed Chrome, otherwise use the exact browser
-  // Selenium Manager resolved for the version check (the cache-only Chrome for
-  // Testing installation has no /Applications binary to discover).
-  const bin = resolveChromeBrowserPath({
-    chromeBin: process.env.CHROME_BIN,
-    candidates: CHROME_CANDIDATES,
-    seleniumManagerBrowserPath: check.browserPath,
-    pathExists: existsSync,
-  });
-  if (bin) options.setBinaryPath(bin);
+  // The preflight already resolved the launch binary (explicit/installed Chrome
+  // or Selenium Manager's cached browser); reuse it as the verified binary.
+  if (check.browserPath) options.setBinaryPath(check.browserPath);
   options.addArguments(...chromeLaunchArgs(process.env, { scheme }));
   options.enableBidi();
   const builder = new Builder().forBrowser('chrome').setChromeOptions(options);
