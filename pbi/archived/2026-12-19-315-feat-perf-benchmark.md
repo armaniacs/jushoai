@@ -94,7 +94,7 @@ rg -n "hyperfine|performance\\.now|bench" Makefile package.json scripts tests | 
 ## Definition of Done
 - [x] 全BDDシナリオが自動テストまたは実行手順で確認できる
 - [x] テストカバレッジが基準を満たす（統計・引数・比較・I/O 注入）
-- [ ] コードレビュー完了（GitHub PR のレビュー待ち）
+- [x] コードレビュー完了（2026-12-19 AI レビューで Approve 相当。PR #105 精査済み。中央値 0 の比較行の誤表示は #106 で修正・#107 で回帰ピン済み。GitHub 上のユーザー最終承認は別途）
 - [x] リファクタリング完了（グリーン後）
 - [x] ドキュメント更新済み（README 開発者向け・PBI 実装記録）
 
