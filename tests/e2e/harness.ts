@@ -8,6 +8,7 @@ import { Builder, By, error, until, type WebDriver, type WebElement } from 'sele
 import firefox from 'selenium-webdriver/firefox.js';
 import chrome from 'selenium-webdriver/chrome.js';
 import { chromeLaunchArgs, type PrefersColorScheme } from './chrome-flags';
+import { resolveChromeBrowserPath } from './chrome-path';
 import {
   driverVersionFailureMessage, driverVersionStatus, parseMajorVersion,
   type DriverVersionCheck,
@@ -41,7 +42,11 @@ const CHROME_CANDIDATES = [
 ];
 
 function chromeBinary(): string | undefined {
-  return process.env.CHROME_BIN ?? CHROME_CANDIDATES.find((p) => existsSync(p));
+  return resolveChromeBrowserPath({
+    chromeBin: process.env.CHROME_BIN,
+    candidates: CHROME_CANDIDATES,
+    pathExists: existsSync,
+  }) ?? undefined;
 }
 
 // Repo-local Selenium Manager cache: pointing SE_CACHE_PATH here
@@ -341,7 +346,12 @@ export async function startChromeDriver(scheme: PrefersColorScheme = 'light'): P
   // Prefer the explicit/installed Chrome, otherwise use the exact browser
   // Selenium Manager resolved for the version check (the cache-only Chrome for
   // Testing installation has no /Applications binary to discover).
-  const bin = chromeBinary() ?? check.browserPath ?? undefined;
+  const bin = resolveChromeBrowserPath({
+    chromeBin: process.env.CHROME_BIN,
+    candidates: CHROME_CANDIDATES,
+    seleniumManagerBrowserPath: check.browserPath,
+    pathExists: existsSync,
+  });
   if (bin) options.setBinaryPath(bin);
   options.addArguments(...chromeLaunchArgs(process.env, { scheme }));
   options.enableBidi();
