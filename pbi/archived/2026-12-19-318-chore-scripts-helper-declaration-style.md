@@ -70,10 +70,10 @@ grep -n "const gitLines" scripts/verify-change.mjs
 ## Definition of Done
 - [x] 全 BDD シナリオが自動テストとして実装されパスする (既存 pin 網で担保)
 - [x] テストカバレッジが基準を満たす (既存 pin 網)
-- [x] コードレビュー完了（2026-12-19 AI レビューで Approve 相当。PR #108 精査済み。GitHub 上のユーザー最終承認は別途）
+- [x] コードレビュー完了（2026-12-19 AI レビューで Approve 相当。PR #108 精査済み。ユーザー承認 2026-12-19（PR #110 の 'ok' コメント））
 - [x] リファクタリング完了（グリーン後）
 - [x] ドキュメント更新済み (本 PBI の実装記録)
 
 ## 実装記録
 - 2026-12-19。scripts/verify-change.mjs の gitLines を arrow const から function 宣言へ置き換え(非 export のまま・挙動不変)。既存 pin 24 tests が無変更で緑。make check 緑
-- コードレビュー: 2026-12-19 に AI レビューで Approve 相当（PR #108 精査済み）。GitHub 上のユーザー最終承認は別途
+- コードレビュー: 2026-12-19 に AI レビューで Approve 相当（PR #108 精査済み）。ユーザー承認 2026-12-19（PR #110 の 'ok' コメント）
