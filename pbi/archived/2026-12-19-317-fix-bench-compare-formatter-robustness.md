@@ -86,7 +86,7 @@ grep -n "n/a" tests/scripts/bench.test.ts || echo "no pin yet"
 ## Definition of Done
 - [x] 全 BDD シナリオが自動テストとして実装されパスする
 - [x] テストカバレッジが基準を満たす (単体 pin 追加)
-- [x] コードレビュー完了（2026-12-19 AI レビューで Approve 相当。PR #107 精査済み。GitHub 上のユーザー最終承認は別途）
+- [x] コードレビュー完了（2026-12-19 AI レビューで Approve 相当。PR #107 精査済み。ユーザー承認 2026-12-19（PR #110 の 'ok' コメント））
 - [x] リファクタリング完了（グリーン後）
 - [x] ドキュメント更新済み (本 PBI の実装記録)
 
@@ -94,4 +94,4 @@ grep -n "n/a" tests/scripts/bench.test.ts || echo "no pin yet"
 - 2026-12-19。RED: formatSummary に台帳外行(両中央値あり + deltaMs null)の pin を追加し TypeError(bench.mjs の formatComparisonRow)を確認。diffBenchmarks に前回中央値 0 で deltaPct null を返す pin、formatSummary に removed 誤表示がないことの回帰 pin を追加(いずれも旧実装だと落ちる)
 - GREEN: formatComparisonRow に deltaMs null ガードを追加(差分を n/a 表示)。added/removed 判定の順序は不変
 - tests/scripts/bench.test.ts 25 tests(追加 3 件)。make check 緑
-- コードレビュー: 2026-12-19 に AI レビューで Approve 相当（PR #107 精査済み）。GitHub 上のユーザー最終承認は別途
+- コードレビュー: 2026-12-19 に AI レビューで Approve 相当（PR #107 精査済み）。ユーザー承認 2026-12-19（PR #110 の 'ok' コメント）
