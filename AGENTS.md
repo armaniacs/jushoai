@@ -10,3 +10,7 @@ Invariants live in `tests/build/agent-context-guard.build.ts` + `.oxlintrc.json`
 - Privacy: LLM classifies only; profile values never leave the machine except field metadata to the user-selected provider.
 - Safety: fill only via approved preview; never overwrite typed input.
 - Dependencies: mirror stays (`npm.flatt.tech`); do not re-resolve the lockfile upstream except as a temporary outage fallback.
+
+## Development Process
+
+- **Long-running job progress reports**: Report progress every 10 minutes for background or long-running jobs (training, evaluation, builds, large test suites, data generation, etc.). Every report must include the job start time, report time, and estimated completion time.
