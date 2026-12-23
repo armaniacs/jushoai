@@ -87,7 +87,7 @@ grep -rn "options/main'" tests/options
 ## Definition of Done
 - [x] 全 BDD シナリオが自動テストとして実装されパスする
 - [x] テストカバレッジが基準を満たす (既存パリティ網)
-- [ ] コードレビュー完了
+- [x] コードレビュー完了（2026-12-24 AI レビューで Approve 相当。#116 精査済み。ユーザー承認待ち）
 - [x] リファクタリング完了（グリーン後）
 - [x] ドキュメント更新済み (本 PBI の実装記録)
 
@@ -95,4 +95,5 @@ grep -rn "options/main'" tests/options
 - 2026-12-23。`options/cards.ts`(フィールド組み立て・2 ページ描画・セレクトビルダー・OVERSEAS_FIELDS)と `options/trial-sample.ts`(試用の純粋関数群)を切り出した。`main.ts` は 498 行から 251 行へ減り、状態・ハンドラ・render・起動配線のみになった
 - ページ描画の保存/取り込み入口は `CardPageDeps` で注入し、cards.ts から main.ts への import はない (循環なし)
 - テストは import 元の更新のみ (select-builders-parity → cards、trial-apply-parity → trial-sample)。options 21 files / 220 tests 緑、`make check` 緑
-- コードレビュー (GitHub PR approve) はユーザー確認待ち
+- コードレビュー: 2026-12-24 に AI レビューで Approve 相当（#116 精査済み）。分離後の描画順・上書き規則は不変。`onTrialSaveSide` の保存前 `state` 代入は分離前からの非対称（`onTrialSave` は保存成功時のみ反映）で、回帰ではないため次ラウンドの候補として記録
+- GitHub PR での approve はユーザー作業

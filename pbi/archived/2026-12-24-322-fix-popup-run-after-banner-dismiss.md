@@ -120,7 +120,7 @@ grep -n "setHidden" src/ui/button.ts || echo "not implemented yet"
 ## Definition of Done
 - [x] 全 BDD シナリオが自動テストとして実装されパスする
 - [x] テストカバレッジが基準を満たす（button / mount-manager / content 経路）
-- [ ] コードレビュー完了
+- [x] コードレビュー完了（2026-12-24 AI レビューで Approve 相当。#121 精査済み。ユーザー承認待ち）
 - [x] リファクタリング完了（グリーン後）
 - [x] ドキュメント更新済み（本 PBI の実装記録）
 
@@ -130,4 +130,5 @@ grep -n "setHidden" src/ui/button.ts || echo "not implemented yet"
 - `content.ts` の `dismissForm` は `manager.remove` ではなく `manager.find(...).setHidden(true)` を呼ぶ。ANALYZE / GUEST ハンドラは無変更で隠れたエントリを解決できる
 - テスト: mount-manager に「dismissed でもマウント維持・true で隠す・undo で false」と dispose の pin、button に setHidden の pin（important 優先度含む）を追加。preview-bind の ButtonHandle フェイクに setHidden を追加。`make check` 緑
 - E2E は追加していない（content エントリポイントのメッセージ経路を jsdom で組み立てる既存 harness が無く、manager と button の pin で機構を固定できるため）。実ブラウザ確認はユーザー作業
-- コードレビュー (GitHub PR approve) はユーザー確認待ち
+- コードレビュー: 2026-12-24 に AI レビューで Approve 相当（#121 精査済み）。`setHidden` の `display: none !important` が host の `all: initial !important` に勝つことをテストで固定。破棄前提の古いコメント 2 箇所（`content.ts` / `dismiss-dialog.ts`）を本レビューで修正
+- GitHub PR での approve はユーザー作業

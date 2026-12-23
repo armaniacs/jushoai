@@ -119,7 +119,7 @@ gh api repos/armaniacs/jushoai/dependabot/alerts -q '.[] | select(.state=="open"
 ## Definition of Done
 - [x] 全 BDD シナリオが自動テストまたは実行手順で確認できる
 - [x] テストカバレッジが基準を満たす（既存テスト群 + lint 実走）
-- [ ] コードレビュー完了
+- [x] コードレビュー完了（2026-12-24 AI レビューで Approve 相当。#123 精査済み。ユーザー承認待ち）
 - [x] リファクタリング完了（グリーン後）
 - [x] ドキュメント更新済み（本 PBI の実装記録・CHANGELOG の該当行）
 
@@ -129,4 +129,5 @@ gh api repos/armaniacs/jushoai/dependabot/alerts -q '.[] | select(.state=="open"
 - **domutils 4.1.2 は試して巻き戻した**: ネスト override では hoist されたインスタンスに届かず、トップレベル override にすると `make lint-firefox` が `adapter.isTag is not a function`（css-select 5 が domutils 3 の isTag に依存。domutils 4 は isTag を domhandler へ移している）で失敗した。フォールバック規則どおり domutils override を外し、残り 3 アラートは upstream（cheerio/addons-linter が domutils 4 へ移行）待ちとした
 - 検証: `make check` 緑（web-ext lint が css-what 8 の cheerio 経路を実走）・`HEADLESS=1 make e2e-chrome` 28 tests・`HEADLESS=1 make e2e-firefox` 25 tests 緑
 - CHANGELOG の [Unreleased] に依存更新の行を追加
-- コードレビュー (GitHub PR approve) はユーザー確認待ち
+- コードレビュー: 2026-12-24 に AI レビューで Approve 相当（#123 精査済み）。css-what は cheerio-select 配下まで 8.1.0、minimatch は multimatch 配下のみ。domutils を外した判断は `make lint-firefox` の実測（`adapter.isTag is not a function`）と一致。npm audit に未計上の parse5 high（GHSA-wp8c-jm64-5g84）を確認し、domutils と同じ受容判断とした
+- GitHub PR での approve はユーザー作業

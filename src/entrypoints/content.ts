@@ -308,9 +308,9 @@ export default defineContentScript({
               dismissed.remove(container);
               scheduler.schedule();
             },
-            // The banner was destroyed before this dialog opened, so the
-            // opener position is already body; agree on the form's first
-            // field as the close-time restore target.
+            // The banner is hidden (display: none) before this dialog opens,
+            // so its button is not a focus target any more; agree on the
+            // form's first field as the close-time restore target.
             restoreFocus: () => anchor,
             register: candidates.ok
               ? {
