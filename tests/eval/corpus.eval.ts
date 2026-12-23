@@ -116,6 +116,7 @@ const PIN_TABLE: Record<string, PinRow> = {
   'single-field-form.html': p(4, 2, 3, 0, 0),
   'smp-openhouse-inquiry.html': p(12, 2, 7, 5, 0),
   'smp-regist-inquiry-form.html': p(11, 2, 6, 4, 0),
+  'sonylife-lifeplanning.html': p(16, 0, 12, 3, 0),
   'split-form.html': p(10, 0, 7, 1, 0),
   'sumifu-step-otoiawase.html': p(10, 2, 6, 3, 0),
   'sumitomo-latour-inquiry.html': p(14, 8, 6, 0, 0),
