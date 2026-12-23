@@ -199,3 +199,13 @@ CHANGELOG と版番号:
 - 3 ストアへの審査提出を完了（2026-12-01T20:38Z に Chrome・Firefox・Edge が受理）。審査結果の追跡対象に 0.2.2 が加わった。
 - 初回の submit job は Edge 成功、Firefox 403（AMO の Distribution Agreement の再同意が必要）、Chrome 502（Google 側の一時エラー）で失敗した。AMO で再同意して API キーを再発行し（environment `release` の `FIREFOX_JWT_ISSUER` と `FIREFOX_JWT_SECRET` を差し替え）、`gh run rerun --failed` で submit job のみ再実行して 3 ストアとも受理された。Edge は同一版 0.2.2 の再提出でも受理された。失敗パターン 2 件は `docs/store-submit.md` の表に追加済み（3228cbb）。
 - DoD の未達は変わらずストア 3 社の審査結果の追跡（外部）のみ。揃い次第、`docs/release.md` のゲート一覧を確認して版付け（1.0.0）に進む。
+
+### 完了確認（2026-12-24）
+
+- ゲート一覧を現在の main（0.3.5）で再点検した。機械検査はすべて緑:
+  - `HEADLESS=1 make check-all`: check は 3741 passed + 期待失敗 1、site は 32 ページ、e2e-firefox 25/25、e2e-chrome 28/28（2026-12-24 実行）
+  - `make eval` / `make eval-pin`: 緑。ただし再点検で `samples/sonylife-lifeplanning.html` が corpus にあるのに pin 表に行が無いことを発見し、`make eval-pin` の生成行（`p(16, 0, 12, 3, 0)`）を同じコミットで追記した（ソニー生命対応ラウンドの積み残しで、分類の変化ではない）
+- ストア掲載文とプライバシー文書の整合: `docs/store-listing.md` の権限利用理由が manifest の `storage` / `contextMenus` / Content Script のホスト権限 / `optional_host_permissions` の 4 区分すべてを説明し、サイトの privacy 日英が保存先と保持期間を記載していることを確認した（内容の全文突合は人間の最終確認として残る）
+- CHANGELOG の `1.0.0` 節は版付け時に作る（現在は 0.3.5 節まで）
+- 未マージの作業ブランチは 0 本（ローカルは main のみ。外部ツール管理の detached worktree は対象外）
+- 残る未達はストア 3 社の審査結果の追跡（外部・ユーザー作業）のみ。0.3.5 は 3 ストアへ提出済みで審査中
