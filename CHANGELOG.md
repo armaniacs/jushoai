@@ -6,11 +6,14 @@
 
 ## [Unreleased]
 
+## [0.3.5] - 2026-12-23
+
 ### Changed
 
-- 開発依存ライブラリを最新版に更新（@types/chrome 0.3.10・@types/node 26.6.12・fake-indexeddb 6.2.9・jsdom 31.3.0・markdown-it 15.1.0・oxlint 1.98.0・selenium-webdriver 4.55.0・typescript 7.1.2・web-ext 10.10.0）。`video/remotion` の依存も更新（Remotion 4.0.550・Playwright 1.66.1・@types/react 18.3.33・TypeScript 7.1.2。React は 18 系の最新 18.3.1 を維持）。ロックファイルの resolved URL は `npm.flatt.tech` ミラーを維持
+- 開発依存ライブラリを最新版に更新（@types/chrome 0.3.10・@types/node 26.6.12・fake-indexeddb 6.2.9・jsdom 31.3.0・markdown-it 15.1.0・oxlint 1.98.0・selenium-webdriver 4.55.0・typescript 7.1.2・vite 8.4.4・web-ext 10.10.0）。`video/remotion` の依存も更新（Remotion 4.0.551・Playwright 1.66.8・@types/react 18.3.33・TypeScript 7.1.2。React は 18 系の最新 18.3.1 を維持）。ロックファイルの resolved URL は `npm.flatt.tech` ミラーを維持
 - テストの待ち時間を短縮。`vi.waitFor` の 50ms ポーリングを 1ms 間隔の共有ヘルパーに置き換え、site テストの fixture 再利用・`setImmediate` ベースの settle・vocab import guard の並列実行を導入（本番コードの挙動は不変）
 - Chrome と Firefox のビルドを WXT 1 プロセスで連続実行する `build-all` を追加し、`make typecheck` の不要な `wxt prepare` をスキップ
+- 内部構造の整理（外部挙動は不変）。options 設定ページのエントリーポイント、プレビューパネル、AI プロバイダ登録をモジュール分割し、パネルのロック対象とプロバイダ差分を単一の表に集約
 
 ### Added
 
