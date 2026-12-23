@@ -6,6 +6,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- 開発依存ライブラリを更新（markdown-it 15.2.1・oxlint 1.99.0）。推移依存のセキュリティ指摘の解消のため `css-what` 8.1.0 と `multimatch` 配下の `minimatch` 11 を overrides で固定（domutils は cheerio が要求する 3 系のままで、4 系への強制は web-ext lint を壊すため見送り）
+
 ## [0.3.5] - 2026-12-23
 
 ### Changed
