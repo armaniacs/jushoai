@@ -11,7 +11,7 @@ import type { FormCandidate } from '../../src/dom/detect-forms';
 function fakeHandle(): ButtonHandle {
   return {
     setStatus: vi.fn(), showError: vi.fn(), setBusy: vi.fn(), clearBusy: vi.fn(),
-    pulseBusy: vi.fn(), reposition: vi.fn(), destroy: vi.fn(),
+    pulseBusy: vi.fn(), reposition: vi.fn(), setHidden: vi.fn(), destroy: vi.fn(),
   };
 }
 
@@ -53,7 +53,7 @@ function setup(opts: {
   return { manager, handles, calls };
 }
 
-const container = (id: string): Element => ({ id }) as unknown as Element;
+const container = (id: string): Element => ({ id, isConnected: true }) as unknown as Element;
 const anchorOf = (id: string): { el: Element } => ({ el: container(id) });
 
 describe('createMountManager', () => {
@@ -75,14 +75,22 @@ describe('createMountManager', () => {
     expect(calls[0]![1]).toBe(c);
   });
 
-  it('skips dismissed containers', () => {
+  it('keeps a dismissed container mounted but hidden, and re-shows on undo', () => {
     const c = container('c1');
+    const dismissed = new Set<Element>([c]);
     const { manager, handles } = setup({
       forms: [{ container: c, fields: [], anchor: anchorOf('a1') } as unknown as FormCandidate],
-      dismissed: (el) => el === c,
+      dismissed: (el) => dismissed.has(el),
     });
     manager.sync();
-    expect(handles).toHaveLength(0);
+    expect(handles).toHaveLength(1);
+    expect(handles[0]!.setHidden).toHaveBeenCalledWith(true);
+    // The popup entries (analyze/guest) resolve the hidden entry until reload.
+    expect(manager.find(c)).toBeDefined();
+    // Undo clears the memory; the next sync re-shows through the dedupe path.
+    dismissed.delete(c);
+    manager.sync();
+    expect(handles[0]!.setHidden).toHaveBeenLastCalledWith(false);
   });
 
   it('short-circuits the scan on excluded pages', () => {
@@ -121,22 +129,25 @@ describe('createMountManager', () => {
     expect(detectForms).toHaveBeenCalledOnce();
   });
 
-  it('removes one mount and tears everything down on dispose', () => {
+  it('tears everything down on dispose, hidden entries included', () => {
     const c1 = container('c1');
     const c2 = container('c2');
+    const dismissed = new Set<Element>([c1]);
     const { manager, handles } = setup({
       forms: [
         { container: c1, fields: [], anchor: anchorOf('a1') } as unknown as FormCandidate,
         { container: c2, fields: [], anchor: anchorOf('a2') } as unknown as FormCandidate,
       ],
+      dismissed: (el) => dismissed.has(el),
     });
     manager.sync();
     expect(handles).toHaveLength(2);
-    manager.remove(c1);
-    expect(manager.find(c1)).toBeUndefined();
-    expect(handles[0]!.destroy).toHaveBeenCalledOnce();
+    expect(handles[0]!.setHidden).toHaveBeenCalledWith(true);
+    expect(handles[1]!.setHidden).toHaveBeenCalledWith(false);
     manager.dispose();
+    expect(manager.find(c1)).toBeUndefined();
     expect(manager.find(c2)).toBeUndefined();
+    expect(handles[0]!.destroy).toHaveBeenCalledOnce();
     expect(handles[1]!.destroy).toHaveBeenCalledOnce();
   });
 });

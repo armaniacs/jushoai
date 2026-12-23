@@ -293,7 +293,9 @@ export default defineContentScript({
         },
         dismissForm: (container, anchor) => {
           dismissed.add(container);
-          manager.remove(container);
+          // Hide, do not unmount: the popup entries (analyze/guest) still
+          // resolve this entry through the manager until reload.
+          manager.find(container)?.handle.setHidden(true);
           // 直前のダイアログが残っていれば先に閉じる(単一ハンドル)。
           openDismissDialog?.close();
           openDismissDialog = null;

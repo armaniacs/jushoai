@@ -51,10 +51,6 @@ export interface MountManager {
   // Re-resolves the cached anchors after viewport moves (never collects).
   repositionAll(): void;
   find(container: Element): MountedEntry | undefined;
-  // Removes one mount (the dismiss path): destroys the button and drops it
-  // so the next sync does not resurrect it. The dismissed filter keeps it
-  // from mounting again; the undo path re-syncs explicitly.
-  remove(container: Element): void;
   // Tears down every mounted button (exclusion stop path). The running guard
   // (guarded-run) is not touched: an in-flight run finishes on its old handle.
   dispose(): void;
@@ -78,6 +74,15 @@ export function createMountManager(deps: MountManagerDeps): MountManager {
   return {
     sync: (): void => {
       if (deps.checkExclusion()) return;
+      // Dismissal is visibility, not unmounting: the dismissed form stays in
+      // the plan so popup-triggered runs (analyze/guest) can still resolve it
+      // through find(). Applied on every pass, the dedupe return included, so
+      // an undo re-shows without a full rescan.
+      const applyDismissed = (): void => {
+        mounted.forEach((m) => {
+          m.handle.setHidden(deps.isDismissed(m.container));
+        });
+      };
       // childList changes on heavy pages fire at ~2Hz; skip the full rescan
       // when the control set and mounted anchors are unchanged.
       const sig = Array.from(deps.doc.querySelectorAll('input, select'), (el) => {
@@ -85,11 +90,12 @@ export function createMountManager(deps: MountManagerDeps): MountManager {
         return `${el.tagName}:${input.type}:${input.name}:${el.id}`;
       }).join('|');
       if (sig === lastScan && [...mounted.values()].every((m) => m.anchor.isConnected)) {
+        applyDismissed();
         refreshAvoids();
         return;
       }
       lastScan = sig;
-      const forms = deps.detectForms(deps.doc).filter((f) => !deps.isDismissed(f.container));
+      const forms = deps.detectForms(deps.doc);
       const plan = planMounts(new Map([...mounted].map(([c, m]) => [c, m.anchor])), forms);
       for (const container of plan.destroy) {
         mounted.get(container)?.handle.destroy();
@@ -108,6 +114,7 @@ export function createMountManager(deps: MountManagerDeps): MountManager {
         mounted.set(form.container, { handle, anchor: form.anchor.el, container: form.container });
         void deps.readStatus().then((s) => handle.setStatus(s));
       }
+      applyDismissed();
       refreshAvoids();
     },
 
@@ -118,11 +125,6 @@ export function createMountManager(deps: MountManagerDeps): MountManager {
     },
 
     find: (container: Element): MountedEntry | undefined => mounted.get(container),
-
-    remove: (container: Element): void => {
-      mounted.get(container)?.handle.destroy();
-      mounted.delete(container);
-    },
 
     dispose: (): void => {
       for (const m of mounted.values()) m.handle.destroy();
