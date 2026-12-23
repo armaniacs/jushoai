@@ -1,5 +1,9 @@
 # PBI 台帳インデックス
 
+## 進行中からアーカイブ済み（2026-12-24・バナーを隠した後のポップアップ起点入力の修正 1 件）
+
+- `archived/2026-12-24-322-fix-popup-run-after-banner-dismiss.md`（RICE 12。✗ を「破棄」から「非表示」に変え、`ButtonHandle.setHidden` と manager の可視性適用で「AI で分析」「ゲストで入力」がリロード無しで動くようにした。dedupe 経路でも適用するため undo は再スキャン無しで再表示。未使用の `remove()` は削除。PR #121・merge 8e91765。コードレビュー承認はユーザー確認待ち）
+
 ## 進行中からアーカイブ済み（2026-12-23・大局的コードレビュー改善ラウンド 3 件。options エントリポイント分割・preview ビュー分離・provider 記述子表）
 
 - `2026-12-23-00-backlog-improvement-round.md`（ラウンド台帳。holistic-code-review の結果、RICE 順の 3 テーマ、やらないこと宣言、PR 実績）
