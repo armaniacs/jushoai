@@ -6,7 +6,7 @@ import type { FirstDialVerdict } from '../ai/first-dial';
 import { requiredHostOrigins } from '../ai/permissions';
 import { validateAiSettings, type EgressCheck } from '../ai/settings';
 import { computeCloudStatus } from '../ai/status';
-import { GEMINI_BASE_URL, type AiStatusInfo, type ProviderKind, type PublicAiSettings } from '../ai/types';
+import { GEMINI_BASE_URL, type AiState, type AiStatusInfo, type ProviderKind, type PublicAiSettings } from '../ai/types';
 import type { ClassifySchedule } from '../core/classifier';
 import type { FieldMeta } from '../core/types';
 import { asClassifyFailure, FALLBACK_CLASSIFY_FAILURE, type TestFailure } from '../core/classifier-failures';
@@ -52,6 +52,23 @@ type Selection =
   | { ok: true; classifier: TracedClassifier }
   | { ok: false; reason: 'not-configured' | 'permission' | 'auth' | 'unavailable' | 'first-dial' };
 
+// What a provider entry receives from the shared guards in selectRaw: the
+// status it already computed (the built-in adapter decides availability from
+// it) and nothing provider-specific.
+interface SelectContext {
+  status: AiState;
+}
+
+// One row per provider: the only place provider-specific behavior lives. The
+// shared guards (status rejection, permission, auth, settings validity) stay
+// in selectRaw or the cloud helpers, so adding a provider is one entry here
+// plus its factory.
+interface ProviderDescriptor {
+  status(s: PublicAiSettings, secrets?: RegistrySecrets): Promise<AiState>;
+  auditTarget(s: PublicAiSettings): { host: string; model: string };
+  select(s: PublicAiSettings, secrets: RegistrySecrets | undefined, ctx: SelectContext): Promise<Selection> | Selection;
+}
+
 const TEST_FIELD: FieldMeta = {
   id: 't', tag: 'input', type: 'text', name: 'name', htmlId: '', autocomplete: '', label: 'お名前',
   placeholder: '山田 太郎', nearby: '', maxLength: null, pattern: '', options: [], readOnly: false,
@@ -87,6 +104,32 @@ export class ProviderRegistry {
 
   private readonly authBlock: AuthBlock;
 
+  // The provider-specific surface in one table. `none` mirrors the old
+  // fall-through (cloud status, empty audit target, not-configured selection)
+  // so indexing by any ProviderKind stays total and behavior is unchanged.
+  private readonly providers: Record<ProviderKind, ProviderDescriptor> = {
+    none: {
+      status: (s, secrets) => this.cloudStatus(s, secrets),
+      auditTarget: () => ({ host: '', model: '' }),
+      select: () => ({ ok: false, reason: 'not-configured' }),
+    },
+    'built-in': {
+      status: () => checkAiStatus(this.env.getLanguageModel()),
+      auditTarget: () => ({ host: '', model: '' }),
+      select: (_s, _secrets, ctx) => this.selectBuiltIn(ctx.status),
+    },
+    openai: {
+      status: (s, secrets) => this.cloudStatus(s, secrets),
+      auditTarget: (s) => ({ host: this.hostOf(s.openai.baseUrl), model: s.openai.model }),
+      select: (s, secrets) => this.selectOpenAi(s, secrets),
+    },
+    gemini: {
+      status: (s, secrets) => this.cloudStatus(s, secrets),
+      auditTarget: (s) => ({ host: this.hostOf(GEMINI_BASE_URL), model: s.gemini.model }),
+      select: (s, secrets) => this.selectGemini(s, secrets),
+    },
+  };
+
   // Changing the settings (a new key, another provider) gives a failed or
   // compat-mode provider a fresh start. The background calls this on the same
   // storage trigger that used to clear the bare sets.
@@ -97,23 +140,22 @@ export class ProviderRegistry {
   }
 
   private async statusOf(s: PublicAiSettings, secrets?: RegistrySecrets): Promise<AiStatusInfo> {
-    if (s.provider === 'built-in') {
-      return { status: await checkAiStatus(this.env.getLanguageModel()), provider: 'built-in' };
-    }
+    return { status: await this.providers[s.provider].status(s, secrets), provider: s.provider };
+  }
+
+  // The cloud status row shared by openai/gemini (and the legacy `none`):
+  // an envelope that no longer decrypts is the same as no key.
+  private async cloudStatus(s: PublicAiSettings, secrets?: RegistrySecrets): Promise<AiState> {
     let hasKey = s.hasKey;
-    // An envelope that no longer decrypts is the same as no key.
     if ((s.provider === 'openai' || s.provider === 'gemini') && hasKey[s.provider]) {
       if (secrets?.[s.provider] === undefined) hasKey = { ...hasKey, [s.provider]: false };
     }
-    return {
-      status: computeCloudStatus({
-        settings: s,
-        hasKey,
-        permitted: await this.env.hasPermission(requiredHostOrigins(s)),
-        authFailed: this.authBlock.isBlocked(s.provider),
-      }),
-      provider: s.provider,
-    };
+    return computeCloudStatus({
+      settings: s,
+      hasKey,
+      permitted: await this.env.hasPermission(requiredHostOrigins(s)),
+      authFailed: this.authBlock.isBlocked(s.provider),
+    });
   }
 
   async status(s: PublicAiSettings, secrets?: RegistrySecrets): Promise<AiStatusInfo> {
@@ -134,9 +176,7 @@ export class ProviderRegistry {
   }
 
   private auditTarget(s: PublicAiSettings): { host: string; model: string } {
-    if (s.provider === 'openai') return { host: this.hostOf(s.openai.baseUrl), model: s.openai.model };
-    if (s.provider === 'gemini') return { host: this.hostOf(GEMINI_BASE_URL), model: s.gemini.model };
-    return { host: '', model: '' };
+    return this.providers[s.provider].auditTarget(s);
   }
 
   private async select(
@@ -159,39 +199,48 @@ export class ProviderRegistry {
     if (status === 'disabled' || status === 'not-configured') return { ok: false, reason: 'not-configured' };
     if (status === 'permission-missing') return { ok: false, reason: 'permission' };
     if (status === 'auth-error' && !opts.ignoreAuthFailure) return { ok: false, reason: 'auth' };
+    return this.providers[s.provider].select(s, secrets, { status });
+  }
 
-    if (s.provider === 'built-in') {
-      const lm = this.env.getLanguageModel();
-      if (!lm || status !== 'available') return { ok: false, reason: 'unavailable' };
-      return { ok: true, classifier: new PromptApiClassifier(lm) };
-    }
+  private selectBuiltIn(status: AiState): Selection {
+    const lm = this.env.getLanguageModel();
+    if (!lm || status !== 'available') return { ok: false, reason: 'unavailable' };
+    return { ok: true, classifier: new PromptApiClassifier(lm) };
+  }
 
+  // The stored key can be unreadable even though an envelope exists; treat that as not configured.
+  private settingsValid(s: PublicAiSettings, secrets: RegistrySecrets | undefined): boolean {
     const present = { openai: secrets?.openai !== undefined, gemini: secrets?.gemini !== undefined };
-    // The stored key can be unreadable even though an envelope exists; treat that as not configured.
-    if (validateAiSettings(s, present).length > 0) return { ok: false, reason: 'not-configured' };
-    if (s.provider === 'openai') {
-      // First-dial confirmation: nothing dials an origin the user has not confirmed.
-      // The gate runs before the classifier is created, so the dial
-      // path is never entered for an unconfirmed origin.
-      if (this.env.firstDial) {
-        const origin = originOf(s.openai.baseUrl);
-        if (origin !== null && !(await this.env.firstDial(origin)).ok) {
-          return { ok: false, reason: 'first-dial' };
-        }
+    return validateAiSettings(s, present).length === 0;
+  }
+
+  private async selectOpenAi(s: PublicAiSettings, secrets: RegistrySecrets | undefined): Promise<Selection> {
+    if (!this.settingsValid(s, secrets)) return { ok: false, reason: 'not-configured' };
+    // First-dial confirmation: nothing dials an origin the user has not confirmed.
+    // The gate runs before the classifier is created, so the dial
+    // path is never entered for an unconfirmed origin.
+    if (this.env.firstDial) {
+      const origin = originOf(s.openai.baseUrl);
+      if (origin !== null && !(await this.env.firstDial(origin)).ok) {
+        return { ok: false, reason: 'first-dial' };
       }
-      return { ok: true, classifier: createOpenAiClassifier(s.openai, secrets?.openai, {
-          fetch: this.env.fetch,
-          egress: this.env.egress,
-        }, {
-          compat: this.memory.compat.has('openai'),
-          onCompat: () => this.memory.compat.add('openai'),
-        }) };
     }
-    if (s.provider === 'gemini' && secrets?.gemini) {
-      // No egress gate: the reason is recorded at createGeminiClassifier, not here.
-      return { ok: true, classifier: createGeminiClassifier(s.gemini, secrets.gemini, { fetch: this.env.fetch }) };
-    }
-    return { ok: false, reason: 'not-configured' };
+    return {
+      ok: true,
+      classifier: createOpenAiClassifier(s.openai, secrets?.openai, {
+        fetch: this.env.fetch,
+        egress: this.env.egress,
+      }, {
+        compat: this.memory.compat.has('openai'),
+        onCompat: () => this.memory.compat.add('openai'),
+      }),
+    };
+  }
+
+  private selectGemini(s: PublicAiSettings, secrets: RegistrySecrets | undefined): Selection {
+    if (!this.settingsValid(s, secrets) || !secrets?.gemini) return { ok: false, reason: 'not-configured' };
+    // No egress gate: the reason is recorded at createGeminiClassifier, not here.
+    return { ok: true, classifier: createGeminiClassifier(s.gemini, secrets.gemini, { fetch: this.env.fetch }) };
   }
 
   // one fold of a failed provider attempt into its wire response.
