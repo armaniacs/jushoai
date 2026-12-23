@@ -1,5 +1,12 @@
 # PBI 台帳インデックス
 
+## 進行中からアーカイブ済み（2026-12-23・大局的コードレビュー改善ラウンド 3 件。options エントリポイント分割・preview ビュー分離・provider 記述子表）
+
+- `2026-12-23-00-backlog-improvement-round.md`（ラウンド台帳。holistic-code-review の結果、RICE 順の 3 テーマ、やらないこと宣言、PR 実績）
+- `archived/2026-12-23-319-refactor-options-entrypoint-sections.md`（RICE 14。options/main.ts 498→251 行。cards.ts と trial-sample.ts へ分離し CardPageDeps で依存注入。PR #116・merge c843a70。コードレビュー承認はユーザー確認待ち）
+- `archived/2026-12-23-320-refactor-preview-view-sections.md`（RICE 13。preview.ts 682→505 行。preview-result.ts と preview-replan.ts へ分離し、Lockable 登録制に統一。PR #117・merge 5fdafb3。コードレビュー承認はユーザー確認待ち）
+- `archived/2026-12-23-321-refactor-provider-registry-descriptors.md`（RICE 3。ProviderRegistry の provider 分岐を PROVIDERS 記述子表に集約。公開 API 不変。PR #118・merge a39e792。コードレビュー承認はユーザー確認待ち）
+
 ## 進行中からアーカイブ済み（2026-12-19・/code-review 検出事項 2 件。bench --compare 整形の堅牢化と scripts ヘルパー宣言スタイルの統一）
 
 - `archived/2026-12-19-317-fix-bench-compare-formatter-robustness.md`（RICE 18。bench --compare の比較行を台帳外入力（両中央値あり + deltaMs null）でも壊さず n/a 表示にし、前回中央値 0 の回帰ピン（removed 誤表示の旧実装だと落ちる）を追加。単体テスト 25 件。PR #107・merge 3e51edc。AI レビューは Approve 相当（2026-12-19）。ユーザー承認済み（2026-12-19・PR #110））
