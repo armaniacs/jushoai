@@ -53,7 +53,7 @@ const fakeSession = (overrides: Partial<FillFlow> = {}): FillFlow => ({
 function bind(session: FillFlow, reanalyzable = true, profiles: Profile[] = []) {
   const sh = attachOpenShadow();
   const buttonHandle: ButtonHandle = {
-    setStatus: vi.fn(), showError: vi.fn(), setBusy: vi.fn(), clearBusy: vi.fn(), pulseBusy: vi.fn(), reposition: vi.fn(), destroy: vi.fn(),
+    setStatus: vi.fn(), showError: vi.fn(), setBusy: vi.fn(), clearBusy: vi.fn(), pulseBusy: vi.fn(), reposition: vi.fn(), setHidden: vi.fn(), destroy: vi.fn(),
   };
   const input = {
     session,
@@ -96,7 +96,7 @@ describe('bindPreview wiring', () => {
     const onFailure = vi.fn();
     const sh = attachOpenShadow();
     const buttonHandle: ButtonHandle = {
-      setStatus: vi.fn(), showError: vi.fn(), setBusy: vi.fn(), clearBusy: vi.fn(), pulseBusy: vi.fn(), reposition: vi.fn(), destroy: vi.fn(),
+      setStatus: vi.fn(), showError: vi.fn(), setBusy: vi.fn(), clearBusy: vi.fn(), pulseBusy: vi.fn(), reposition: vi.fn(), setHidden: vi.fn(), destroy: vi.fn(),
     };
     bindPreview({
       session: fakeSession({
@@ -297,7 +297,7 @@ describe('bindPreview applying lock', () => {
     });
     bindPreview({
       session,
-      button: { setStatus: vi.fn(), showError: vi.fn(), setBusy: vi.fn(), clearBusy: vi.fn(), pulseBusy: vi.fn(), reposition: vi.fn(), destroy: vi.fn() },
+      button: { setStatus: vi.fn(), showError: vi.fn(), setBusy: vi.fn(), clearBusy: vi.fn(), pulseBusy: vi.fn(), reposition: vi.fn(), setHidden: vi.fn(), destroy: vi.fn() },
       rows: [makeRow('ok', '初期値')],
       addresses: [],
       profiles: [],
@@ -325,7 +325,7 @@ describe('bindPreview applying lock', () => {
     const onClosed = vi.fn();
     bindPreview({
       session,
-      button: { setStatus: vi.fn(), showError: vi.fn(), setBusy: vi.fn(), clearBusy: vi.fn(), pulseBusy: vi.fn(), reposition: vi.fn(), destroy: vi.fn() },
+      button: { setStatus: vi.fn(), showError: vi.fn(), setBusy: vi.fn(), clearBusy: vi.fn(), pulseBusy: vi.fn(), reposition: vi.fn(), setHidden: vi.fn(), destroy: vi.fn() },
       rows: [makeRow('ok', '初期値')],
       addresses: [],
       profiles: [],
@@ -519,7 +519,7 @@ describe('bindPreview apply window with the real flow', () => {
   } = {}) {
     const sh = attachOpenShadow();
     const buttonHandle: ButtonHandle = {
-      setStatus: vi.fn(), showError: vi.fn(), setBusy: vi.fn(), clearBusy: vi.fn(), pulseBusy: vi.fn(), reposition: vi.fn(), destroy: vi.fn(),
+      setStatus: vi.fn(), showError: vi.fn(), setBusy: vi.fn(), clearBusy: vi.fn(), pulseBusy: vi.fn(), reposition: vi.fn(), setHidden: vi.fn(), destroy: vi.fn(),
     };
     const injected: PlanItem[][] = [];
     const recorded: PreviewRow[][] = [];

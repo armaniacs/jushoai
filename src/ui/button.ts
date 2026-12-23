@@ -40,6 +40,13 @@ export interface ButtonHandle {
    * and forget the other.
    */
   reposition(avoid?: Rect[]): void;
+  /**
+   * Hides or shows the banner without tearing it down. Dismissal is
+   * visibility, not unmounting: the popup-triggered flows (analyze, guest)
+   * still run through this handle while the banner is hidden, and the
+   * dismissal lasts until reload. State, listeners and timers are kept.
+   */
+  setHidden(hidden: boolean): void;
   destroy(): void;
 }
 
@@ -458,6 +465,13 @@ export function mountButton(
       // (the banner stays on screen).
       moveHostTo(pos.top, pos.left);
       hasPosition = true;
+    },
+    setHidden(hidden) {
+      // The host reset writes `all: initial !important`, which expands to
+      // `display: initial !important`: a plain inline display would lose to
+      // it. Removing the property on show falls back to that reset (inline).
+      if (hidden) host.style.setProperty('display', 'none', 'important');
+      else host.style.removeProperty('display');
     },
     destroy() {
       // Drop a pending error-restore timer: without this, a destroyed badge

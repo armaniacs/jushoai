@@ -348,7 +348,21 @@ describe('mountButton', () => {
       handle.reposition();
       expect(host.style.top).toBe(`${300 + (24 - 32) / 2}px`);
     });
-  
+
+    it('hides and re-shows the host without losing its state', () => {
+      const { handle, button } = mount();
+      const host = document.querySelector<HTMLElement>('[data-jushoai]')!;
+      handle.setHidden(true);
+      expect(host.style.display).toBe('none');
+      // The host reset writes all: initial !important, so the hide must win on
+      // priority too or it would silently revert to the reset's inline display.
+      expect(host.style.getPropertyPriority('display')).toBe('important');
+      handle.setHidden(false);
+      expect(host.style.display).toBe('');
+      // Dismissal is visibility only: the content and its handlers survive.
+      expect(button().textContent).toBe('JushoAI で入力');
+    });
+
     it('repositions when the status changes the host size', () => {
       vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(500);
       vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(0);
