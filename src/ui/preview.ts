@@ -1,15 +1,16 @@
 import type { PlanStatus } from '../core/planner';
 import type { PersonRole, Profile } from '../core/types';
 import type { Address } from '../core/types';
-import { fillResultLabel, type FillSummary } from '../dom/fill-plan';
+import type { FillSummary } from '../dom/fill-plan';
 import { isMeasurable } from '../dom/geometry';
 import { OVERLAY_CSS } from './overlay';
-import { undoChipResultText } from './undo-chip';
 import { mountPanel, type PanelHandle } from './panel';
 import {
-  createPreviewModel, hasRoleSelect, ROLE_SELECT_ROLES,
+  createPreviewModel,
   type ModelSelection, type PreviewRow, type PreviewRowCandidate,
 } from './preview-model';
+import { createReplanControls } from './preview-replan';
+import { createResultView } from './preview-result';
 
 export interface PreviewOptions {
   rows: PreviewRow[];
@@ -110,33 +111,6 @@ const CSS = `
 // the caption-wrapped select seam. The profile and address selects
 // share this implementation — a wrapping label with a span caption, so the
 // visible text doubles as the accessible name (textContent only).
-const renderSelect = (
-  caption: string,
-  items: ReadonlyArray<{ id: string; label: string }>,
-  currentId: string,
-  onChange: (id: string) => void,
-  isLocked?: () => boolean,
-): { label: HTMLLabelElement; select: HTMLSelectElement } => {
-  const select = document.createElement('select');
-  for (const item of items) {
-    const o = document.createElement('option');
-    o.value = item.id;
-    o.textContent = item.label;
-    o.selected = item.id === currentId;
-    select.append(o);
-  }
-  select.addEventListener('change', () => {
-    // Guarded on the lock state, not the disabled attribute: a programmatic
-    // change dispatched mid-lock must not reach the recording path either.
-    if (isLocked?.()) return;
-    onChange(select.value);
-  });
-  const label = document.createElement('label');
-  const captionSpan = document.createElement('span');
-  captionSpan.textContent = caption;
-  label.append(captionSpan, select);
-  return { label, select };
-};
 
 // The opt-in checkbox copy per candidate kind (略記, 補助).
 const CANDIDATE_TEXT: Record<PreviewRowCandidate['kind'], string> = {
@@ -144,13 +118,12 @@ const CANDIDATE_TEXT: Record<PreviewRowCandidate['kind'], string> = {
   assist: '補助候補を入れる',
 };
 
-// 役割別選択欄の文言。選択欄の見出しと用途表示の両方がこれを使う。
-// (The gate, the order, and the value derivation live in the model.)
-const ROLE_CAPTIONS: Record<PersonRole, string> = {
-  child: '児童用',
-  guardian: '保護者用',
-  self: '本人用',
-};
+// One interactive element the apply-wait and reanalysis locks must disable.
+// Row controls register here instead of maintaining one array per control
+// kind, so adding a control is one registration.
+interface Lockable {
+  setDisabled(disabled: boolean): void;
+}
 
 // the caller side of the row seam. Approval bookkeeping (the apply
 // callback reads the checked boxes back) and the fix entry live with setRows;
@@ -164,11 +137,8 @@ interface RenderRowCallbacks {
   // render path ends in syncButtons, so a row born locked must refuse
   // programmatic events the same way a row locked later does.
   isLocked: () => boolean;
-  // Collects an opt-in candidate checkbox into the approval bookkeeping.
-  addCandidate(id: string, box: HTMLInputElement): void;
-  // Collects the row's fix button so the lock set can disable it in the
-  // apply-wait and reanalysis windows.
-  addFix(button: HTMLButtonElement): void;
+  // Registers an interactive row control for the shared lock set.
+  registerLockable(lockable: Lockable): void;
   // Reports a toggle to the approval owner, then re-syncs the apply button:
   // an approved candidate unlocks apply even when no plain ok row does.
   onCandidateToggle(fieldId: string, checked: boolean): void;
@@ -222,7 +192,7 @@ const renderRow = (r: PreviewRow, callbacks: RenderRowCallbacks): HTMLLIElement 
         if (note) note.className = box.checked ? 'note muted' : 'note';
         callbacks.onCandidateToggle(fieldId, box.checked);
       });
-      callbacks.addCandidate(fieldId, box);
+      callbacks.registerLockable({ setDisabled: (disabled) => { box.disabled = disabled; } });
       li.append(wrap);
     }
   }
@@ -240,7 +210,7 @@ const renderRow = (r: PreviewRow, callbacks: RenderRowCallbacks): HTMLLIElement 
       if (callbacks.isLocked()) return;
       void onFix(fieldId, r.label);
     });
-    callbacks.addFix(fix);
+    callbacks.registerLockable({ setDisabled: (disabled) => { fix.disabled = disabled; } });
     li.append(fix);
   }
   return li;
@@ -265,11 +235,6 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
   // getters and reports toggle events back.
   const model = createPreviewModel(opts.profiles);
   model.setRows(opts.rows, { profileId: opts.selectedProfileId, addressId: opts.selectedAddressId });
-  // Every select the panel owns, in creation order. The apply wait and the
-  // reanalysis busy lock them together with the buttons: a select changed in
-  // either window re-plans the session and can skew what the pending
-  // transaction records away from what it actually injects.
-  const lockedSelects: HTMLSelectElement[] = [];
   // Every listener in the panel guards on the model's lock — the same
   // `busy || model.locked` expression syncButtons writes to the disabled
   // attribute, so the listeners and the attributes share one source of truth.
@@ -289,77 +254,21 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
   // Announced flag stays view-side: it guards the live region only.
   let announcedApplying = false;
 
-  // replan 配線: 役割・プロファイル・住所の選択欄とその再計画
-  // コールバック。AI ガイド配線は showPreview の外 (content.ts 側) のため
-  // 本関数の対象外。選択欄の要素は setRows がモデル値に同期するため、参照を
-  // 外に保つ (役割選択は行の再計画のたびに作り直さず値を合わせる)。
-  const roleSelects: { role: PersonRole; select: HTMLSelectElement }[] = [];
-  let usage: HTMLParagraphElement | null = null;
-  let profileSelectEl: HTMLSelectElement | null = null;
-  let addressSelectEl: HTMLSelectElement | null = null;
-  // Re-renders the select elements from the model after buildReplanControls.
-  // setRows is the only writer: user edits already show in the element they
-  // touched, and every other select follows the same replan the caller just
-  // applied (a profile switch can move the address with it — the old
-  // setAddressId path, now folded into this single sync). A value missing
-  // from the options leaves the element untouched instead of blanking it:
-  // setting .value to an unknown id would show an empty select.
-  const syncSelectValues = (): void => {
-    const setIfKnown = (select: HTMLSelectElement, value: string): void => {
-      if (value !== '' && [...select.options].some((o) => o.value === value)) {
-        select.value = value;
-      }
-    };
-    if (profileSelectEl && model.profileId) setIfKnown(profileSelectEl, model.profileId);
-    if (addressSelectEl && model.addressId) setIfKnown(addressSelectEl, model.addressId);
-    for (const { role, select } of roleSelects) {
-      const current = model.roleProfileIds[role];
-      if (current !== undefined) setIfKnown(select, current);
-    }
-    syncUsage();
-  };
-  const syncUsage = (): void => {
-    if (!usage) return;
-    const labelOf = (role: PersonRole): string => {
-      const id = roleSelects.find((s) => s.role === role)!.select.value;
-      return opts.profiles.find((p) => p.id === id)?.label || '選択中のプロファイル';
-    };
-    usage.textContent = `${ROLE_SELECT_ROLES.map((role) => `${labelOf(role)}を${ROLE_CAPTIONS[role]}に`).join('、')}つかいます`;
-  };
-  const buildReplanControls = (): void => {
-  // 役割別の選択欄と用途表示。選択欄の現在値はモデルが所有する (行の出自から
-  // 導出済み)。用途表示は選択のたびに選択欄の値から作り直す。
-  const roleSelection = opts.roleSelection;
-  if (roleSelection && hasRoleSelect(model.rows, opts.profiles)) {
-    for (const role of ROLE_SELECT_ROLES) {
-      const current = model.roleProfileIds[role] ?? opts.profiles[0]!.id;
-      const rendered = renderSelect(ROLE_CAPTIONS[role], opts.profiles, current, (id) => {
-        roleSelection.onChange(role, id);
-        syncUsage();
-      }, isLocked);
-      roleSelects.push({ role, select: rendered.select });
-      lockedSelects.push(rendered.select);
-      panel.append(rendered.label);
-    }
-    usage = document.createElement('p');
-    usage.className = 'usage';
-    syncUsage();
-    panel.append(usage);
-  } else if (opts.profiles.length > 1) {
-    const profile = renderSelect('プロファイル', opts.profiles, model.profileId, opts.onProfileChange, isLocked);
-    profileSelectEl = profile.select;
-    lockedSelects.push(profile.select);
-    panel.append(profile.label);
-  }
-
-  if (opts.addresses.length > 1) {
-    const address = renderSelect('住所', opts.addresses, model.addressId, opts.onAddressChange, isLocked);
-    addressSelectEl = address.select;
-    lockedSelects.push(address.select);
-    panel.append(address.label);
-  }
-  };
-  buildReplanControls();
+  // 再計画セレクト群は preview-replan が所有する (生成・値同期・用途表示・
+  // ロック)。ここは生成して setRows / syncButtons から委譲するだけ。
+  // AI ガイド配線は showPreview の外 (content.ts 側) のため本関数の対象外。
+  const replan = createReplanControls({
+    panel,
+    model,
+    options: {
+      profiles: opts.profiles,
+      addresses: opts.addresses,
+      onProfileChange: opts.onProfileChange,
+      onAddressChange: opts.onAddressChange,
+      ...(opts.roleSelection ? { roleSelection: opts.roleSelection } : {}),
+    },
+    isLocked,
+  });
 
   // plan 描画: 行リスト・ライブリージョン・空表示・互換性表示の
   // 組み立て。行本体の DOM 組み立ては renderRow が所有し、ここは触らない。
@@ -433,15 +342,14 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
     // The selects follow the same lock discipline as the buttons: a change in
     // either window re-plans the session and would skew the pending
     // transaction's recording away from the injected plan.
-    for (const select of lockedSelects) select.disabled = locked;
+    replan.setDisabled(locked);
     // The row controls close with the same discipline: a fix click opens the
     // chooser whose decision re-plans the session, and a candidate toggle
     // changes the approval bookkeeping, so either landing inside the wait can
     // skew the pending transaction's recording away from the injected plan.
-    // setRows re-creates both after resetting the tracking arrays, and every
-    // render path ends in syncButtons, so re-rendered nodes come out locked.
-    for (const button of fixButtons) button.disabled = locked;
-    for (const { box } of candidateBoxes) box.disabled = locked;
+    // setRows re-creates them after clearing the registry, and every render
+    // path ends in syncButtons, so re-rendered nodes come out locked.
+    for (const lockable of rowLockables) lockable.setDisabled(locked);
     feedback.hidden = !(reanalyze && reanalyzed);
     list.setAttribute('aria-busy', busy ? 'true' : 'false');
     // Announce only on busy transitions: setRows() also calls syncButtons,
@@ -467,22 +375,17 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
   panel.append(list, empty, coverage, actions, status);
 
   let resultMode = false;
-  // the candidates render as opt-in checkboxes. The boxes reset
-  // on every setRows (a replan rebuilds the plan), so an approval is always
-  // bound to the plan the panel currently shows. The checked ids live in the
-  // model; the boxes themselves stay view-side for the lock set.
-  let candidateBoxes: { id: string; box: HTMLInputElement }[] = [];
-  // the row's fix buttons re-render with the rows; tracked for the lock set
-  // like the candidate boxes above.
-  let fixButtons: HTMLButtonElement[] = [];
+  // Row-side interactive elements (candidate checkboxes, fix buttons) in one
+  // lock set: a new row control registers once instead of joining a per-kind
+  // array. setRows clears it together with the rows it points at.
+  const rowLockables: Lockable[] = [];
   const approvedCandidates = (): ReadonlySet<string> => model.approvedIds();
   // The setRows side of the row seam: approval bookkeeping and the
   // fix entry live in the model and here, the DOM assembly lives in renderRow.
   const rowCallbacks: RenderRowCallbacks = {
     onFix,
     isLocked,
-    addCandidate: (id, box) => { candidateBoxes.push({ id, box }); },
-    addFix: (button) => { fixButtons.push(button); },
+    registerLockable: (lockable) => { rowLockables.push(lockable); },
     // A toggle reports to the model first, then re-syncs: an approved
     // candidate unlocks apply even when no plain ok row does.
     onCandidateToggle: (id, checked) => { model.toggleCandidate(id, checked); syncButtons(); },
@@ -496,9 +399,8 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
     // The selects follow the model: a replan can move the address with the
     // profile, so values are re-synced here instead of a separate address-only
     // path. User edits need no sync — the touched element already shows them.
-    syncSelectValues();
-    candidateBoxes = [];
-    fixButtons = [];
+    replan.sync();
+    rowLockables.length = 0;
     list.replaceChildren(...model.rows.map((r) => renderRow(r, rowCallbacks)));
     empty.hidden = model.rows.length > 0;
     // the compatibility summary. How many of the scanned fields the
@@ -577,106 +479,27 @@ export function showPreview(opts: PreviewOptions): PreviewHandle {
     // above and only read on user interaction — never during construction.
     { accessibleName: '入力内容の確認', focus: 'primary', canClose: () => !model.locked },
   );
-  // the result-view seam. showResult and showUndoResult share the
-  // title/head assembly, the content swap, and the resultMode flip; the
-  // breakdown and the undo wording stay with the callers.
-  const swapToResult = (headText: string, ...rest: HTMLElement[]): void => {
-    title.textContent = '入力結果';
-    const head = document.createElement('p');
-    head.className = 'empty';
-    head.textContent = headText;
-    panel.replaceChildren(title, head, ...rest);
-    resultMode = true;
-  };
-  // The result views' close button — same teardown as cancel: the panel
-  // closes idempotently and the caller drops its handle, so a later open
-  // starts from a clean state.
-  const doneButton = (): HTMLButtonElement => {
-    const done = document.createElement('button');
-    done.type = 'button';
-    done.textContent = '閉じる';
-    done.addEventListener('click', () => opts.onCancel());
-    return done;
-  };
   // Result mode. Keeps the same mounted panel (focus trap and Escape
-  // handling stay intact); only the content is swapped. Breakdown rows reuse
-  // the .label/.value grid; the report button carries the one-click issue
-  // action supplied by the caller. Labels come from the fill-plan-owned table,
-  // shared with the issue-report body.
-  const showResult = (summary: FillSummary, onReport: () => void, undo?: { count: number; onUndo(): void }): void => {
-    const breakdown = document.createElement('ul');
-    breakdown.replaceChildren(
-      ...Object.entries(summary.byResult)
-        .filter(([, n]) => n > 0)
-        // Stable order: applied first, then the rest alphabetically, so the
-        // same summary always renders the same list.
-        .sort(([a], [b]) => (a === 'filled' ? -1 : b === 'filled' ? 1 : a < b ? -1 : 1))
-        .map(([result, n]) => {
-          const li = document.createElement('li');
-          const label = document.createElement('span');
-          label.className = 'label';
-          label.textContent = fillResultLabel(result);
-          const value = document.createElement('span');
-          value.className = 'value';
-          value.textContent = `${n}件`;
-          li.append(label, value);
-          return li;
-        }),
-    );
-    const report = document.createElement('button');
-    report.type = 'button';
-    report.className = 'report';
-    report.textContent = '内訳をissueで報告';
-    report.title = '件数内訳入りのGitHub issue下書きを開きます（プロファイル値は含みません）';
-    report.addEventListener('click', () => onReport());
-    const resultActions = document.createElement('div');
-    resultActions.className = 'actions';
-    // the undo button only when the latest apply recorded history.
-    // The callback resolves through the caller (session.undoLast), and the
-    // view swaps to the undo confirmation from there.
-    if (undo && undo.count > 0) {
-      const undoBtn = document.createElement('button');
-      undoBtn.type = 'button';
-      // Its own class, not 'report': both buttons once shared 'report' and an
-      // E2E selector for the issue-report button kept landing on this one.
-      undoBtn.className = 'undo';
-      undoBtn.textContent = '元に戻す';
-      undoBtn.title = 'JushoAIが入れた欄だけ注入前の空状態に戻します（追記した欄は触りません）';
-      undoBtn.addEventListener('click', () => undo.onUndo());
-      resultActions.append(undoBtn);
-    }
-    resultActions.append(report, doneButton());
-    swapToResult(
-      `適用済み ${summary.filled} / ${summary.total}件（未適用 ${summary.unapplied}件）`,
-      breakdown, resultActions,
-    );
-    // the removed apply button keeps DOM focus otherwise, stranding
-    // keyboard users on <body>. Move it to the primary action of this view.
-    report.focus();
-  };
+  // handling stay intact); only the content is swapped. The view lives in
+  // preview-result.ts; the result-mode flag stays here because setRows reads it.
+  const resultView = createResultView({
+    panel,
+    title,
+    onClose: () => opts.onCancel(),
+    onSwap: () => { resultMode = true; },
+  });
   const getApplyPoint = (): { x: number; y: number } | null => {
     const rect = apply.getBoundingClientRect();
     if (!isMeasurable(rect)) return null;
     return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
   };
-  // post-undo confirmation — the restored/skipped counts and close
-  // only. The breakdown report is gone because the history was consumed.
-  // The wording rides the chip's single source (undoChipResultText): the
-  // panel's skipped set (user/site value changes) is a subset of the chip's
-  // reason set, so the generalized sentence stays true here, and the two
-  // surfaces can never drift apart again. unresolved is always 0 on the
-  // live path — elements resolve live, nothing is left unresolvable.
-  const showUndoResult = (restored: number, skipped: number): void => {
-    const actions = document.createElement('div');
-    actions.className = 'actions';
-    const done = doneButton();
-    actions.append(done);
-    swapToResult(undoChipResultText({ restored, skipped, unresolved: 0 }), actions);
-    // The pressed undo button is gone with the result view, so keyboard focus
-    // would strand on the page behind without this move (same rationale as
-    // the report focus in showResult).
-    done.focus();
+  return {
+    setRows,
+    showResult: resultView.showResult,
+    showUndoResult: resultView.showUndoResult,
+    setApplying,
+    close: () => mounted.close(),
+    getApplyPoint,
+    getHost: () => mounted.host,
   };
-
-  return { setRows, showResult, showUndoResult, setApplying, close: () => mounted.close(), getApplyPoint, getHost: () => mounted.host };
 }
