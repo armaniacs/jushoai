@@ -12,8 +12,8 @@ export interface DismissDialogActions {
   onUndo: () => void;
   register?: DismissDialogRegister;
   // Page-side agreed focus target, evaluated at close time. The banner that
-  // opened this dialog is destroyed before the dialog appears, so the opener
-  // position captured at open time is already body; the wiring returns the
+  // opened this dialog is hidden before the dialog appears, so restoring focus
+  // to its button would target a display: none node; the wiring returns the
   // form's first field instead. Connectivity is checked before focusing.
   restoreFocus?: () => HTMLElement | null;
 }

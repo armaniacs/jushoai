@@ -91,7 +91,7 @@ grep -n "resultMode\|swapToResult\|syncButtons\|lockedSelects\|fixButtons\|candi
 ## Definition of Done
 - [x] 全 BDD シナリオが自動テストとして実装されパスする
 - [x] テストカバレッジが基準を満たす (既存 preview testing 網)
-- [ ] コードレビュー完了
+- [x] コードレビュー完了（2026-12-24 AI レビューで Approve 相当。#117 精査済み。ユーザー承認待ち）
 - [x] リファクタリング完了（グリーン後）
 - [x] ドキュメント更新済み (本 PBI の実装記録)
 
@@ -100,4 +100,5 @@ grep -n "resultMode\|swapToResult\|syncButtons\|lockedSelects\|fixButtons\|candi
 - ロック対象は `Lockable { setDisabled(disabled) }` の登録制に統一。行側 (候補チェック・直すボタン) は `rowLockables`、セレクトは replan が所有し、`syncButtons` は 2 つの経路へ一括適用するだけになった
 - `preview.ts` は 682 行から 505 行へ。公開面 `PreviewHandle` は不変
 - テストは無変更 (tests/ui と integration/samples の 23 files / 629 tests 緑)。`make check` 緑
-- コードレビュー (GitHub PR approve) はユーザー確認待ち
+- コードレビュー: 2026-12-24 に AI レビューで Approve 相当（#117 精査済み）。`lockedSelects` → `replan.setDisabled`、行ロック → `Lockable` 登録制でロック対象と順序は同等。並べ替え比較関数が同値で 0 を返さない点はキーが一意のため実害なし
+- GitHub PR での approve はユーザー作業

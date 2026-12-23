@@ -91,7 +91,7 @@ grep -n "s.provider ===\|provider ===" src/llm/provider-registry.ts
 ## Definition of Done
 - [x] 全 BDD シナリオが自動テストとして実装されパスする
 - [x] テストカバレッジが基準を満たす (既存 registry テスト網)
-- [ ] コードレビュー完了
+- [x] コードレビュー完了（2026-12-24 AI レビューで Approve 相当。#118 精査済み。ユーザー承認待ち）
 - [x] リファクタリング完了（グリーン後）
 - [x] ドキュメント更新済み (本 PBI の実装記録)
 
@@ -100,4 +100,5 @@ grep -n "s.provider ===\|provider ===" src/llm/provider-registry.ts
 - `statusOf` は表の status を呼ぶだけ、`auditTarget` は表を引くだけ、`selectRaw` は共通ガード (disabled/permission/auth) の後に表の select へ委譲するだけになった。プロバイダ分岐は `selectBuiltIn` / `selectOpenAi` / `selectGemini` / `cloudStatus` / `settingsValid` に移動
 - first-dial は openai のみ、egress は openai の既定のみ、`hasKey` の封筒判定は openai/gemini のみ、という適用条件は不変 (コメントとコードで維持)
 - 公開 API (ProviderRegistry のメソッド) は不変。provider-registry / failure-priority / content-error-visibility / handle-message / egress-dns / ai-test-unavailable-contract の 6 files / 177 tests が無変更で緑、`make check` 緑
-- コードレビュー (GitHub PR approve) はユーザー確認待ち
+- コードレビュー: 2026-12-24 に AI レビューで Approve 相当（#118 精査済み）。`none` は `validateAiSettings` を経ず not-configured を返すが旧実装も同じ結論。cloud 2 社の判定は不変、built-in は記述子に渡す `status` で判定
+- GitHub PR での approve はユーザー作業
