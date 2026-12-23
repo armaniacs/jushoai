@@ -1,5 +1,9 @@
 # PBI 台帳インデックス
 
+## 進行中からアーカイブ済み（2026-12-24・依存更新と推移依存アラートの部分解消 1 件）
+
+- `archived/2026-12-24-323-chore-dependency-overrides-and-update.md`（RICE 5。markdown-it 15.2.1・oxlint 1.99.0 に更新し、css-what 8.1.0 と multimatch 配下 minimatch 11 を overrides で固定。domutils 4 は `isTag` 削除で cheerio が壊れるため見送り、残り 3 アラートは upstream 待ち。PR #123・merge b96e0e3。コードレビュー承認はユーザー確認待ち）
+
 ## 進行中からアーカイブ済み（2026-12-24・バナーを隠した後のポップアップ起点入力の修正 1 件）
 
 - `archived/2026-12-24-322-fix-popup-run-after-banner-dismiss.md`（RICE 12。✗ を「破棄」から「非表示」に変え、`ButtonHandle.setHidden` と manager の可視性適用で「AI で分析」「ゲストで入力」がリロード無しで動くようにした。dedupe 経路でも適用するため undo は再スキャン無しで再表示。未使用の `remove()` は削除。PR #121・merge 8e91765。コードレビュー承認はユーザー確認待ち）
